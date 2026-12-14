@@ -907,9 +907,26 @@ ID:</p>
 <p>The key ID is stored rather than recomputed, so that signatures keep the ID
 under which root metadata lists the key.</p>
 <h2 id="key-files-created-by-tufup">⚠️ Key files created by tufup<a class="headerlink" href="#key-files-created-by-tufup" title="Anchor link to this section">&para;</a></h2>
-<p>tufup stored both keys in the legacy securesystemslib JSON format. eztuf does
-not read that format: convert the files once with the migration command
-(<a href="https://github.com/neuraaak/eztuf/issues/6">#6</a>), which keeps the key IDs.</p>
+<p>tufup stored both keys in the legacy securesystemslib JSON format, encrypted
+private keys included. eztuf does not read that format: convert the files once
+with the <code>migrate-keys</code> command.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>eztuf<span class="w"> </span>migrate-keys<span class="w"> </span>&lt;tufup_keys_dir&gt;<span class="w"> </span>&lt;new_keys_dir&gt;
+</span></code></pre></div>
+<p>The command:</p>
+<ul>
+<li>searches <code>&lt;tufup_keys_dir&gt;</code> recursively and writes each converted file to
+  <code>&lt;new_keys_dir&gt;</code> under the same relative path; other files are skipped</li>
+<li>keeps the key IDs, so the <code>root.json</code> files that tufup published still
+  verify</li>
+<li>asks for the password of each encrypted private key, and encrypts the
+  converted key again with the same password</li>
+<li>never modifies the original files, and stops before writing anything if a
+  converted file already exists</li>
+</ul>
+<p>Run it once for each directory that holds tufup keys, for example the keystore
+and each offline private key directory. Then point <code>keys_dir</code> in the
+repository configuration, and the key directories passed to the <code>targets</code>,
+<code>keys</code> and <code>sign</code> commands, to the converted files.</p>
 
 
 
