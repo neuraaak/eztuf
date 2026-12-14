@@ -51,10 +51,7 @@ def log_print(message: str, logger: logging.Logger, level: int = logging.INFO):
             for handler in current_logger.handlers
         )
         message_logged_to_stdout = is_enabled and logs_to_stdout
-        if not current_logger.propagate:
-            current_logger = None
-        else:
-            current_logger = current_logger.parent
+        current_logger = None if not current_logger.propagate else current_logger.parent
     if not message_logged_to_stdout:
         print(message)
 

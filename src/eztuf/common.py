@@ -79,7 +79,7 @@ class TargetMeta:
             logger.critical(
                 f'invalid filename "{self.filename}": whitespace not allowed'
             )
-        self._custom = custom or dict(user=dict(), tufup=dict())
+        self._custom = custom or {"user": {}, "tufup": {}}
 
     @property
     def custom(self) -> dict:
@@ -101,7 +101,7 @@ class TargetMeta:
             if get_type_hints(CustomMetadataDict).keys() != self._custom.keys():
                 return self._custom
             return self._custom.get(_key)
-        return dict()
+        return {}
 
     def __str__(self):
         return str(self.target_path_str)
@@ -205,11 +205,11 @@ class Patcher:
         hash_obj = getattr(hashlib, algorithm)()
         hash_obj.update(tar_content)
         # hexdigest returns digest as string
-        return dict(
-            tar_size=len(tar_content),
-            tar_hash=hash_obj.hexdigest(),
-            tar_hash_algorithm=algorithm,
-        )
+        return {
+            "tar_size": len(tar_content),
+            "tar_hash": hash_obj.hexdigest(),
+            "tar_hash_algorithm": algorithm,
+        }
 
     @classmethod
     def _verify_tar_size_and_hash(cls, tar_content: bytes, expected: dict):
@@ -236,12 +236,14 @@ class Patcher:
 
         Returns a dict with size and hash of the *uncompressed* destination archive.
         """
-        with gzip.open(src_path, mode="rb") as src_file:
-            with gzip.open(dst_path, mode="rb") as dst_file:
-                dst_tar_content = dst_file.read()
-                patch_path.write_bytes(
-                    bsdiff4.diff(src_bytes=src_file.read(), dst_bytes=dst_tar_content)
-                )
+        with (
+            gzip.open(src_path, mode="rb") as src_file,
+            gzip.open(dst_path, mode="rb") as dst_file,
+        ):
+            dst_tar_content = dst_file.read()
+            patch_path.write_bytes(
+                bsdiff4.diff(src_bytes=src_file.read(), dst_bytes=dst_tar_content)
+            )
         return cls._get_tar_size_and_hash(tar_content=dst_tar_content)
 
     @classmethod

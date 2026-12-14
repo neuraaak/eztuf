@@ -3,17 +3,17 @@ import inspect
 import json
 import logging
 import pathlib
-from copy import deepcopy
-from datetime import UTC, datetime, timedelta
-
-try:
-    # workaround for PyInstaller issue 6911 (setuptools issue 3089)
-    import setuptools.config.expand  # noqa
-except AssertionError:
-    pass  # assuming we are on the client side...
 import shutil
 import tarfile
 from collections.abc import Iterable
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+
+try:  # noqa: SIM105 (removed with setuptools)
+    # workaround for PyInstaller issue 6911 (setuptools issue 3089)
+    import setuptools.config.expand  # noqa: F401
+except AssertionError:
+    pass  # assuming we are on the client side...
 from typing import Any, TypedDict
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -111,10 +111,12 @@ def make_gztar_archive(
         name=app_name, version=version, is_archive=True
     )
     archive_path = dst_dir / archive_filename
-    if archive_path.exists():
-        if input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y":
-            print("Using existing archive.")
-            return TargetMeta(archive_path)
+    if (
+        archive_path.exists()
+        and input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y"
+    ):
+        print("Using existing archive.")
+        return TargetMeta(archive_path)
     # Make gzipped tar archive. Note that TarFile.add() sorts members by filename, see:
     # https://github.com/python/cpython/blob/64c9fcc8930f927f5fa903b9d6d442af85a101d1/Lib/tarfile.py#L2162
     with tarfile.open(archive_path, mode="w:gz", format=tar_format) as tar:
@@ -217,10 +219,11 @@ class Base:
             dir_path = pathlib.Path.cwd()
         # enforce pathlib.Path
         self.dir_path = pathlib.Path(dir_path)
-        if not self.dir_path.exists():
-            if input(f"Create directory {self.dir_path}? [y]/n") in ["y", ""]:
-                self.dir_path.mkdir(parents=True)
-                print(f"Directory created: {self.dir_path}")
+        if not self.dir_path.exists() and input(
+            f"Create directory {self.dir_path}? [y]/n"
+        ) in ["y", ""]:
+            self.dir_path.mkdir(parents=True)
+            print(f"Directory created: {self.dir_path}")
 
 
 class Keys(Base):
@@ -335,7 +338,7 @@ class Keys(Base):
 
     def roles(self):
         # return a dict that maps role names to key ids and key thresholds
-        roles_map = dict()
+        roles_map = {}
         for role_name in TOP_LEVEL_ROLE_NAMES:
             public_keys = getattr(self, role_name)
             role_keys = None
@@ -423,28 +426,28 @@ class Roles(Base):
         if expiration_days is None:
             expiration_days = DEFAULT_EXPIRATION_DAYS.copy()
         # based on python-tuf basic_repo.py
-        common_kwargs = dict(version=1, spec_version=SPEC_VERSION)
+        common_kwargs = {"version": 1, "spec_version": SPEC_VERSION}
         # role-specific kwargs
         initial_data = {
-            Root: dict(
-                expires=in_(expiration_days["root"]),
-                keys=keys.public(),
-                roles=keys.roles(),
+            Root: {
+                "expires": in_(expiration_days["root"]),
+                "keys": keys.public(),
+                "roles": keys.roles(),
                 # repo is relatively static, no need for consistent snapshots
-                consistent_snapshot=False,
-            ),
-            Targets: dict(
-                expires=in_(expiration_days["targets"]),
-                targets=dict(),
-            ),
-            Snapshot: dict(
-                expires=in_(expiration_days["snapshot"]),
-                meta={FILENAME_TARGETS: MetaFile(version=1)},
-            ),
-            Timestamp: dict(
-                expires=in_(expiration_days["timestamp"]),
-                snapshot_meta=MetaFile(version=1),
-            ),
+                "consistent_snapshot": False,
+            },
+            Targets: {
+                "expires": in_(expiration_days["targets"]),
+                "targets": {},
+            },
+            Snapshot: {
+                "expires": in_(expiration_days["snapshot"]),
+                "meta": {FILENAME_TARGETS: MetaFile(version=1)},
+            },
+            Timestamp: {
+                "expires": in_(expiration_days["timestamp"]),
+                "snapshot_meta": MetaFile(version=1),
+            },
         }
         for role_class, role_kwargs in initial_data.items():
             attr_name = role_class.type
@@ -455,7 +458,7 @@ class Roles(Base):
                     attr_name,
                     Metadata(
                         signed=role_class(**common_kwargs, **role_kwargs),
-                        signatures=dict(),
+                        signatures={},
                     ),
                 )
 
@@ -588,8 +591,8 @@ class Roles(Base):
         # things.
         latest_archive = None
         # sort by version
-        signed_targets = self.targets.signed.targets if self.targets else dict()
-        targets = sorted(TargetMeta(key) for key in signed_targets.keys())
+        signed_targets = self.targets.signed.targets if self.targets else {}
+        targets = sorted(TargetMeta(key) for key in signed_targets)
         # extract only the archives
         archives = [target for target in targets if target.is_archive]
         if archives:
@@ -659,9 +662,7 @@ class Repository:
         # read version from specified module attribute without importing
         version = ""
         if self.app_version_attr:
-            version = str(
-                setuptools.config.expand.read_attr(self.app_version_attr)  # noqa
-            )
+            version = str(setuptools.config.expand.read_attr(self.app_version_attr))
         return version
 
     @classmethod
@@ -707,7 +708,7 @@ class Repository:
     def load_config(cls) -> dict:
         """Load configuration dict from file."""
         file_path = cls.get_config_file_path()
-        config_dict = dict()
+        config_dict = {}
         try:
             config_dict = json.loads(file_path.read_text())
         except FileNotFoundError:
@@ -873,7 +874,7 @@ class Repository:
             self.roles.add_or_update_target(
                 local_path=new_archive.path,
                 # separate user-specified metadata from tufup-internal metadata
-                custom=dict(user=custom_metadata, tufup={KEY_REQUIRED: required}),
+                custom={"user": custom_metadata, "tufup": {KEY_REQUIRED: required}},
             )
             # create patch, if possible, and register that too
             if latest_archive and not skip_patch:
@@ -888,7 +889,7 @@ class Repository:
                 # integrity of the patched archive)
                 self.roles.add_or_update_target(
                     local_path=patch_path,
-                    custom=dict(user=None, tufup=dst_size_and_hash),
+                    custom={"user": None, "tufup": dst_size_and_hash},
                 )
         else:
             logger.warning(

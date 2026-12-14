@@ -2,7 +2,9 @@ import logging
 import pathlib
 import platform
 import shutil
-import subprocess
+
+# subprocess only starts the install script and restarts the app itself
+import subprocess  # nosec B404
 import sys
 from tempfile import NamedTemporaryFile
 
@@ -175,7 +177,7 @@ def _install_update_win(
     [3]: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
     """
     if batch_template_extra_kwargs is None:
-        batch_template_extra_kwargs = dict()
+        batch_template_extra_kwargs = {}
     # collect robocopy options
     if robocopy_options_override is None:
         robocopy_options = list(WIN_ROBOCOPY_OVERWRITE)
@@ -227,7 +229,10 @@ def _install_update_win(
         else:
             logger.debug("using custom process creation flags")
         # we use Popen() instead of run(), because the latter blocks execution
-        subprocess.Popen([script_path], creationflags=process_creation_flags)
+        # the script was written above, from the install paths of the caller
+        subprocess.Popen(  # nosec B603
+            [script_path], creationflags=process_creation_flags
+        )
     logger.debug("exiting")
     # exit current process
     sys.exit(0)
@@ -267,7 +272,8 @@ def _install_update_mac(
     for path in pathlib.Path(src_dir).iterdir():
         remove_path(path=path)
     logger.debug(f"Restarting application, running {sys.executable}.")
-    subprocess.Popen(sys.executable, shell=True)  # nosec
+    # restart the running interpreter (or frozen app): no user input involved
+    subprocess.Popen([sys.executable])  # nosec B603
     sys.exit(0)
 
 

@@ -22,9 +22,9 @@ class ImmutableTests(TestCase):
             ["a", 1],
             {"a", 1},
             bytearray(b"b"),
-            dict(a=1),
-            [dict(a=[dict(c={1})], b=bytearray(b"d"))],
-            dict(a=dict(b=dict(c=dict()))),
+            {"a": 1},
+            [{"a": [{"c": {1}}], "b": bytearray(b"d")}],
+            {"a": {"b": {"c": {}}}},
         ]
         for case in cases:
             with self.subTest(msg=case):
@@ -34,12 +34,11 @@ class ImmutableTests(TestCase):
 class TargetMetaTests(TempDirTestCase):
     def test_init_whitespace(self):
         for kwargs in [
-            dict(target_path="w h i t e s p a c e-1.2.3.tar.gz"),
-            dict(name="w h i t e s p a c e"),
+            {"target_path": "w h i t e s p a c e-1.2.3.tar.gz"},
+            {"name": "w h i t e s p a c e"},
         ]:
-            with self.subTest(msg=kwargs):
-                with self.assertLogs(level=logging.CRITICAL):
-                    TargetMeta(**kwargs)
+            with self.subTest(msg=kwargs), self.assertLogs(level=logging.CRITICAL):
+                TargetMeta(**kwargs)
 
     def test_eq_ne(self):
         target_meta = TargetMeta()
@@ -55,7 +54,7 @@ class TargetMetaTests(TempDirTestCase):
         # https://docs.python.org/3/reference/datamodel.html#object.__repr__
         target_meta = TargetMeta(target_path="some.file")
         # the input to eval is known and trusted, so that should be safe, right?
-        self.assertEqual(eval(repr(target_meta)), target_meta)
+        self.assertEqual(eval(repr(target_meta)), target_meta)  # noqa: S307
 
     def test_str(self):
         # see issue #3
@@ -164,17 +163,17 @@ class TargetMetaTests(TempDirTestCase):
         self.assertEqual("app-1.0.tar.gz", filename)
 
     def test_custom_metadata(self):
-        user_metadata = dict(foo="bar")
-        internal_metadata = dict(something=True)
+        user_metadata = {"foo": "bar"}
+        internal_metadata = {"something": True}
         target_meta = TargetMeta(
-            custom=dict(user=user_metadata, tufup=internal_metadata)
+            custom={"user": user_metadata, "tufup": internal_metadata}
         )
         self.assertEqual(user_metadata, target_meta.custom)
         self.assertEqual(internal_metadata, target_meta.custom_internal)
 
     def test_custom_metadata_backward_compatibility(self):
         # older versions of tufup did not distinguish between user and internal metadata
-        custom_metadata = dict(foo="bar")
+        custom_metadata = {"foo": "bar"}
         target_meta = TargetMeta(custom=custom_metadata)  # noqa
         self.assertEqual(custom_metadata, target_meta.custom)
         self.assertEqual(custom_metadata, target_meta.custom_internal)
@@ -198,35 +197,35 @@ class PatcherTests(TempDirTestCase):
             "v-3": b"this content has changed again",
         }
         # create patch content
-        self.patch_content = dict()
+        self.patch_content = {}
         for src, dst in [("v-1", "v-2"), ("v-2", "v-3")]:
             self.patch_content[dst] = bsdiff4.diff(
                 src_bytes=self.tar_content[src],
                 dst_bytes=self.tar_content[dst],
             )
         # create dummy files
-        self.targz_paths = dict()
+        self.targz_paths = {}
         for key, tar_content in self.tar_content.items():
             self.targz_paths[key] = self.temp_dir_path / f"{key}.tar.gz"
             with gzip.open(self.targz_paths[key], mode="wb") as gz_file:
                 gz_file.write(tar_content)
-        self.patch_paths = dict()
+        self.patch_paths = {}
         for key, patch_content in self.patch_content.items():
             self.patch_paths[key] = self.temp_dir_path / f"{key}.patch"
             self.patch_paths[key].write_bytes(patch_content)
         # determine size and hash
         hash_algorithm = "sha256"
-        self.tar_fingerprints = dict()
+        self.tar_fingerprints = {}
         for key, tar_content in self.tar_content.items():
             if key == "v-1":
                 continue
             hash_obj = getattr(hashlib, hash_algorithm)()
             hash_obj.update(tar_content)
-            self.tar_fingerprints[key] = dict(
-                tar_size=len(tar_content),
-                tar_hash=hash_obj.hexdigest(),
-                tar_hash_algorithm=hash_algorithm,
-            )
+            self.tar_fingerprints[key] = {
+                "tar_size": len(tar_content),
+                "tar_hash": hash_obj.hexdigest(),
+                "tar_hash_algorithm": hash_algorithm,
+            }
 
     def test_diff_and_hash(self):
         # prepare
@@ -247,7 +246,7 @@ class PatcherTests(TempDirTestCase):
         # prepare
         src = "v-1"
         dst = "v-3"  # note we're skipping v-2
-        patch_targets = dict()
+        patch_targets = {}
         for key, patch_path in self.patch_paths.items():
             patch_meta = TargetMeta(
                 target_path=patch_path, custom=self.tar_fingerprints[key]
@@ -266,6 +265,8 @@ class PatcherTests(TempDirTestCase):
         self.assertTrue(dst_path.exists())
         # note that gzip compressed files are not reproducible by default (even when
         # using identical uncompressed data), so we must compare the uncompressed data
-        with gzip.open(self.targz_paths[dst], mode="rb") as original_tar:
-            with gzip.open(dst_path, mode="rb") as reconstructed_tar:
-                self.assertEqual(original_tar.read(), reconstructed_tar.read())
+        with (
+            gzip.open(self.targz_paths[dst], mode="rb") as original_tar,
+            gzip.open(dst_path, mode="rb") as reconstructed_tar,
+        ):
+            self.assertEqual(original_tar.read(), reconstructed_tar.read())

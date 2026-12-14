@@ -1,6 +1,7 @@
 import argparse
 import json
 import logging
+from typing import override
 
 import packaging.version
 from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
@@ -11,36 +12,36 @@ from eztuf.utils import input_bool, input_list, input_numeric, input_text, log_p
 
 logger = logging.getLogger(__name__)
 
-HELP = dict(
-    version="show version and exit",
-    common_key_dirs="Directories to search for private and/or public keys.",
-    targets_add=(
+HELP = {
+    "version": "show version and exit",
+    "common_key_dirs": "Directories to search for private and/or public keys.",
+    "targets_add": (
         "Add app bundle to the repository. Creates archive and patch from bundle files."
     ),
-    targets_add_app_version="Application version (PEP440 compliant)",
-    targets_add_bundle_dir="Directory containing application bundle.",
-    targets_add_skip_patch="Skip patch creation.",
-    targets_add_required='Mark release as "required".',
-    targets_add_meta="Specify custom metadata as a JSON object.",
-    targets_remove_latest="Remove latest app bundle from the repository.",
-    keys_subcommands="Optional commands to add or replace keys.",
-    keys_new_key_name="Name of new private key (public key gets .pub suffix).",
-    keys_role_name="Register public key for this role.",
-    keys_encrypted="New private key is (to be) encrypted.",
-    keys_create="Create a new key pair (private & public).",
-    keys_old_key_name="Revoke old public key, replace by new public key.",
-    migrate_keys=(
+    "targets_add_app_version": "Application version (PEP440 compliant)",
+    "targets_add_bundle_dir": "Directory containing application bundle.",
+    "targets_add_skip_patch": "Skip patch creation.",
+    "targets_add_required": 'Mark release as "required".',
+    "targets_add_meta": "Specify custom metadata as a JSON object.",
+    "targets_remove_latest": "Remove latest app bundle from the repository.",
+    "keys_subcommands": "Optional commands to add or replace keys.",
+    "keys_new_key_name": "Name of new private key (public key gets .pub suffix).",
+    "keys_role_name": "Register public key for this role.",
+    "keys_encrypted": "New private key is (to be) encrypted.",
+    "keys_create": "Create a new key pair (private & public).",
+    "keys_old_key_name": "Revoke old public key, replace by new public key.",
+    "migrate_keys": (
         "Convert key files created by tufup to the eztuf format, keeping their "
         "key IDs. Original files are left untouched."
     ),
-    migrate_keys_source_dir="Directory containing tufup key files (searched recursively).",
-    migrate_keys_target_dir="Directory for the converted key files (same relative paths).",
-    sign_role_name="Name of role to be signed.",
-    sign_expiration_days=(
+    "migrate_keys_source_dir": "Directory containing tufup key files (searched recursively).",
+    "migrate_keys_target_dir": "Directory for the converted key files (same relative paths).",
+    "sign_role_name": "Name of role to be signed.",
+    "sign_expiration_days": (
         "Set expiration date as number of days from today. Metadata version "
         "and expiration date for dependent roles will also be updated."
     ),
-)
+}
 
 
 def json_object(arg: str) -> dict:
@@ -181,17 +182,18 @@ def get_parser() -> argparse.ArgumentParser:
 class _StoreVersionAction(argparse.Action):
     """Validates version string before storing."""
 
-    def __call__(self, parser, namespace, values, option_string=None, **kwargs):
+    @override
+    def __call__(self, parser, namespace, values, option_string=None):
         # The first value should comply with PEP440
         value = values[0]
         try:
             packaging.version.Version(value)
-        except packaging.version.InvalidVersion:
+        except packaging.version.InvalidVersion as err:
             raise argparse.ArgumentError(
                 self,
                 f'Version string "{value}" is not PEP440 compliant.\n '
                 f"See examples: https://www.python.org/dev/peps/pep-0440/\n",
-            )
+            ) from err
         # Store the value, same as "store" action
         setattr(namespace, self.dest, values)
 

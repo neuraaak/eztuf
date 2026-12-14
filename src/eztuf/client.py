@@ -198,7 +198,7 @@ class Client(tuf.ngclient.Updater):
         `ignore_required=True`.
         """
         # invalid pre-release specifiers are ignored, with a warning
-        pre_map = dict(a="abrc", b="brc", rc="rc")
+        pre_map = {"a": "abrc", "b": "brc", "rc": "rc"}
         prereleases = pre_map.get(pre, "")
         if pre and not prereleases:
             logger.warning(f'ignoring invalid pre-release specifier: "{pre}"')
@@ -213,12 +213,12 @@ class Client(tuf.ngclient.Updater):
             return None
         # check for new target files (archives and patches)
         logger.debug(f"current archive: {self.current_archive.filename}")
-        all_new_targets = dict(
-            (target_meta, self.get_targetinfo(target_meta))
+        all_new_targets = {
+            target_meta: self.get_targetinfo(target_meta)
             for target_meta in self.trusted_target_metas
             if target_meta.name == self.current_archive.name
             and target_meta.version > self.current_archive.version
-        )
+        }
         logger.debug(f"{len(all_new_targets)} new *targets* found")
         # determine latest archive, filtered by the specified pre-release level
         new_archives = dict(
@@ -233,13 +233,15 @@ class Client(tuf.ngclient.Updater):
             # the "latest" archive is typically just the last one in the sorted list
             # of new archives, except when there are new "required" archives,
             # in which case we must update to the first "required" archive encountered
-            for archive_meta, archive_info in sorted(new_archives.items()):
-                if not ignore_required and archive_meta.custom_internal:
-                    if archive_meta.custom_internal.get(KEY_REQUIRED):
-                        logger.debug(f"required update found: {archive_meta.version}")
-                        break
-            new_archive_meta = archive_meta  # noqa
-            self.new_archive_info = archive_info  # noqa
+            for new_archive_meta in sorted(new_archives):
+                if (
+                    not ignore_required
+                    and new_archive_meta.custom_internal
+                    and new_archive_meta.custom_internal.get(KEY_REQUIRED)
+                ):
+                    logger.debug(f"required update found: {new_archive_meta.version}")
+                    break
+            self.new_archive_info = new_archives[new_archive_meta]
             self.new_archive_local_path = pathlib.Path(
                 self.target_dir, new_archive_meta.path.name
             )
@@ -321,9 +323,7 @@ class Client(tuf.ngclient.Updater):
                     raise FileNotFoundError("the new archive file does not exist")
             else:
                 # reconstruct full archive from patch(es)
-                if not all(
-                    target.is_patch for target in self.downloaded_target_files.keys()
-                ):
+                if not all(target.is_patch for target in self.downloaded_target_files):
                     raise ValueError("all downloaded targets must be patches")
                 Patcher.patch_and_verify(
                     src_path=self.current_archive_local_path,
@@ -406,8 +406,7 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         """
         super().__init__(**kwargs)
         self.session_auth = session_auth or {}
-        # default progress hook does nothing
-        self._progress = lambda bytes_new: None
+        self._progress: Callable[..., Any] = _no_progress
         # Urllib3Fetcher._fetch sends its requests through the private
         # _proxy_env; wrapping it adds the headers while keeping upstream's
         # error handling.
@@ -440,13 +439,14 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         The hook must accept two kwargs: bytes_downloaded and bytes_expected
         """
 
-        def progress(
-            bytes_new: int,
-            _cache: list[int] = [],  # noqa: mutable default intentional
-        ):
-            # mutable default is used to keep track of downloaded chunk sizes
-            _cache.append(bytes_new)
-            return hook(bytes_downloaded=sum(_cache), bytes_expected=bytes_expected)
+        # sizes of the chunks downloaded since the hook was attached
+        chunk_sizes: list[int] = []
+
+        def progress(bytes_new: int):
+            chunk_sizes.append(bytes_new)
+            return hook(
+                bytes_downloaded=sum(chunk_sizes), bytes_expected=bytes_expected
+            )
 
         self._progress = progress
 
@@ -455,6 +455,10 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         for data in super()._chunks(response=response):
             self._progress(bytes_new=len(data))
             yield data
+
+
+def _no_progress(bytes_new: int) -> None:
+    """Default progress hook: does nothing."""
 
 
 class _HeaderInjector:

@@ -45,16 +45,16 @@ class ClientTests(TempDirTestCase):
             dst=self.metadata_dir / ROOT_FILENAME,
         )
         # kwargs for client initializer
-        self.client_kwargs = dict(
-            app_name="example_app",
-            app_install_dir=self.app_install_dir,
-            current_version="1.0",
-            metadata_dir=self.metadata_dir,
-            metadata_base_url="http://localhost:8000/metadata/",
-            target_dir=self.target_dir,
-            target_base_url="http://localhost:8000/targets/",
-            session_auth={"http://localhost:8000": ("username", "password")},
-        )
+        self.client_kwargs = {
+            "app_name": "example_app",
+            "app_install_dir": self.app_install_dir,
+            "current_version": "1.0",
+            "metadata_dir": self.metadata_dir,
+            "metadata_base_url": "http://localhost:8000/metadata/",
+            "target_dir": self.target_dir,
+            "target_base_url": "http://localhost:8000/targets/",
+            "session_auth": {"http://localhost:8000": ("username", "password")},
+        }
 
     def mock_download_metadata(
         self, rolename: str, length: int, version: int | None = None
@@ -241,7 +241,7 @@ class ClientTests(TempDirTestCase):
                     self.assertTrue(
                         all(
                             getattr(item, "is_archive" if pre == "a" else "is_patch")
-                            for item in client.new_targets.keys()
+                            for item in client.new_targets
                         )
                     )
                     # verify that we can access custom metadata where needed
@@ -300,9 +300,11 @@ class ClientTests(TempDirTestCase):
         original_gz = client.current_archive_local_path.with_name("original.tar.gz")
         shutil.copy(src=client.current_archive_local_path, dst=original_gz)
         # decompress and recompress archive, as if it were reconstructed from patch
-        with gzip.open(original_gz, "rb") as src:
-            with gzip.open(client.current_archive_local_path, "wb") as dst:
-                dst.write(src.read())
+        with (
+            gzip.open(original_gz, "rb") as src,
+            gzip.open(client.current_archive_local_path, "wb") as dst,
+        ):
+            dst.write(src.read())
         # verify that the two .tar.gz files are indeed different (even though the
         # uncompressed .tar content is identical)
         self.assertFalse(
@@ -338,7 +340,7 @@ class ClientTests(TempDirTestCase):
     def test__apply_updates(self):
         client = self.get_refreshed_client()
         # copy files from test data to temporary client cache
-        client.downloaded_target_files = dict()
+        client.downloaded_target_files = {}
         for target_meta in client.trusted_target_metas:
             if target_meta.is_patch and str(target_meta.version) in ["2.0", "3.0rc0"]:
                 src_path = TEST_REPO_DIR / "targets" / target_meta.filename
@@ -429,7 +431,7 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         # records the headers it received
         received = {}
 
-        def urlopen(manager, method, url, **kwargs):
+        def urlopen(manager, _method, _url, **kwargs):
             headers = kwargs.get("headers") or manager.headers
             received.update(headers)
             authorized = headers.get("Authorization") == expected_auth
@@ -491,7 +493,7 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         chunk_count = 10
         chunks = [b"x" * chunk_size] * chunk_count
 
-        def mock_stream(*args):
+        def mock_stream(*_args):
             yield from chunks
 
         mock_response = Mock(stream=mock_stream, release_conn=Mock())
@@ -509,7 +511,7 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         chunk_count = 10
         chunks = [b"x" * chunk_size] * chunk_count
 
-        def mock_stream(*args):
+        def mock_stream(*_args):
             yield from chunks
 
         mock_response = Mock(stream=mock_stream, release_conn=Mock())
