@@ -1,3 +1,12 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Tests for the repository tools
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import copy
 import json
 import logging
@@ -10,6 +19,7 @@ from tempfile import TemporaryDirectory
 from time import sleep
 from unittest.mock import Mock, patch
 
+# Third-party imports
 from securesystemslib.signer import SSlibKey
 from tuf.api.metadata import (
     TOP_LEVEL_ROLE_NAMES,
@@ -22,6 +32,7 @@ from tuf.api.metadata import (
     Timestamp,
 )
 
+# Local imports
 import eztuf.repo  # for patching
 from eztuf._utils.platform_specific import ON_WINDOWS
 from eztuf.common import KEY_REQUIRED, TargetMeta
@@ -40,6 +51,10 @@ from eztuf.repo import (
     write_public_key,
 )
 from tests import TEST_REPO_DIR, TempDirTestCase
+
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
 
 mock_input = Mock(return_value="")
 
@@ -77,6 +92,11 @@ DUMMY_KEY_MAP = {
     "timestamp": ["timestamp"],
 }
 DUMMY_THRESHOLDS = {"root": 4, "targets": 3, "snapshot": 2, "timestamp": 1}
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS
+# ///////////////////////////////////////////////////////////////
 
 
 class ModuleTests(TempDirTestCase):

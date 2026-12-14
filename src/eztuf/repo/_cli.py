@@ -1,14 +1,29 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Repository command line interface
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import argparse
 import json
 import logging
 from typing import override
 
+# Third-party imports
 import packaging.version
 from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
 
+# Local imports
 from eztuf._utils import input_bool, input_list, input_numeric, input_text, log_print
 from eztuf.repo import Repository
 from eztuf.repo.migrate import migrate_keys
+
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
 
 logger = logging.getLogger(__name__)
 
@@ -47,29 +62,44 @@ HELP = {
 }
 
 
+# ///////////////////////////////////////////////////////////////
+# CLASSES
+# ///////////////////////////////////////////////////////////////
+
+
+class _StoreVersionAction(argparse.Action):
+    """Validates version string before storing."""
+
+    @override
+    def __call__(self, parser, namespace, values, option_string=None):
+        if values is None:
+            raise argparse.ArgumentError(self, "Missing version string.")
+        # The first value should comply with PEP440
+        value = values[0]
+        try:
+            packaging.version.Version(value)
+        except packaging.version.InvalidVersion as err:
+            raise argparse.ArgumentError(
+                self,
+                f'Version string "{value}" is not PEP440 compliant.\n '
+                f"See examples: https://www.python.org/dev/peps/pep-0440/\n",
+            ) from err
+        # Store the value, same as "store" action
+        setattr(namespace, self.dest, values)
+
+
+# ///////////////////////////////////////////////////////////////
+# FUNCTIONS
+# ///////////////////////////////////////////////////////////////
+
+
 def json_object(arg: str) -> dict:
-    """decodes a JSON object"""
+    """Decodes a JSON object"""
     value = json.loads(arg)
     if not isinstance(value, dict):
         # arg must represent a JSON object, which corresponds with a python dict
         raise ValueError
     return value
-
-
-def _print_info(message: str):
-    return log_print(message=message, level=logging.INFO, logger=logger)
-
-
-def _get_repo() -> Repository:
-    try:
-        return Repository.from_config()
-    except TypeError:
-        _print_info("Failed to load config. Did you initialize the repository?")
-        raise
-
-
-def _add_key_dirs_argument(parser: argparse.ArgumentParser):
-    parser.add_argument("key_dirs", nargs="+", help=HELP["common_key_dirs"])
 
 
 def get_parser() -> argparse.ArgumentParser:
@@ -183,25 +213,25 @@ def get_parser() -> argparse.ArgumentParser:
     return parser
 
 
-class _StoreVersionAction(argparse.Action):
-    """Validates version string before storing."""
+# ------------------------------------------------
+# PRIVATE HELPERS
+# ------------------------------------------------
 
-    @override
-    def __call__(self, parser, namespace, values, option_string=None):
-        if values is None:
-            raise argparse.ArgumentError(self, "Missing version string.")
-        # The first value should comply with PEP440
-        value = values[0]
-        try:
-            packaging.version.Version(value)
-        except packaging.version.InvalidVersion as err:
-            raise argparse.ArgumentError(
-                self,
-                f'Version string "{value}" is not PEP440 compliant.\n '
-                f"See examples: https://www.python.org/dev/peps/pep-0440/\n",
-            ) from err
-        # Store the value, same as "store" action
-        setattr(namespace, self.dest, values)
+
+def _print_info(message: str):
+    return log_print(message=message, level=logging.INFO, logger=logger)
+
+
+def _get_repo() -> Repository:
+    try:
+        return Repository.from_config()
+    except TypeError:
+        _print_info("Failed to load config. Did you initialize the repository?")
+        raise
+
+
+def _add_key_dirs_argument(parser: argparse.ArgumentParser):
+    parser.add_argument("key_dirs", nargs="+", help=HELP["common_key_dirs"])
 
 
 def _get_config_from_user(**kwargs) -> dict:

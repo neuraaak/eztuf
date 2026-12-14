@@ -1,3 +1,12 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Tests for the platform-specific installation
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import os
 import pathlib
 import subprocess
@@ -9,6 +18,7 @@ from getpass import getuser
 from time import sleep
 from unittest.mock import patch
 
+# Local imports
 import eztuf._utils.platform_specific as ps
 from eztuf._utils.platform_specific import (
     ON_MAC,
@@ -19,6 +29,10 @@ from eztuf._utils.platform_specific import (
     run_bat_as_admin,
 )
 from tests import BASE_DIR, TempDirTestCase
+
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
 
 _reason_platform_not_supported = (
     "install_update() is only actively supported on windows and mac"
@@ -34,6 +48,34 @@ install_update(src_dir=sys.argv[1], dst_dir=sys.argv[2], {{extra_kwargs_str}})
 
 ON_GITHUB = os.getenv("GITHUB_ACTIONS")
 TEST_RUNAS = os.getenv("TEST_RUNAS")
+
+
+# ///////////////////////////////////////////////////////////////
+# HELPER FUNCTIONS
+# ///////////////////////////////////////////////////////////////
+
+
+def batch_file_exists():
+    """
+    Checks if any tufup batch files remain in the system temporary directory.
+
+    BEWARE: If a batch file does not remove itself successfully even once,
+    this function will keep returning True, until the batch file is removed
+    manually from the system temp dir (see print statement below). Windows
+    does not clear the temp dirs automatically.
+    """
+    system_temp_dir = pathlib.Path(tempfile.gettempdir())
+    print(f"system temp dir: {system_temp_dir}")
+    return any(
+        path.name.startswith(WIN_BATCH_PREFIX) and path.name.endswith(WIN_BATCH_SUFFIX)
+        for path in system_temp_dir.iterdir()
+        if path.is_file()
+    )
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS
+# ///////////////////////////////////////////////////////////////
 
 
 class UtilsTests(TempDirTestCase):
@@ -233,21 +275,3 @@ class UtilsTests(TempDirTestCase):
         self.assertIn(custom_content, custom_file_content)
         # the batch file itself should have been removed
         self.assertFalse(batch_file_exists())
-
-
-def batch_file_exists():
-    """
-    Checks if any tufup batch files remain in the system temporary directory.
-
-    BEWARE: If a batch file does not remove itself successfully even once,
-    this function will keep returning True, until the batch file is removed
-    manually from the system temp dir (see print statement below). Windows
-    does not clear the temp dirs automatically.
-    """
-    system_temp_dir = pathlib.Path(tempfile.gettempdir())
-    print(f"system temp dir: {system_temp_dir}")
-    return any(
-        path.name.startswith(WIN_BATCH_PREFIX) and path.name.endswith(WIN_BATCH_SUFFIX)
-        for path in system_temp_dir.iterdir()
-        if path.is_file()
-    )

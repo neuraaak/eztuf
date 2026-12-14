@@ -1,3 +1,12 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Tests for the shared target metadata and patch helpers
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import gzip
 import hashlib
 import logging
@@ -5,11 +14,17 @@ import pathlib
 from collections.abc import Hashable
 from unittest import TestCase
 
+# Third-party imports
 import bsdiff4
 from packaging.version import Version
 
+# Local imports
 from eztuf.common import Patcher, TargetMeta, _immutable  # noqa
 from tests import TempDirTestCase
+
+# ///////////////////////////////////////////////////////////////
+# TESTS
+# ///////////////////////////////////////////////////////////////
 
 
 class ImmutableTests(TestCase):
