@@ -29,4 +29,4 @@ jobs:
           enable-cache: true
       # `deploy` (mike, a git source that must be built) is left out: only the
       # 04-docs deploy job installs it, without --no-build.
-      - run: uv sync --frozen --no-build --all-groups
+      - run: uv sync --frozen --no-build --all-groups --no-group deploy

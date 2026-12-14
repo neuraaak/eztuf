@@ -2,7 +2,7 @@ name: 02 · Tag Sync
 
 # Release orchestrator. On push to main it runs CI as the release gate, decides
 # a three-state `tag_action` (create | skip | preview), creates the immutable
-# release tag on `create`, then cascades to 03-publish (04-docs comes later) via `uses:`.
+# release tag on `create`, then cascades to 03-publish and 04-docs via `uses:`.
 #
 # A single orchestrator is required because a tag pushed by GITHUB_TOKEN does not
 # trigger another workflow (loop protection): we call 03/04 directly.
@@ -119,3 +119,18 @@ jobs:
       version: ${{ needs.tag-sync.outputs.version }}
       tag_action: ${{ needs.tag-sync.outputs.tag_action }}
 
+  docs:
+    name: Docs
+    needs: [tag-sync, publish]
+    if: |
+      always() &&
+      needs.tag-sync.result == 'success' &&
+      ( needs.tag-sync.outputs.tag_action == 'skip' ||
+        needs.tag-sync.outputs.tag_action == 'preview' ||
+        needs.publish.result == 'success' )
+    permissions:
+      contents: write # mike pushes the built docs to the gh-pages branch
+    uses: ./.github/workflows/04-docs.yml
+    with:
+      version: ${{ needs.tag-sync.outputs.version }}
+      tag_action: ${{ needs.tag-sync.outputs.tag_action }}
