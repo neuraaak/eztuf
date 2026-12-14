@@ -37,6 +37,7 @@ implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 | Section                                 | Description                                         |
 | :-------------------------------------- | :-------------------------------------------------- |
 | [Getting Started](getting-started.md)   | Install eztuf and check the installed version.      |
+| [Key Files](key-files.md)               | Format and location of the signing key files.       |
 | [Origin & Credits](origin.md)           | Where eztuf comes from and why the fork exists.     |
 | [Roadmap](roadmap.md)                   | What the first functional releases will bring.      |
 | [Development](development.md)           | Set up a local environment and run the checks.      |
