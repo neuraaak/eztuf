@@ -590,10 +590,10 @@ source = { editable = "." }
 dependencies = [
     { name = "bsdiff4" },
     { name = "packaging" },
-    { name = "requests" },
     { name = "securesystemslib", extra = ["crypto"] },
     { name = "setuptools" },
     { name = "tuf" },
+    { name = "urllib3" },
 ]
 
 [package.dev-dependencies]
@@ -641,10 +641,10 @@ test = [
 requires-dist = [
     { name = "bsdiff4", specifier = ">=1.2,<2" },
     { name = "packaging", specifier = ">=21.3" },
-    { name = "requests", specifier = ">=2.19.1" },
     { name = "securesystemslib", extras = ["crypto"], specifier = ">=1.0,<2" },
     { name = "setuptools", specifier = ">=65.5.1" },
     { name = "tuf", specifier = ">=7.0,<8" },
+    { name = "urllib3", specifier = ">=2.0,<3" },
 ]
 
 [package.metadata.requires-dev]

@@ -14,6 +14,19 @@ eztuf exists to keep up with recent
 [python-tuf](https://github.com/theupdateframework/python-tuf) releases:
 tufup supports python-tuf up to 4.0, and python-tuf has since reached 7.x.
 
+## ↔️ Differences from tufup
+
+eztuf reads repositories created with tufup as they are. The client API
+changes in one place:
+
+- **`session_auth`**: the client downloads with urllib3, as python-tuf does
+  since 6.0, instead of requests. A `(username, password)` tuple still sends
+  HTTP basic authentication. `requests.auth.AuthBase` objects are no longer
+  accepted: pass the headers to send instead, for example
+  `{"https://example.com": {"Authorization": "Bearer <token>"}}`. For
+  credentials that change between requests, subclass `AuthUrllib3Fetcher`
+  and override `auth_headers`.
+
 ## 🔐 The Update Framework
 
 [The Update Framework (TUF)](https://theupdateframework.io/) is a
