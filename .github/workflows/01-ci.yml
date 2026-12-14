@@ -1,0 +1,118 @@
+name: 01 · CI
+
+# Quality gate: quality/type-check run first and block the test matrix; security
+# runs in parallel and deliberately gates nothing (it reads an external advisory
+# feed, so it can turn red without the code changing). Runs on PRs, and as the
+# release gate via workflow_call from 02-tag-sync (no bare `push` trigger → one
+# CI run per change, no double runs).
+#
+# No `paths:` filter: the fleet pipeline reads the same in every repo, and a
+# filtered trigger would hide a break the moment a check grows past src/tests.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Four consumers (quality, type-check, security, test): all four install,
+  # so the primer is above the ~3-consumer heuristic on its own merits.
+  install-deps:
+    name: Install & cache deps
+    uses: ./.github/workflows/00-install-deps.yml
+
+  quality:
+    name: Lint & format
+    needs: [install-deps]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group dev
+      - run: uv run --frozen --no-build poe lint
+      - run: uv run --frozen --no-build poe format-check
+
+  type-check:
+    name: Type check
+    needs: [install-deps]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group dev
+      - run: uv run --frozen --no-build poe typecheck
+
+  security:
+    name: Security scan
+    needs: [install-deps]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group dev
+      # `poe security` chains bandit (SAST of the package's own code) and
+      # pip-audit (CVEs in the locked dependencies). No advisory is ignored
+      # here — if one ever has to be, document impact and exit condition.
+      - run: uv run --frozen --no-build poe security
+
+  # Full OS x Python matrix: every supported Python on every OS. Path
+  # handling, file locking and console encoding differ on Windows and macOS,
+  # no marker isolates the platform-sensitive tests, and a regression can be
+  # specific to one (OS, Python) pair. Ubuntu job names are unchanged so
+  # existing required checks keep matching.
+  test:
+    name: Tests (Python ${{ matrix.python }}${{ matrix.os != 'ubuntu-24.04' && format(', {0}', matrix.os) || '' }})
+    needs: [quality, type-check]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+        python: ["3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group dev
+      # `poe test-ci` carries the coverage threshold, which is deliberately
+      # not in addopts: a partial local run must not exit with code 1.
+      - run: uv run --frozen --no-build poe test-ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-report-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            coverage.xml
+            htmlcov/
+          retention-days: 7

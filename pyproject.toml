@@ -1,0 +1,277 @@
+# ///////////////////////////////////////////////////////////////
+# 🔨 BUILD SYSTEM
+# Defines the build backend and requirements for packaging
+# ///////////////////////////////////////////////////////////////
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+# ///////////////////////////////////////////////////////////////
+# 📦 PROJECT METADATA
+# Package information, version, authors, and classifiers
+# ///////////////////////////////////////////////////////////////
+
+[project]
+name = "eztuf"
+version = "0.0.1"
+description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Neuraaak" }, { name = "Dennis (original tufup author)" }]
+maintainers = [{ name = "Neuraaak" }]
+keywords = ["tuf", "update", "updater", "auto-update", "security", "tufup"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Security",
+    "Topic :: System :: Software Distribution",
+]
+
+# ///////////////////////////////////////////////////////////////
+# 📚 DEPENDENCIES
+# Core production dependencies for runtime
+# ///////////////////////////////////////////////////////////////
+
+# 0.0.1 reserves the name and ships no update logic: no runtime dependency yet.
+# python-tuf comes in with the port of tufup.
+dependencies = []
+
+# ///////////////////////////////////////////////////////////////
+# 🛠️ OPTIONAL DEPENDENCIES
+# Development tools, testing, and build dependencies
+# ///////////////////////////////////////////////////////////////
+
+[dependency-groups]
+test = [
+    "pytest>=9.1,<10",
+    "pytest-cov>=7.0,<8",
+    "pytest-mock>=3.15,<4",
+    "pytest-xdist>=3.8,<4",
+]
+dev = [
+    # Tests (single source of truth, no duplication)
+    { include-group = "test" },
+
+    # Task runner
+    "poethepoet>=0.49,<0.50",
+
+    # Development tools
+    "ruff>=0.17,<0.18",
+    "ty>=1.0,<2",
+    "pyright>=1.1.408,<2",
+    "pre-commit>=4.5,<5",
+    "rich>=14.0,<16", # .scripts/dev/update_version.py
+
+    # Security
+    "bandit>=1.9,<2",
+    "pip-audit>=2.10,<3",
+
+    # Build
+    "build>=1.4,<2",
+    "twine>=7.0,<8",
+]
+
+# ///////////////////////////////////////////////////////////////
+# 🔗 PROJECT URLS
+# Links to repository, documentation, and package index
+# ///////////////////////////////////////////////////////////////
+
+[project.urls]
+Homepage = "https://github.com/neuraaak/eztuf"
+Repository = "https://github.com/neuraaak/eztuf"
+PyPI = "https://pypi.org/project/eztuf/"
+"Original project (tufup)" = "https://github.com/dennisvang/tufup"
+
+# ///////////////////////////////////////////////////////////////
+# ⚡ POE TASKS
+# Developer commands: run with `uv run poe <task>`
+# ///////////////////////////////////////////////////////////////
+
+[tool.poe.tasks]
+lint = "ruff check src tests"
+lint-fix = "ruff check --fix src tests"
+format = "ruff format src tests"
+format-check = "ruff format --check src tests"
+security = { help = "Run Bandit and audit locked dependencies", sequence = [
+    "bandit -c pyproject.toml -r src",
+    "pip-audit",
+], default_item_type = "cmd" }
+
+test = "pytest"
+test-ci = "pytest --cov-fail-under=70"
+test-unit = "pytest -m unit"
+test-fast = "pytest -n auto -m 'not slow'"
+version = "python .scripts/dev/update_version.py"
+read-version = '''python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])"'''
+build = "uv build"
+
+[tool.poe.tasks.typecheck]
+help = "Run pyright then ty"
+sequence = ["pyright", "ty check"]
+default_item_type = "cmd"
+
+[tool.poe.tasks.check]
+help = "Full local quality gate (mirrors CI)"
+sequence = ["format-check", "lint", "typecheck", "test"]
+default_item_type = "ref"
+
+# ///////////////////////////////////////////////////////////////
+# 📦 HATCHLING CONFIGURATION
+# Package discovery and inclusion/exclusion patterns
+# ///////////////////////////////////////////////////////////////
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eztuf"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    ".shared-session",
+    ".remember",
+    ".claude",
+    "tests",
+    "docs",
+    "examples",
+    "htmlcov",
+    ".hooks",
+    ".venv",
+    "venv",
+    ".git",
+    ".ruff_cache",
+    ".pytest_cache",
+    ".cursor",
+    ".tmp",
+    "*.pyc",
+    "*.pyo",
+    "*.log",
+    ".coverage",
+    "coverage.xml",
+    ".DS_Store",
+    "Thumbs.db",
+]
+
+# ///////////////////////////////////////////////////////////////
+# 🎨 CODE FORMATTING & LINTING TOOLS
+# Auto-formatting, import sorting, and style checking
+# ///////////////////////////////////////////////////////////////
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort-compatible import sorting (via ruff)
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "S",   # bandit security
+    "T20", # flake8-print
+    "ARG", # flake8-unused-arguments
+    "PIE", # flake8-pie
+    "SIM", # flake8-simplify
+]
+ignore = [
+    "E501", # line too long, handled by ruff format
+    "B008", # do not perform function calls in argument defaults
+    "S101", # assert_used (for tests)
+    "T201", # print statements (for scripts)
+    "S603", # subprocess.run without check=True
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*" = ["S101", "S311", "E501", "ARG002"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+# ///////////////////////////////////////////////////////////////
+# ✅ TYPE CHECKING TOOLS
+# Static type analysis with minimal and comprehensive modes
+# ///////////////////////////////////////////////////////////////
+
+[tool.ty.environment]
+python-version = "3.13"
+root = ["src", "src/eztuf"]
+
+[tool.ty.src]
+include = ["src/eztuf/**/*.py"]
+exclude = ["**/__pycache__", ".venv", "venv", "build", "dist", "tests"]
+respect-ignore-files = true
+
+[tool.ty.terminal]
+output-format = "full"
+error-on-warning = false
+
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "basic"
+include = ["src/eztuf"]
+exclude = ["**/__pycache__", ".venv", "venv", "build", "dist", "tests", "**/.*"]
+reportMissingImports = true
+reportMissingTypeStubs = false
+reportUnusedImport = true
+reportUnusedVariable = true
+reportDuplicateImport = true
+
+# ///////////////////////////////////////////////////////////////
+# 🧪 TESTING & COVERAGE TOOLS
+# Test execution, coverage analysis, and test configuration
+# ///////////////////////////////////////////////////////////////
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--cov=src/eztuf",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+    "--cov-report=xml",
+    "--tb=short",
+]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "unit: marks tests as unit tests (default)",
+]
+
+[tool.coverage.run]
+source = ["src/eztuf"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+show_missing = true
+precision = 2
+fail_under = 70
+
+# ///////////////////////////////////////////////////////////////
+# 🔒 SECURITY TOOLS
+# Code security scanning and vulnerability detection
+# ///////////////////////////////////////////////////////////////
+
+[tool.bandit]
+exclude_dirs = ["tests", "build", "dist", "venv", ".venv"]
+skips = ["B101"]
