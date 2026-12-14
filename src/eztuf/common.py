@@ -3,7 +3,7 @@ import hashlib
 import logging
 import pathlib
 import re
-from typing import TypedDict, get_type_hints
+from typing import Any, TypedDict, get_type_hints
 
 import bsdiff4
 from packaging.version import InvalidVersion, Version
@@ -21,7 +21,7 @@ class CustomMetadataDict(TypedDict):
     used by tufup internally
     """
 
-    user: dict
+    user: dict | None
     tufup: dict
 
 
@@ -60,7 +60,7 @@ class TargetMeta:
         name: str | None = None,
         version: str | None = None,
         is_archive: bool | None = True,
-        custom: CustomMetadataDict | None = None,
+        custom: dict[str, Any] | None = None,
     ):
         """
         Initialize either with target_path, or with name, version, archive.
@@ -79,19 +79,19 @@ class TargetMeta:
             logger.critical(
                 f'invalid filename "{self.filename}": whitespace not allowed'
             )
-        self._custom = custom or {"user": {}, "tufup": {}}
+        self._custom: dict[str, Any] = custom or {"user": {}, "tufup": {}}
 
     @property
-    def custom(self) -> dict:
+    def custom(self) -> dict | None:
         """returns user-specified custom metadata dict"""
         return self._get_custom_metadata("user")
 
     @property
-    def custom_internal(self) -> dict:
+    def custom_internal(self) -> dict | None:
         """returns tufup-internal custom metadata dict"""
         return self._get_custom_metadata("tufup")
 
-    def _get_custom_metadata(self, _key: str) -> dict:
+    def _get_custom_metadata(self, _key: str) -> dict | None:
         """
         get custom metadata in a backward-compatible manner (older versions did not
         distinguish between user-specified and internal metadata)
@@ -132,6 +132,8 @@ class TargetMeta:
         """
         if type(other) is not type(self):
             return NotImplemented
+        if self.version is None or other.version is None:
+            raise TypeError(f"cannot compare {self} and {other}: invalid version")
         return self.version < other.version
 
     @property
@@ -184,7 +186,9 @@ class TargetMeta:
         return match.groupdict() if match else {}
 
     @classmethod
-    def compose_filename(cls, name: str, version: str, is_archive: bool):
+    def compose_filename(
+        cls, name: str | None, version: str | None, is_archive: bool | None
+    ) -> str:
         suffix = SUFFIX_ARCHIVE if is_archive else SUFFIX_PATCH
         return cls.filename_pattern.format(name=name, version=version, suffix=suffix)
 
@@ -194,7 +198,7 @@ class Patcher:
 
     @staticmethod
     def _get_tar_size_and_hash(
-        tar_content: bytes | None = None, algorithm: str = DEFAULT_HASH_ALGORITHM
+        tar_content: bytes, algorithm: str = DEFAULT_HASH_ALGORITHM
     ) -> dict:
         """
         Determines the size and hash of the specified data.
@@ -273,15 +277,17 @@ class Patcher:
         with gzip.open(src_path, mode="rb") as src_file:
             tar_bytes = src_file.read()
         # apply cumulative patches (sorted by version, in ascending order)
-        for patch_meta, patch_path in sorted(patch_targets.items()):
+        sorted_patches = sorted(patch_targets.items())
+        for patch_meta, patch_path in sorted_patches:
             logger.info(f"applying patch: {patch_meta.name}")
             tar_bytes = bsdiff4.patch(
                 src_bytes=tar_bytes, patch_bytes=patch_path.read_bytes()
             )
-        # verify integrity of the final result (raises exception on failure)
+        # verify integrity of the final result against the size and hash stored
+        # with the latest patch (raises exception on failure)
+        latest_patch_meta = sorted_patches[-1][0]
         cls._verify_tar_size_and_hash(
-            tar_content=tar_bytes,
-            expected=patch_meta.custom_internal,  # noqa
+            tar_content=tar_bytes, expected=latest_patch_meta.custom_internal or {}
         )
         # compress .tar data into destination .tar.gz file
         with gzip.open(dst_path, mode="wb") as dst_file:

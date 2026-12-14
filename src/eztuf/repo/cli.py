@@ -57,11 +57,12 @@ def _print_info(message: str):
     return log_print(message=message, level=logging.INFO, logger=logger)
 
 
-def _get_repo():
+def _get_repo() -> Repository:
     try:
         return Repository.from_config()
     except TypeError:
         _print_info("Failed to load config. Did you initialize the repository?")
+        raise
 
 
 def _add_key_dirs_argument(parser: argparse.ArgumentParser):
@@ -184,6 +185,8 @@ class _StoreVersionAction(argparse.Action):
 
     @override
     def __call__(self, parser, namespace, values, option_string=None):
+        if values is None:
+            raise argparse.ArgumentError(self, "Missing version string.")
         # The first value should comply with PEP440
         value = values[0]
         try:
@@ -283,11 +286,14 @@ def _cmd_init(options: argparse.Namespace):
 def _cmd_keys(options: argparse.Namespace):
     logger.debug(f"command keys: {vars(options)}")
     repository = _get_repo()
-    public_key_path = repository.keys.public_key_path(key_name=options.new_key_name)
-    private_key_path = repository.keys.private_key_path(key_name=options.new_key_name)
+    keys = repository.keys
+    if keys is None:  # Repository.from_config loads the keys
+        raise RuntimeError("keys not loaded")
+    public_key_path = keys.public_key_path(key_name=options.new_key_name)
+    private_key_path = keys.private_key_path(key_name=options.new_key_name)
     if options.create:
         _print_info(f"Creating key pair for {options.new_key_name}...")
-        repository.keys.create_key_pair(
+        keys.create_key_pair(
             private_key_path=private_key_path, encrypted=options.encrypted
         )
         _print_info("Key pair created.")

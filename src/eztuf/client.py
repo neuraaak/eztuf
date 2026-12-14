@@ -10,6 +10,7 @@ from urllib import parse
 
 import tuf.ngclient
 import urllib3
+from packaging.version import Version
 from tuf.api.exceptions import DownloadError, UnsignedMetadataError
 from tuf.api.metadata import Targets
 from tuf.ngclient import Urllib3Fetcher
@@ -27,6 +28,10 @@ MAX_SIZE_RATIO = 0.8
 
 
 class Client(tuf.ngclient.Updater):
+    # always set by __init__ (optional in Updater)
+    target_dir: str
+    _fetcher: "AuthUrllib3Fetcher"
+
     def __init__(
         self,
         app_name: str,
@@ -76,7 +81,7 @@ class Client(tuf.ngclient.Updater):
         self.current_archive_local_path = target_dir / self.current_archive.path
         self.new_archive_local_path: pathlib.Path | None = None
         self.new_archive_info: tuf.ngclient.TargetFile | None = None
-        self.new_targets: dict | None = None
+        self.new_targets: dict[TargetMeta, tuf.ngclient.TargetFile] | None = None
         self.downloaded_target_files = {}
 
     @property
@@ -199,7 +204,7 @@ class Client(tuf.ngclient.Updater):
         """
         # invalid pre-release specifiers are ignored, with a warning
         pre_map = {"a": "abrc", "b": "brc", "rc": "rc"}
-        prereleases = pre_map.get(pre, "")
+        prereleases = pre_map.get(pre or "", "")
         if pre and not prereleases:
             logger.warning(f'ignoring invalid pre-release specifier: "{pre}"')
         # refresh top-level metadata (root -> timestamp -> snapshot -> targets)
@@ -213,45 +218,56 @@ class Client(tuf.ngclient.Updater):
             return None
         # check for new target files (archives and patches)
         logger.debug(f"current archive: {self.current_archive.filename}")
-        all_new_targets = {
-            target_meta: self.get_targetinfo(target_meta)
-            for target_meta in self.trusted_target_metas
-            if target_meta.name == self.current_archive.name
-            and target_meta.version > self.current_archive.version
-        }
+        all_new_targets: dict[TargetMeta, tuf.ngclient.TargetFile] = {}
+        for target_meta in self.trusted_target_metas:
+            if (
+                target_meta.name == self.current_archive.name
+                and target_meta.version > self.current_archive.version
+            ):
+                target_file = self.get_targetinfo(target_meta)
+                # trusted_target_metas lists trusted targets, so this is found
+                if target_file is not None:
+                    all_new_targets[target_meta] = target_file
         logger.debug(f"{len(all_new_targets)} new *targets* found")
         # determine latest archive, filtered by the specified pre-release level
-        new_archives = dict(
-            item
-            for item in all_new_targets.items()
-            if item[0].is_archive
-            and (not item[0].version.pre or item[0].version.pre[0] in prereleases)
-        )
+        new_archives = {
+            target_meta: target_file
+            for target_meta, target_file in all_new_targets.items()
+            if target_meta.is_archive
+            and _is_allowed_release(target_meta.version, prereleases)
+        }
         new_archive_meta = None
         if new_archives:
             logger.debug(f"{len(new_archives)} new *archives* found")
             # the "latest" archive is typically just the last one in the sorted list
             # of new archives, except when there are new "required" archives,
             # in which case we must update to the first "required" archive encountered
-            for new_archive_meta in sorted(new_archives):
-                if (
-                    not ignore_required
-                    and new_archive_meta.custom_internal
-                    and new_archive_meta.custom_internal.get(KEY_REQUIRED)
-                ):
-                    logger.debug(f"required update found: {new_archive_meta.version}")
-                    break
-            self.new_archive_info = new_archives[new_archive_meta]
+            sorted_archives = sorted(new_archives)
+            required_archives = [
+                archive_meta
+                for archive_meta in sorted_archives
+                if not ignore_required
+                and archive_meta.custom_internal
+                and archive_meta.custom_internal.get(KEY_REQUIRED)
+            ]
+            if required_archives:
+                new_archive_meta = required_archives[0]
+                logger.debug(f"required update found: {new_archive_meta.version}")
+            else:
+                new_archive_meta = sorted_archives[-1]
+            new_archive_info = new_archives[new_archive_meta]
+            self.new_archive_info = new_archive_info
             self.new_archive_local_path = pathlib.Path(
                 self.target_dir, new_archive_meta.path.name
             )
             # patches must include all pre-releases and final releases up to,
             # and including, the latest archive as determined above
-            new_patches = dict(
-                item
-                for item in all_new_targets.items()
-                if item[0].is_patch and item[0].version <= new_archive_meta.version
-            )
+            new_patches = {
+                target_meta: target_file
+                for target_meta, target_file in all_new_targets.items()
+                # i.e. version <= latest archive version
+                if target_meta.is_patch and not new_archive_meta < target_meta
+            }
             # determine size of patch update and archive update
             total_patch_size = sum(
                 target_file.length for target_file in new_patches.values()
@@ -269,13 +285,11 @@ class Client(tuf.ngclient.Updater):
             # is not available, we must do a full update)
             self.new_targets = new_patches
             no_patches = total_patch_size == 0
-            patch_too_big = (
-                total_patch_size / self.new_archive_info.length > MAX_SIZE_RATIO
-            )
+            patch_too_big = total_patch_size / new_archive_info.length > MAX_SIZE_RATIO
             no_archive = not self.current_archive_local_path.exists()
             if not patch or no_patches or patch_too_big or no_archive or abort_patch:
                 # fall back on full update
-                self.new_targets = {new_archive_meta: self.new_archive_info}
+                self.new_targets = {new_archive_meta: new_archive_info}
                 logger.debug("full update available")
             else:
                 # continue with patch update
@@ -287,7 +301,8 @@ class Client(tuf.ngclient.Updater):
 
     def _download_updates(self, progress_hook: Callable | None) -> bool:
         # download the new targets selected in check_for_updates
-        for target_meta, target_file in self.new_targets.items():
+        new_targets = self.new_targets or {}
+        for target_meta, target_file in new_targets.items():
             # check if the target file has already been downloaded
             local_path_str = self.find_cached_target(targetinfo=target_file)
             if not local_path_str:
@@ -299,7 +314,7 @@ class Client(tuf.ngclient.Updater):
                 # download the target file
                 local_path_str = self.download_target(targetinfo=target_file)
             self.downloaded_target_files[target_meta] = pathlib.Path(local_path_str)
-        return len(self.downloaded_target_files) == len(self.new_targets)
+        return len(self.downloaded_target_files) == len(new_targets)
 
     def _apply_updates(
         self,
@@ -314,12 +329,15 @@ class Client(tuf.ngclient.Updater):
         an extract_dir is created in a platform-specific temporary location.
         """
         # either patch the current archive (if we have patches) or use new full archive
+        new_archive_local_path = self.new_archive_local_path
         try:
+            if new_archive_local_path is None:
+                raise ValueError("no new archive selected: call check_for_updates")
             if next(iter(self.downloaded_target_files.keys())).is_archive:
                 # full archive is available
                 if len(self.downloaded_target_files) != 1:
                     raise ValueError("there should be only one downloaded *archive*")
-                if not self.new_archive_local_path.exists():
+                if not new_archive_local_path.exists():
                     raise FileNotFoundError("the new archive file does not exist")
             else:
                 # reconstruct full archive from patch(es)
@@ -327,7 +345,7 @@ class Client(tuf.ngclient.Updater):
                     raise ValueError("all downloaded targets must be patches")
                 Patcher.patch_and_verify(
                     src_path=self.current_archive_local_path,
-                    dst_path=self.new_archive_local_path,
+                    dst_path=new_archive_local_path,
                     patch_targets=self.downloaded_target_files,
                 )
         except Exception as e:
@@ -347,7 +365,7 @@ class Client(tuf.ngclient.Updater):
             logger.debug(f"default extract dir created: {self.extract_dir}")
         # extract
         shutil.unpack_archive(
-            filename=self.new_archive_local_path, extract_dir=self.extract_dir
+            filename=new_archive_local_path, extract_dir=self.extract_dir
         )
         logger.debug(f"files extracted to {self.extract_dir}")
         # install
@@ -455,6 +473,13 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         for data in super()._chunks(response=response):
             self._progress(bytes_new=len(data))
             yield data
+
+
+def _is_allowed_release(version: Version | None, prereleases: str) -> bool:
+    """Final releases are always allowed, pre-releases down to the given levels."""
+    if version is None:
+        return False
+    return not version.pre or version.pre[0] in prereleases
 
 
 def _no_progress(bytes_new: int) -> None:

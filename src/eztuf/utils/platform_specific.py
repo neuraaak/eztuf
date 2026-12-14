@@ -105,6 +105,8 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
     Returns True if successfully started, does not block, can continue after
     calling process exits.
     """
+    if sys.platform != "win32":
+        raise RuntimeError("This platform is not supported.")
     from ctypes import windll
 
     # https://docs.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecutew
@@ -128,7 +130,7 @@ def _install_update_win(
     src_dir: pathlib.Path | str,
     dst_dir: pathlib.Path | str,
     purge_dst_dir: bool,
-    exclude_from_purge: list[pathlib.Path | str],
+    exclude_from_purge: list[pathlib.Path | str] | None,
     as_admin: bool = False,
     batch_template: str = WIN_BATCH_TEMPLATE,
     batch_template_extra_kwargs: dict | None = None,
@@ -180,12 +182,12 @@ def _install_update_win(
         batch_template_extra_kwargs = {}
     # collect robocopy options
     if robocopy_options_override is None:
-        robocopy_options = list(WIN_ROBOCOPY_OVERWRITE)
+        robocopy_options: list[str] = list(WIN_ROBOCOPY_OVERWRITE)
         if purge_dst_dir:
             robocopy_options.append(WIN_ROBOCOPY_PURGE)
             if exclude_from_purge:
                 robocopy_options.append(WIN_ROBOCOPY_EXCLUDE_FROM_PURGE)
-                robocopy_options.extend(exclude_from_purge)
+                robocopy_options.extend(str(path) for path in exclude_from_purge)
     else:
         # empty list [] simply clears all options
         robocopy_options = robocopy_options_override
@@ -225,6 +227,8 @@ def _install_update_win(
         # by default we create a new console with window, but user can override this
         # using the process_creation_flags argument
         if process_creation_flags is None:
+            if sys.platform != "win32":
+                raise RuntimeError("This platform is not supported.")
             process_creation_flags = subprocess.CREATE_NEW_CONSOLE
         else:
             logger.debug("using custom process creation flags")
@@ -242,7 +246,7 @@ def _install_update_mac(
     src_dir: pathlib.Path | str,
     dst_dir: pathlib.Path | str,
     purge_dst_dir: bool,
-    exclude_from_purge: list[pathlib.Path | str],
+    exclude_from_purge: list[pathlib.Path | str] | None,
     symlinks: bool = False,
     **kwargs,
 ):

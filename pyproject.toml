@@ -260,18 +260,6 @@ respect-ignore-files = true
 output-format = "full"
 error-on-warning = false
 
-# Findings in the code imported from tufup 0.9.0 (#4), downgraded to warnings
-# so the baseline stays as upstream wrote it. Restored to errors in #10.
-[tool.ty.rules]
-invalid-argument-type = "warn"
-invalid-explicit-return = "warn"
-missing-attribute = "warn"
-missing-module-member = "warn"
-missing-union-attribute = "warn"
-non-literal-typed-dict-key = "warn"
-not-iterable = "warn"
-unsupported-operator = "warn"
-
 [tool.pyright]
 pythonVersion = "3.13"
 typeCheckingMode = "basic"
@@ -282,16 +270,9 @@ reportMissingTypeStubs = false
 reportUnusedImport = true
 reportUnusedVariable = true
 reportDuplicateImport = true
-# Findings in the code imported from tufup 0.9.0 (#4), downgraded to warnings
-# so the baseline stays as upstream wrote it. Restored to errors in #10.
-reportArgumentType = "warning"
-reportAttributeAccessIssue = "warning"
-reportCallIssue = "warning"
-reportGeneralTypeIssues = "warning"
-reportOperatorIssue = "warning"
-reportOptionalMemberAccess = "warning"
-reportPrivateImportUsage = "warning"
-reportReturnType = "warning"
+# tuf and securesystemslib re-export their public API (tuf.api.metadata,
+# securesystemslib.signer) from private modules without __all__
+reportPrivateImportUsage = false
 
 # ///////////////////////////////////////////////////////////////
 # 🧪 TESTING & COVERAGE TOOLS

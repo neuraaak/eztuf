@@ -79,7 +79,9 @@ def input_list(
             new_list.append(existing_item)
     # add new items
     while input_bool(prompt="Add a new item?", default=False):
-        new_list.append(input_text(prompt="Enter item:", default=item_default))
+        item = input_text(prompt="Enter item:", default=item_default)
+        if item is not None:  # always the case, the item is not optional
+            new_list.append(item)
     # return unique list (use dict keys instead of set(), to preserve order)
     return list(dict.fromkeys(new_list))
 
