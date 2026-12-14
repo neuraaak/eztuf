@@ -1,3 +1,12 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Platform-specific update installation
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import logging
 import pathlib
 import platform
@@ -8,7 +17,12 @@ import subprocess  # nosec B404
 import sys
 from tempfile import NamedTemporaryFile
 
+# Local imports
 from eztuf._utils import remove_path
+
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +31,42 @@ ON_WINDOWS = CURRENT_PLATFORM == "Windows"
 ON_MAC = CURRENT_PLATFORM == "Darwin"
 PLATFORM_SUPPORTED = ON_WINDOWS or ON_MAC
 _UNSUPPORTED_PLATFORM = "This platform is not supported."
+
+# Note that robocopy itself also has an option to create a log file,
+# viz. `/log:<filename>`, as well as a `/tee` option, but we want to log *all*
+# output from the batch file, not just output from the robocopy command.
+WIN_LOG_LINES = """
+call :log > "{log_file_path}" 2>&1
+:log
+"""
+WIN_ROBOCOPY_OVERWRITE = (
+    "/e",  # include subdirectories, even if empty
+    "/move",  # deletes files and dirs from source dir after they've been copied
+    "/v",  # verbose (show what is going on)
+    "/w:2",  # set retry-timeout (default is 30 seconds)
+)
+WIN_ROBOCOPY_PURGE = "/purge"  # delete all files and dirs in destination folder
+WIN_ROBOCOPY_EXCLUDE_FROM_PURGE = "/xf"  # exclude specified paths from purge
+# makes batch file delete itself when done (https://stackoverflow.com/a/20333575)
+WIN_BATCH_DELETE_SELF = '(goto) 2>nul & del "%~f0"'
+
+# _install_update_win makes sure the following variables are available for
+# batch templates:
+# {log_lines}, {src_dir}, {dst_dir}, {robocopy_options}, {delete_self}
+WIN_BATCH_TEMPLATE = """@echo off
+{log_lines}
+echo Moving app files...
+robocopy "{src_dir}" "{dst_dir}" {robocopy_options}
+echo Done.
+{delete_self}
+"""
+WIN_BATCH_PREFIX = "tufup"
+WIN_BATCH_SUFFIX = ".bat"
+
+
+# ///////////////////////////////////////////////////////////////
+# FUNCTIONS
+# ///////////////////////////////////////////////////////////////
 
 
 def install_update(
@@ -66,38 +116,6 @@ def install_update(
     )
 
 
-# Note that robocopy itself also has an option to create a log file,
-# viz. `/log:<filename>`, as well as a `/tee` option, but we want to log *all*
-# output from the batch file, not just output from the robocopy command.
-WIN_LOG_LINES = """
-call :log > "{log_file_path}" 2>&1
-:log
-"""
-WIN_ROBOCOPY_OVERWRITE = (
-    "/e",  # include subdirectories, even if empty
-    "/move",  # deletes files and dirs from source dir after they've been copied
-    "/v",  # verbose (show what is going on)
-    "/w:2",  # set retry-timeout (default is 30 seconds)
-)
-WIN_ROBOCOPY_PURGE = "/purge"  # delete all files and dirs in destination folder
-WIN_ROBOCOPY_EXCLUDE_FROM_PURGE = "/xf"  # exclude specified paths from purge
-# makes batch file delete itself when done (https://stackoverflow.com/a/20333575)
-WIN_BATCH_DELETE_SELF = '(goto) 2>nul & del "%~f0"'
-
-# _install_update_win makes sure the following variables are available for
-# batch templates:
-# {log_lines}, {src_dir}, {dst_dir}, {robocopy_options}, {delete_self}
-WIN_BATCH_TEMPLATE = """@echo off
-{log_lines}
-echo Moving app files...
-robocopy "{src_dir}" "{dst_dir}" {robocopy_options}
-echo Done.
-{delete_self}
-"""
-WIN_BATCH_PREFIX = "tufup"
-WIN_BATCH_SUFFIX = ".bat"
-
-
 def run_bat_as_admin(file_path: pathlib.Path | str):
     """
     Request elevation for windows command interpreter (opens UAC prompt) and
@@ -125,6 +143,11 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
             f"failed to run batch script as admin (ShellExecuteW returned {result})"
         )
     return success
+
+
+# ------------------------------------------------
+# PRIVATE HELPERS
+# ------------------------------------------------
 
 
 def _robocopy_options(

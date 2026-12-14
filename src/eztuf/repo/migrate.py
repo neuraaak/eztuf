@@ -1,3 +1,8 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Migration of tufup key files
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
 """
 One-time conversion of key files created by tufup.
 
@@ -18,6 +23,10 @@ Legacy formats:
   (hex values)
 """
 
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import getpass
 import hashlib
 import hmac
@@ -26,6 +35,7 @@ import logging
 import pathlib
 from typing import Any
 
+# Third-party imports
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
@@ -39,32 +49,31 @@ from cryptography.hazmat.primitives.serialization import (
 )
 from securesystemslib.signer import SSlibKey
 
+# Local imports
 from eztuf.repo import write_public_key
+
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
 
 logger = logging.getLogger(__name__)
 
-__all__ = [
-    "LegacyKeyError",
-    "convert_legacy_private_key",
-    "convert_legacy_public_key",
-    "decrypt_legacy_private_key",
-    "legacy_keyid",
-    "migrate_keys",
-]
-
 ENCRYPTION_DELIMITER = "@@@@"
 SUPPORTED_KEY_TYPE = "ed25519"
+
+
+# ///////////////////////////////////////////////////////////////
+# CLASSES
+# ///////////////////////////////////////////////////////////////
 
 
 class LegacyKeyError(ValueError):
     """A legacy key file cannot be converted."""
 
 
-def _hex_to_bytes(value: str) -> bytes:
-    try:
-        return bytes.fromhex(value)
-    except ValueError as error:
-        raise LegacyKeyError(f"invalid hex value: {error}") from error
+# ///////////////////////////////////////////////////////////////
+# FUNCTIONS
+# ///////////////////////////////////////////////////////////////
 
 
 def legacy_keyid(key_dict: dict[str, Any]) -> str:
@@ -84,18 +93,6 @@ def legacy_keyid(key_dict: dict[str, Any]) -> str:
     # for this ASCII-only dict, sorted compact JSON is the canonical form
     canonical = json.dumps(public_dict, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def _check_key_dict(key_dict: Any) -> None:
-    if not isinstance(key_dict, dict) or not isinstance(key_dict.get("keyval"), dict):
-        raise LegacyKeyError("not a legacy securesystemslib key")
-    if key_dict.get("keytype") != SUPPORTED_KEY_TYPE:
-        raise LegacyKeyError(f"unsupported key type: {key_dict.get('keytype')}")
-    for field in ["scheme", "keyid_hash_algorithms"]:
-        if field not in key_dict:
-            raise LegacyKeyError(f"missing field: {field}")
-    if not isinstance(key_dict["keyval"].get("public"), str):
-        raise LegacyKeyError("missing public key value")
 
 
 def convert_legacy_public_key(key_dict: dict[str, Any]) -> SSlibKey:
@@ -174,35 +171,6 @@ def decrypt_legacy_private_key(content: str, password: str) -> dict[str, Any]:
         raise LegacyKeyError("decrypted content is not a key") from error
 
 
-def _convert_file(source_path: pathlib.Path, target_path: pathlib.Path) -> bool:
-    """
-    Convert one legacy key file. Returns False if the file is not a key.
-    """
-    try:
-        content = source_path.read_bytes().decode("utf-8")
-    except UnicodeDecodeError:
-        return False
-    password = None
-    try:
-        key_dict = json.loads(content)
-    except ValueError:
-        if content.count(ENCRYPTION_DELIMITER) != 4:
-            return False
-        password = getpass.getpass(
-            f"Enter password to decrypt legacy key file '{source_path}': "
-        )
-        key_dict = decrypt_legacy_private_key(content, password)
-    if not isinstance(key_dict, dict) or "keyval" not in key_dict:
-        return False
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-    if "private" in key_dict["keyval"]:
-        # an encrypted key stays encrypted, with the same password
-        target_path.write_bytes(convert_legacy_private_key(key_dict, password))
-    else:
-        write_public_key(convert_legacy_public_key(key_dict), target_path)
-    return True
-
-
 def migrate_keys(
     source_dir: pathlib.Path | str, target_dir: pathlib.Path | str
 ) -> list[pathlib.Path]:
@@ -239,3 +207,70 @@ def migrate_keys(
         else:
             logger.info(f"skipped, not a legacy key file: {source_path}")
     return converted
+
+
+# ------------------------------------------------
+# PRIVATE HELPERS
+# ------------------------------------------------
+
+
+def _hex_to_bytes(value: str) -> bytes:
+    try:
+        return bytes.fromhex(value)
+    except ValueError as error:
+        raise LegacyKeyError(f"invalid hex value: {error}") from error
+
+
+def _check_key_dict(key_dict: Any) -> None:
+    if not isinstance(key_dict, dict) or not isinstance(key_dict.get("keyval"), dict):
+        raise LegacyKeyError("not a legacy securesystemslib key")
+    if key_dict.get("keytype") != SUPPORTED_KEY_TYPE:
+        raise LegacyKeyError(f"unsupported key type: {key_dict.get('keytype')}")
+    for field in ["scheme", "keyid_hash_algorithms"]:
+        if field not in key_dict:
+            raise LegacyKeyError(f"missing field: {field}")
+    if not isinstance(key_dict["keyval"].get("public"), str):
+        raise LegacyKeyError("missing public key value")
+
+
+def _convert_file(source_path: pathlib.Path, target_path: pathlib.Path) -> bool:
+    """
+    Convert one legacy key file. Returns False if the file is not a key.
+    """
+    try:
+        content = source_path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    password = None
+    try:
+        key_dict = json.loads(content)
+    except ValueError:
+        if content.count(ENCRYPTION_DELIMITER) != 4:
+            return False
+        password = getpass.getpass(
+            f"Enter password to decrypt legacy key file '{source_path}': "
+        )
+        key_dict = decrypt_legacy_private_key(content, password)
+    if not isinstance(key_dict, dict) or "keyval" not in key_dict:
+        return False
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    if "private" in key_dict["keyval"]:
+        # an encrypted key stays encrypted, with the same password
+        target_path.write_bytes(convert_legacy_private_key(key_dict, password))
+    else:
+        write_public_key(convert_legacy_public_key(key_dict), target_path)
+    return True
+
+
+# ///////////////////////////////////////////////////////////////
+# PUBLIC API
+# ///////////////////////////////////////////////////////////////
+
+__all__ = [
+    "LegacyKeyError",
+    "convert_legacy_private_key",
+    "convert_legacy_public_key",
+    "decrypt_legacy_private_key",
+    "legacy_keyid",
+    "migrate_keys",
+]

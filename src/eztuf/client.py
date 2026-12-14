@@ -1,3 +1,12 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Update client
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import logging
 import pathlib
 import shutil
@@ -8,6 +17,7 @@ from copy import deepcopy
 from typing import Any
 from urllib import parse
 
+# Third-party imports
 import tuf.ngclient
 import urllib3
 from packaging.version import Version
@@ -16,16 +26,13 @@ from tuf.api.metadata import Targets
 from tuf.ngclient import Urllib3Fetcher
 from urllib3.util import parse_url
 
+# Local imports
 from eztuf._utils.platform_specific import install_update
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
 
-__all__ = [
-    "DEFAULT_EXTRACT_DIR",
-    "MAX_SIZE_RATIO",
-    "SUFFIX_FAILED",
-    "AuthUrllib3Fetcher",
-    "Client",
-]
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +42,16 @@ SUFFIX_FAILED = ".failed"
 MAX_SIZE_RATIO = 0.8
 
 
+# ///////////////////////////////////////////////////////////////
+# CLASSES
+# ///////////////////////////////////////////////////////////////
+
+
 class Client(tuf.ngclient.Updater):
+    # ///////////////////////////////////////////////////////////////
+    # INIT
+    # ///////////////////////////////////////////////////////////////
+
     # always set by __init__ (optional in Updater)
     target_dir: str
     _fetcher: "AuthUrllib3Fetcher"
@@ -92,6 +108,10 @@ class Client(tuf.ngclient.Updater):
         self.new_targets: dict[TargetMeta, tuf.ngclient.TargetFile] | None = None
         self.downloaded_target_files = {}
 
+    # ///////////////////////////////////////////////////////////////
+    # PROPERTIES
+    # ///////////////////////////////////////////////////////////////
+
     @property
     def trusted_target_metas(self) -> list:
         """
@@ -111,17 +131,17 @@ class Client(tuf.ngclient.Updater):
             logger.warning("targets metadata not found")
         return _trusted_target_metas
 
-    def _trusted_targets(self) -> Targets | None:
-        """
-        Return the trusted top-level targets metadata, or None if not loaded.
+    @property
+    def updates_available(self):
+        if self.new_targets is None:
+            logger.warning("Please call check_for_updates first.")
+            return False
+        else:
+            return len(self.new_targets) > 0
 
-        python-tuf has no public API to list all targets, so this reads the
-        private Updater._trusted_set. Keep every access to it here: the client
-        tests check that it still behaves as expected.
-        """
-        if Targets.type not in self._trusted_set:
-            return None
-        return self._trusted_set.targets
+    # ///////////////////////////////////////////////////////////////
+    # PUBLIC METHODS
+    # ///////////////////////////////////////////////////////////////
 
     def get_targetinfo(
         self, target_path: str | TargetMeta
@@ -130,14 +150,6 @@ class Client(tuf.ngclient.Updater):
         if isinstance(target_path, TargetMeta):
             target_path = target_path.target_path_str
         return super().get_targetinfo(target_path=target_path)
-
-    @property
-    def updates_available(self):
-        if self.new_targets is None:
-            logger.warning("Please call check_for_updates first.")
-            return False
-        else:
-            return len(self.new_targets) > 0
 
     def download_and_apply_update(
         self,
@@ -307,6 +319,22 @@ class Client(tuf.ngclient.Updater):
             logger.debug("no new archives found")
         return new_archive_meta
 
+    # ------------------------------------------------
+    # PRIVATE METHODS
+    # ------------------------------------------------
+
+    def _trusted_targets(self) -> Targets | None:
+        """
+        Return the trusted top-level targets metadata, or None if not loaded.
+
+        python-tuf has no public API to list all targets, so this reads the
+        private Updater._trusted_set. Keep every access to it here: the client
+        tests check that it still behaves as expected.
+        """
+        if Targets.type not in self._trusted_set:
+            return None
+        return self._trusted_set.targets
+
     def _download_updates(self, progress_hook: Callable | None) -> bool:
         # download the new targets selected in check_for_updates
         new_targets = self.new_targets or {}
@@ -396,10 +424,15 @@ class Client(tuf.ngclient.Updater):
             )
         else:
             logger.warning("Installation aborted.")
+
         # todo: clean up deprecated local archive
 
 
 class AuthUrllib3Fetcher(Urllib3Fetcher):
+    # ///////////////////////////////////////////////////////////////
+    # INIT
+    # ///////////////////////////////////////////////////////////////
+
     def __init__(
         self,
         session_auth: dict[str, tuple[str, str] | Mapping[str, str] | None]
@@ -448,6 +481,10 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
             proxy_env=self._proxy_env, get_headers=self.auth_headers
         )
 
+    # ///////////////////////////////////////////////////////////////
+    # PUBLIC METHODS
+    # ///////////////////////////////////////////////////////////////
+
     def auth_headers(self, url: str) -> dict[str, str]:
         """Return the authentication headers to send with a request to url."""
         parsed_url = parse.urlparse(url)
@@ -484,11 +521,51 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
 
         self._progress = progress
 
+    # ------------------------------------------------
+    # PRIVATE METHODS
+    # ------------------------------------------------
+
     def _chunks(self, response: urllib3.BaseHTTPResponse) -> Iterator[bytes]:
         """Call progress hook for every chunk."""
         for data in super()._chunks(response=response):
             self._progress(bytes_new=len(data))
             yield data
+
+
+class _HeaderInjector:
+    """Add per-request headers to the requests of a tuf ProxyEnvironment."""
+
+    # ///////////////////////////////////////////////////////////////
+    # INIT
+    # ///////////////////////////////////////////////////////////////
+
+    def __init__(
+        self, proxy_env: Any, get_headers: Callable[[str], Mapping[str, str]]
+    ) -> None:
+        self._proxy_env = proxy_env
+        self._get_headers = get_headers
+
+    # ///////////////////////////////////////////////////////////////
+    # PUBLIC METHODS
+    # ///////////////////////////////////////////////////////////////
+
+    def request(
+        self, method: str, url: str, **request_kw: Any
+    ) -> urllib3.BaseHTTPResponse:
+        extra_headers = self._get_headers(url)
+        if not extra_headers:
+            return self._proxy_env.request(method, url, **request_kw)
+        # headers passed to a request replace the pool manager's defaults
+        # (User-Agent), so merge them
+        parsed_url = parse_url(url)
+        manager = self._proxy_env.get_pool_manager(parsed_url.scheme, parsed_url.host)
+        headers = {**manager.headers, **extra_headers}
+        return manager.request(method, url, headers=headers, **request_kw)
+
+
+# ///////////////////////////////////////////////////////////////
+# PRIVATE HELPERS
+# ///////////////////////////////////////////////////////////////
 
 
 def _is_allowed_release(version: Version | None, prereleases: str) -> bool:
@@ -509,24 +586,14 @@ def _no_progress(bytes_new: int) -> None:
     """Default progress hook: does nothing."""
 
 
-class _HeaderInjector:
-    """Add per-request headers to the requests of a tuf ProxyEnvironment."""
+# ///////////////////////////////////////////////////////////////
+# PUBLIC API
+# ///////////////////////////////////////////////////////////////
 
-    def __init__(
-        self, proxy_env: Any, get_headers: Callable[[str], Mapping[str, str]]
-    ) -> None:
-        self._proxy_env = proxy_env
-        self._get_headers = get_headers
-
-    def request(
-        self, method: str, url: str, **request_kw: Any
-    ) -> urllib3.BaseHTTPResponse:
-        extra_headers = self._get_headers(url)
-        if not extra_headers:
-            return self._proxy_env.request(method, url, **request_kw)
-        # headers passed to a request replace the pool manager's defaults
-        # (User-Agent), so merge them
-        parsed_url = parse_url(url)
-        manager = self._proxy_env.get_pool_manager(parsed_url.scheme, parsed_url.host)
-        headers = {**manager.headers, **extra_headers}
-        return manager.request(method, url, headers=headers, **request_kw)
+__all__ = [
+    "DEFAULT_EXTRACT_DIR",
+    "MAX_SIZE_RATIO",
+    "SUFFIX_FAILED",
+    "AuthUrllib3Fetcher",
+    "Client",
+]

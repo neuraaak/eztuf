@@ -1,3 +1,12 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Tests for the update client
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import filecmp
 import gzip
 import io
@@ -8,21 +17,32 @@ import shutil
 import unittest
 from unittest.mock import Mock, patch
 
+# Third-party imports
 import packaging.version
 import tuf.api.exceptions
 import urllib3
 from tuf.api.metadata import Targets
 from tuf.ngclient import TargetFile
 
+# Local imports
 import eztuf.client
 from eztuf.client import SUFFIX_FAILED, AuthUrllib3Fetcher, Client
 from eztuf.common import TargetMeta
 from tests import TEST_REPO_DIR, TempDirTestCase
 
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
+
 ROOT_FILENAME = "root.json"
 TARGETS_FILENAME = "targets.json"
 SNAPSHOT_FILENAME = "snapshot.json"
 TIMESTAMP_FILENAME = "timestamp.json"
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS
+# ///////////////////////////////////////////////////////////////
 
 
 class ClientTests(TempDirTestCase):

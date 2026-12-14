@@ -1,3 +1,19 @@
+# ///////////////////////////////////////////////////////////////
+# EZTUF - Repository tools (keys, roles, repository)
+# Project: eztuf
+# ///////////////////////////////////////////////////////////////
+
+"""
+Repository tools: key files, role metadata and the Repository facade.
+
+Based on the python-tuf repository example:
+https://github.com/theupdateframework/python-tuf/blob/develop/examples/repo_example/basic_repo.py
+"""
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
 import ast
 import getpass
 import importlib.util
@@ -14,6 +30,7 @@ from datetime import UTC, datetime, timedelta
 from importlib.machinery import ModuleSpec
 from typing import Any
 
+# Third-party imports
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import (
     BestAvailableEncryption,
@@ -37,6 +54,7 @@ from tuf.api.metadata import (
 )
 from tuf.api.serialization.json import JSONSerializer
 
+# Local imports
 from eztuf.common import (
     KEY_REQUIRED,
     SUFFIX_PATCH,
@@ -45,167 +63,23 @@ from eztuf.common import (
     TargetMeta,
 )
 
+# ///////////////////////////////////////////////////////////////
+# CONSTANTS
+# ///////////////////////////////////////////////////////////////
+
 logger = logging.getLogger(__name__)
-
-"""
-
-https://github.com/theupdateframework/python-tuf/blob/develop/examples/repo_example/basic_repo.py
-
-"""
-
-__all__ = [
-    "DEFAULT_KEY_MAP",
-    "DEFAULT_KEYS_DIR_NAME",
-    "DEFAULT_META_DIR_NAME",
-    "DEFAULT_REPO_DIR_NAME",
-    "DEFAULT_TARGETS_DIR_NAME",
-    "in_",
-    "Keys",
-    "load_signer",
-    "make_gztar_archive",
-    "read_public_key",
-    "Repository",
-    "Roles",
-    "SUFFIX_JSON",
-    "SUFFIX_PUB",
-    "TOP_LEVEL_ROLE_NAMES",
-    "write_public_key",
-]
 
 # copied from python-tuf basic_repo.py
 SPEC_VERSION = ".".join(SPECIFICATION_VERSION)
 
-
-# copied from python-tuf basic_repo.py
-def in_(days: float) -> datetime:
-    """Returns a timestamp for the specified number of days from now."""
-    return datetime.now(UTC).replace(microsecond=0) + timedelta(days=days)
-
-
 _NOT_FOUND = object()
-
-
-def _find_module_spec(module_name: str, root_dir: pathlib.Path) -> ModuleSpec:
-    """Find a module in root_dir, or else on sys.path."""
-    path_start = root_dir.joinpath(*module_name.split("."))
-    candidates = [
-        path_start.with_name(path_start.name + ".py"),
-        path_start / "__init__.py",
-    ]
-    module_path = next((path for path in candidates if path.is_file()), None)
-    spec = None
-    if module_path is not None:
-        spec = importlib.util.spec_from_file_location(module_name, module_path)
-    spec = spec or importlib.util.find_spec(module_name)
-    if spec is None:
-        raise ModuleNotFoundError(module_name)
-    return spec
-
-
-def _find_literal_assignment(source_path: pathlib.Path, name: str) -> Any:
-    """
-    Return the literal value assigned to name at the top level of a module
-    source, or _NOT_FOUND if there is none or the value is not a literal.
-    """
-    tree = ast.parse(source_path.read_bytes())
-    for statement in tree.body:
-        if isinstance(statement, ast.Assign):
-            targets, value = statement.targets, statement.value
-        elif isinstance(statement, ast.AnnAssign) and statement.value:
-            targets, value = [statement.target], statement.value
-        else:
-            continue
-        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
-            try:
-                return ast.literal_eval(value)
-            except (ValueError, TypeError, SyntaxError):
-                return _NOT_FOUND  # not a literal: fall back to import
-    return _NOT_FOUND
-
-
-def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
-    """
-    Read a module attribute, e.g. "my_app.__version__", without importing the
-    module if possible.
-
-    Same lookup as ``setuptools.config.expand.read_attr``, which tufup used: the
-    module is searched in root_dir (default: cwd), then on sys.path, and its
-    source is parsed for a literal assignment to the attribute. The module is
-    imported only when that fails.
-    """
-    module_name, _, attr_name = attr_desc.rpartition(".")
-    module_name = module_name or "__init__"
-    spec = _find_module_spec(module_name, root_dir or pathlib.Path.cwd())
-    if spec.origin and spec.origin.endswith(".py"):
-        value = _find_literal_assignment(pathlib.Path(spec.origin), attr_name)
-        if value is not _NOT_FOUND:
-            return value
-    # import the module
-    module = sys.modules.get(module_name)
-    if module is None:
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[module_name] = module
-        if spec.loader is None:
-            raise ImportError(f"no loader for module {module_name}")
-        spec.loader.exec_module(module)
-    return getattr(module, attr_name)
-
-
-def make_gztar_archive(
-    src_dir: pathlib.Path | str,
-    dst_dir: pathlib.Path | str,
-    app_name: str,
-    version: str,
-    tar_format: int = tarfile.PAX_FORMAT,
-) -> TargetMeta:
-    """
-    Create a gzipped tar archive in the dst_dir, based on content of src_dir.
-
-    The PAX_FORMAT is currently the default tar format [1] used by the tarfile
-    module. For improved portability [2] and reproducibility [3], this can be changed
-    e.g. to USTAR_FORMAT.
-
-    [1]: https://www.gnu.org/software/tar/manual/html_node/Formats.html#Formats
-    [2]: https://www.gnu.org/software/tar/manual/html_node/Portability.html#Portability
-    [3]: https://www.gnu.org/software/tar/manual/html_node/Reproducibility.html#Reproducibility
-    """
-    # ensure paths
-    src_dir = pathlib.Path(src_dir)
-    dst_dir = pathlib.Path(dst_dir)
-    # compose archive path and check existence
-    archive_filename = TargetMeta.compose_filename(
-        name=app_name, version=version, is_archive=True
-    )
-    archive_path = dst_dir / archive_filename
-    if (
-        archive_path.exists()
-        and input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y"
-    ):
-        print("Using existing archive.")
-        return TargetMeta(archive_path)
-    # Make gzipped tar archive. Note that TarFile.add() sorts members by filename, see:
-    # https://github.com/python/cpython/blob/64c9fcc8930f927f5fa903b9d6d442af85a101d1/Lib/tarfile.py#L2162
-    with tarfile.open(archive_path, mode="w:gz", format=tar_format) as tar:
-        # the filter arg could be used in future versions to modify the tarinfo objects
-        tar.add(name=src_dir, arcname=".", recursive=True, filter=None)
-    return TargetMeta(target_path=archive_path)
-
 
 # per-role settings (key names, thresholds, expiration days), keyed by top-level
 # role name: root, targets, snapshot, timestamp
 RolesDict = dict[str, Any]
 
-
 _ROOT_METADATA = "root metadata"
 _TARGETS_METADATA = "targets metadata"
-
-
-def _require[T](value: T | None, name: str) -> T:
-    """Return value, or raise if it has not been loaded yet."""
-    if value is None:
-        raise RuntimeError(f"{name} not loaded")
-    return value
-
 
 DEFAULT_REPO_DIR_NAME = "repository"
 DEFAULT_KEYS_DIR_NAME = "keystore"
@@ -227,65 +101,9 @@ FILENAME_SNAPSHOT = Snapshot.type + SUFFIX_JSON
 FILENAME_TIMESTAMP = Timestamp.type + SUFFIX_JSON
 
 
-def write_public_key(public_key: SSlibKey, file_path: pathlib.Path) -> None:
-    """
-    Write a public key file: the SSlibKey dict plus its "keyid".
-
-    The key id is stored, not recomputed, so a key keeps the id under which
-    root metadata lists it (key files converted from tufup have legacy ids).
-    """
-    key_dict = {"keyid": public_key.keyid, **public_key.to_dict()}
-    file_path.write_text(json.dumps(key_dict, indent=1, sort_keys=True))
-
-
-def read_public_key(file_path: pathlib.Path | str) -> SSlibKey:
-    """Read a public key file written by write_public_key()."""
-    key_dict = json.loads(pathlib.Path(file_path).read_text())
-    return SSlibKey.from_dict(key_dict.pop("keyid"), key_dict)
-
-
-def _prompt_new_password(private_key_path: pathlib.Path) -> str:
-    while True:
-        password = getpass.getpass(
-            f"Enter password to encrypt private key file '{private_key_path}' "
-            "(leave empty if key should not be encrypted): "
-        )
-        if password == getpass.getpass("Confirm password: "):
-            return password
-        print("Passwords do not match, try again.")
-
-
-def load_signer(
-    private_key_path: pathlib.Path | str, public_key: SSlibKey | None = None
-) -> CryptoSigner:
-    """
-    Load a PEM (PKCS#8) private key file as a CryptoSigner.
-
-    The password is prompted for only if the key turns out to be encrypted.
-    Pass the matching public key to keep its key id; without it, the default
-    key id is derived from the private key.
-    """
-    private_key_path = pathlib.Path(private_key_path)
-    private_pem = private_key_path.read_bytes()
-    try:
-        private_key = load_pem_private_key(private_pem, password=None)
-    except TypeError:
-        # raised by cryptography if the key is encrypted and no password given
-        logger.debug(f"private key is encrypted: {private_key_path}")
-        password = getpass.getpass(
-            f"Enter password to decrypt private key file '{private_key_path}': "
-        )
-        private_key = load_pem_private_key(private_pem, password=password.encode())
-    derived_key = SSlibKey.from_crypto(private_key.public_key())
-    if public_key is None:
-        public_key = derived_key
-    elif (public_key.keytype, public_key.scheme, public_key.keyval) != (
-        derived_key.keytype,
-        derived_key.scheme,
-        derived_key.keyval,
-    ):
-        raise ValueError(f"public key does not match private key {private_key_path}")
-    return CryptoSigner(private_key, public_key)
+# ///////////////////////////////////////////////////////////////
+# CLASSES
+# ///////////////////////////////////////////////////////////////
 
 
 class Base:
@@ -307,6 +125,10 @@ class Base:
 
 
 class Keys(Base):
+    # ///////////////////////////////////////////////////////////////
+    # INIT
+    # ///////////////////////////////////////////////////////////////
+
     filename_pattern = "{key_name}"
 
     def __init__(
@@ -335,6 +157,10 @@ class Keys(Base):
         self.timestamp: list[SSlibKey] = []
         # import public keys from dir_path, if it exists
         self.import_all_public_keys()
+
+    # ///////////////////////////////////////////////////////////////
+    # PUBLIC METHODS
+    # ///////////////////////////////////////////////////////////////
 
     def import_all_public_keys(self):
         for role_name, key_list in self.key_map.items():
@@ -440,7 +266,7 @@ class Keys(Base):
         cls, key_name: str, key_dirs: list[pathlib.Path | str]
     ) -> pathlib.Path | None:
         """
-        recursively search key_dirs for a private key with specified key_name
+        Recursively search key_dirs for a private key with specified key_name
 
         returns path to first matching file (or None)
         """
@@ -461,6 +287,10 @@ class Keys(Base):
 
 
 class Roles(Base):
+    # ///////////////////////////////////////////////////////////////
+    # INIT
+    # ///////////////////////////////////////////////////////////////
+
     filename_pattern = "{version}{role_name}{suffix}"
 
     def __init__(self, dir_path: pathlib.Path | str | None = None):
@@ -490,17 +320,9 @@ class Roles(Base):
         # import roles from dir_path, if it exists
         self._import_roles(role_names=TOP_LEVEL_ROLE_NAMES)
 
-    def _import_roles(self, role_names: Iterable[str]):
-        """Import roles from metadata files."""
-        file_paths = []
-        if self.dir_path.exists():
-            file_paths = [p for p in self.dir_path.iterdir() if p.is_file()]
-        for role_name in role_names:
-            # exclude (root) filenames starting with a version
-            role_paths = [p for p in file_paths if p.name.startswith(role_name)]
-            if role_paths:
-                # there should be only one for each role
-                setattr(self, role_name, Metadata.from_file(str(role_paths[0])))
+    # ///////////////////////////////////////////////////////////////
+    # PUBLIC METHODS
+    # ///////////////////////////////////////////////////////////////
 
     def initialize(self, keys: Keys, expiration_days: RolesDict | None = None):
         if expiration_days is None:
@@ -689,9 +511,29 @@ class Roles(Base):
             latest_archive = archives[-1]
         return latest_archive
 
+    # ------------------------------------------------
+    # PRIVATE METHODS
+    # ------------------------------------------------
+
+    def _import_roles(self, role_names: Iterable[str]):
+        """Import roles from metadata files."""
+        file_paths = []
+        if self.dir_path.exists():
+            file_paths = [p for p in self.dir_path.iterdir() if p.is_file()]
+        for role_name in role_names:
+            # exclude (root) filenames starting with a version
+            role_paths = [p for p in file_paths if p.name.startswith(role_name)]
+            if role_paths:
+                # there should be only one for each role
+                setattr(self, role_name, Metadata.from_file(str(role_paths[0])))
+
 
 class Repository:
     """High-level tools for repository management."""
+
+    # ///////////////////////////////////////////////////////////////
+    # INIT
+    # ///////////////////////////////////////////////////////////////
 
     config_filename = ".tufup-repo-config"
 
@@ -732,17 +574,13 @@ class Repository:
         self.roles: Roles | None = None
         self.revoked_key_names = []
 
-    @property
-    def _loaded_keys(self) -> Keys:
-        return _require(self.keys, "keys")
-
-    @property
-    def _loaded_roles(self) -> Roles:
-        return _require(self.roles, "roles")
+    # ///////////////////////////////////////////////////////////////
+    # PROPERTIES
+    # ///////////////////////////////////////////////////////////////
 
     @property
     def config_dict(self):
-        """dict to be saved to configuration file."""
+        """Dict to be saved to configuration file."""
         # attributes matching __init__ arguments are stored as configuration
         config_items = inspect.signature(self.__init__).parameters.keys()
         return {item: getattr(self, item) for item in config_items}
@@ -762,6 +600,10 @@ class Repository:
         if self.app_version_attr:
             version = str(_read_attr(self.app_version_attr))
         return version
+
+    # ///////////////////////////////////////////////////////////////
+    # PUBLIC METHODS
+    # ///////////////////////////////////////////////////////////////
 
     @classmethod
     def get_config_file_path(cls) -> pathlib.Path:
@@ -1160,6 +1002,18 @@ class Repository:
         self._loaded_roles.persist_role(role_name=role_name)
         return signature_count
 
+    # ------------------------------------------------
+    # PRIVATE METHODS
+    # ------------------------------------------------
+
+    @property
+    def _loaded_keys(self) -> Keys:
+        return _require(self.keys, "keys")
+
+    @property
+    def _loaded_roles(self) -> Roles:
+        return _require(self.roles, "roles")
+
     def _load_keys_and_roles(self, create_keys: bool = False):
         # todo: make public, rename load_keys_and_metadata
         # todo: check import success (now says "metadata imported" even if files not found)
@@ -1180,3 +1034,217 @@ class Repository:
             self.roles = Roles(dir_path=self.metadata_dir)
             self.roles.initialize(keys=self.keys, expiration_days=self.expiration_days)
             logger.info("Metadata imported.")
+
+
+# ///////////////////////////////////////////////////////////////
+# FUNCTIONS
+# ///////////////////////////////////////////////////////////////
+
+
+# copied from python-tuf basic_repo.py
+def in_(days: float) -> datetime:
+    """Returns a timestamp for the specified number of days from now."""
+    return datetime.now(UTC).replace(microsecond=0) + timedelta(days=days)
+
+
+def make_gztar_archive(
+    src_dir: pathlib.Path | str,
+    dst_dir: pathlib.Path | str,
+    app_name: str,
+    version: str,
+    tar_format: int = tarfile.PAX_FORMAT,
+) -> TargetMeta:
+    """
+    Create a gzipped tar archive in the dst_dir, based on content of src_dir.
+
+    The PAX_FORMAT is currently the default tar format [1] used by the tarfile
+    module. For improved portability [2] and reproducibility [3], this can be changed
+    e.g. to USTAR_FORMAT.
+
+    [1]: https://www.gnu.org/software/tar/manual/html_node/Formats.html#Formats
+    [2]: https://www.gnu.org/software/tar/manual/html_node/Portability.html#Portability
+    [3]: https://www.gnu.org/software/tar/manual/html_node/Reproducibility.html#Reproducibility
+    """
+    # ensure paths
+    src_dir = pathlib.Path(src_dir)
+    dst_dir = pathlib.Path(dst_dir)
+    # compose archive path and check existence
+    archive_filename = TargetMeta.compose_filename(
+        name=app_name, version=version, is_archive=True
+    )
+    archive_path = dst_dir / archive_filename
+    if (
+        archive_path.exists()
+        and input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y"
+    ):
+        print("Using existing archive.")
+        return TargetMeta(archive_path)
+    # Make gzipped tar archive. Note that TarFile.add() sorts members by filename, see:
+    # https://github.com/python/cpython/blob/64c9fcc8930f927f5fa903b9d6d442af85a101d1/Lib/tarfile.py#L2162
+    with tarfile.open(archive_path, mode="w:gz", format=tar_format) as tar:
+        # the filter arg could be used in future versions to modify the tarinfo objects
+        tar.add(name=src_dir, arcname=".", recursive=True, filter=None)
+    return TargetMeta(target_path=archive_path)
+
+
+def write_public_key(public_key: SSlibKey, file_path: pathlib.Path) -> None:
+    """
+    Write a public key file: the SSlibKey dict plus its "keyid".
+
+    The key id is stored, not recomputed, so a key keeps the id under which
+    root metadata lists it (key files converted from tufup have legacy ids).
+    """
+    key_dict = {"keyid": public_key.keyid, **public_key.to_dict()}
+    file_path.write_text(json.dumps(key_dict, indent=1, sort_keys=True))
+
+
+def read_public_key(file_path: pathlib.Path | str) -> SSlibKey:
+    """Read a public key file written by write_public_key()."""
+    key_dict = json.loads(pathlib.Path(file_path).read_text())
+    return SSlibKey.from_dict(key_dict.pop("keyid"), key_dict)
+
+
+def load_signer(
+    private_key_path: pathlib.Path | str, public_key: SSlibKey | None = None
+) -> CryptoSigner:
+    """
+    Load a PEM (PKCS#8) private key file as a CryptoSigner.
+
+    The password is prompted for only if the key turns out to be encrypted.
+    Pass the matching public key to keep its key id; without it, the default
+    key id is derived from the private key.
+    """
+    private_key_path = pathlib.Path(private_key_path)
+    private_pem = private_key_path.read_bytes()
+    try:
+        private_key = load_pem_private_key(private_pem, password=None)
+    except TypeError:
+        # raised by cryptography if the key is encrypted and no password given
+        logger.debug(f"private key is encrypted: {private_key_path}")
+        password = getpass.getpass(
+            f"Enter password to decrypt private key file '{private_key_path}': "
+        )
+        private_key = load_pem_private_key(private_pem, password=password.encode())
+    derived_key = SSlibKey.from_crypto(private_key.public_key())
+    if public_key is None:
+        public_key = derived_key
+    elif (public_key.keytype, public_key.scheme, public_key.keyval) != (
+        derived_key.keytype,
+        derived_key.scheme,
+        derived_key.keyval,
+    ):
+        raise ValueError(f"public key does not match private key {private_key_path}")
+    return CryptoSigner(private_key, public_key)
+
+
+# ------------------------------------------------
+# PRIVATE HELPERS
+# ------------------------------------------------
+
+
+def _find_module_spec(module_name: str, root_dir: pathlib.Path) -> ModuleSpec:
+    """Find a module in root_dir, or else on sys.path."""
+    path_start = root_dir.joinpath(*module_name.split("."))
+    candidates = [
+        path_start.with_name(path_start.name + ".py"),
+        path_start / "__init__.py",
+    ]
+    module_path = next((path for path in candidates if path.is_file()), None)
+    spec = None
+    if module_path is not None:
+        spec = importlib.util.spec_from_file_location(module_name, module_path)
+    spec = spec or importlib.util.find_spec(module_name)
+    if spec is None:
+        raise ModuleNotFoundError(module_name)
+    return spec
+
+
+def _find_literal_assignment(source_path: pathlib.Path, name: str) -> Any:
+    """
+    Return the literal value assigned to name at the top level of a module
+    source, or _NOT_FOUND if there is none or the value is not a literal.
+    """
+    tree = ast.parse(source_path.read_bytes())
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign):
+            targets, value = statement.targets, statement.value
+        elif isinstance(statement, ast.AnnAssign) and statement.value:
+            targets, value = [statement.target], statement.value
+        else:
+            continue
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
+            try:
+                return ast.literal_eval(value)
+            except (ValueError, TypeError, SyntaxError):
+                return _NOT_FOUND  # not a literal: fall back to import
+    return _NOT_FOUND
+
+
+def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
+    """
+    Read a module attribute, e.g. "my_app.__version__", without importing the
+    module if possible.
+
+    Same lookup as ``setuptools.config.expand.read_attr``, which tufup used: the
+    module is searched in root_dir (default: cwd), then on sys.path, and its
+    source is parsed for a literal assignment to the attribute. The module is
+    imported only when that fails.
+    """
+    module_name, _, attr_name = attr_desc.rpartition(".")
+    module_name = module_name or "__init__"
+    spec = _find_module_spec(module_name, root_dir or pathlib.Path.cwd())
+    if spec.origin and spec.origin.endswith(".py"):
+        value = _find_literal_assignment(pathlib.Path(spec.origin), attr_name)
+        if value is not _NOT_FOUND:
+            return value
+    # import the module
+    module = sys.modules.get(module_name)
+    if module is None:
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        if spec.loader is None:
+            raise ImportError(f"no loader for module {module_name}")
+        spec.loader.exec_module(module)
+    return getattr(module, attr_name)
+
+
+def _require[T](value: T | None, name: str) -> T:
+    """Return value, or raise if it has not been loaded yet."""
+    if value is None:
+        raise RuntimeError(f"{name} not loaded")
+    return value
+
+
+def _prompt_new_password(private_key_path: pathlib.Path) -> str:
+    while True:
+        password = getpass.getpass(
+            f"Enter password to encrypt private key file '{private_key_path}' "
+            "(leave empty if key should not be encrypted): "
+        )
+        if password == getpass.getpass("Confirm password: "):
+            return password
+        print("Passwords do not match, try again.")
+
+
+# ///////////////////////////////////////////////////////////////
+# PUBLIC API
+# ///////////////////////////////////////////////////////////////
+
+__all__ = [
+    "DEFAULT_KEY_MAP",
+    "DEFAULT_KEYS_DIR_NAME",
+    "DEFAULT_META_DIR_NAME",
+    "DEFAULT_REPO_DIR_NAME",
+    "DEFAULT_TARGETS_DIR_NAME",
+    "in_",
+    "Keys",
+    "load_signer",
+    "make_gztar_archive",
+    "read_public_key",
+    "Repository",
+    "Roles",
+    "SUFFIX_JSON",
+    "SUFFIX_PUB",
+    "TOP_LEVEL_ROLE_NAMES",
+    "write_public_key",
+]

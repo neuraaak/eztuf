@@ -26,7 +26,7 @@ SUFFIX_PATCH = ".patch"
 
 class CustomMetadataDict(TypedDict):
     """
-    explicitly separate custom metadata into user-specified metadata and metadata
+    Explicitly separate custom metadata into user-specified metadata and metadata
     used by tufup internally
     """
 
@@ -92,17 +92,17 @@ class TargetMeta:
 
     @property
     def custom(self) -> dict | None:
-        """returns user-specified custom metadata dict"""
+        """Returns user-specified custom metadata dict"""
         return self._get_custom_metadata("user")
 
     @property
     def custom_internal(self) -> dict | None:
-        """returns tufup-internal custom metadata dict"""
+        """Returns tufup-internal custom metadata dict"""
         return self._get_custom_metadata("tufup")
 
     def _get_custom_metadata(self, _key: str) -> dict | None:
         """
-        get custom metadata in a backward-compatible manner (older versions did not
+        Get custom metadata in a backward-compatible manner (older versions did not
         distinguish between user-specified and internal metadata)
         """
         if isinstance(self._custom, dict):
