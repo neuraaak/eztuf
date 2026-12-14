@@ -17,7 +17,8 @@ Ordered: each step starts from a green test suite.
 
 ## CI
 
-- [ ] Run the test matrix on Windows and macOS again · [#11](https://github.com/neuraaak/eztuf/issues/11)
+- [ ] Run the test matrix on Windows again · [#11](https://github.com/neuraaak/eztuf/issues/11)
+- [ ] Run the test matrix on macOS again (deferred) · [#23](https://github.com/neuraaak/eztuf/issues/23)
 
 ## Documentation
 
