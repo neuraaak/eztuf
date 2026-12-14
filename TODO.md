@@ -12,7 +12,7 @@ Ordered: each step starts from a green test suite.
 - [x] Migrate key files created by tufup · [#6](https://github.com/neuraaak/eztuf/issues/6)
 - [x] Upgrade to python-tuf 7 and securesystemslib 1.x · [#7](https://github.com/neuraaak/eztuf/issues/7)
 - [x] Adapt `Client` to the python-tuf 7 `Updater` API · [#8](https://github.com/neuraaak/eztuf/issues/8)
-- [ ] Replace `AuthRequestsFetcher` with a urllib3 fetcher · [#9](https://github.com/neuraaak/eztuf/issues/9)
+- [x] Replace `AuthRequestsFetcher` with a urllib3 fetcher · [#9](https://github.com/neuraaak/eztuf/issues/9)
 - [ ] Bring the ported code to project standards · [#10](https://github.com/neuraaak/eztuf/issues/10)
 
 ## CI

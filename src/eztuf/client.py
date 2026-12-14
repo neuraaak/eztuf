@@ -3,16 +3,17 @@ import pathlib
 import shutil
 import sys
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
+from typing import Any
 from urllib import parse
 
-import requests
 import tuf.ngclient
-from requests.auth import AuthBase
+import urllib3
 from tuf.api.exceptions import DownloadError, UnsignedMetadataError
 from tuf.api.metadata import Targets
-from tuf.ngclient.requests_fetcher import RequestsFetcher
+from tuf.ngclient import Urllib3Fetcher
+from urllib3.util import parse_url
 
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
 from eztuf.utils.platform_specific import install_update
@@ -37,7 +38,8 @@ class Client(tuf.ngclient.Updater):
         target_base_url: str,
         extract_dir: pathlib.Path | None = None,
         refresh_required: bool = False,
-        session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
+        session_auth: dict[str, tuple[str, str] | Mapping[str, str] | None]
+        | None = None,
         bootstrap: bytes | None = None,
         **kwargs,
     ):
@@ -63,7 +65,7 @@ class Client(tuf.ngclient.Updater):
             metadata_base_url=metadata_base_url,
             target_dir=str(target_dir),
             target_base_url=target_base_url,
-            fetcher=AuthRequestsFetcher(session_auth=session_auth),
+            fetcher=AuthUrllib3Fetcher(session_auth=session_auth),
             bootstrap=bootstrap,
             **kwargs,
         )
@@ -363,26 +365,33 @@ class Client(tuf.ngclient.Updater):
         # todo: clean up deprecated local archive
 
 
-class AuthRequestsFetcher(RequestsFetcher):
-    # python-tuf 6 no longer exports the deprecated RequestsFetcher from
-    # tuf.ngclient; it moves to a urllib3 fetcher in #9.
+class AuthUrllib3Fetcher(Urllib3Fetcher):
     def __init__(
         self,
-        session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
+        session_auth: dict[str, tuple[str, str] | Mapping[str, str] | None]
+        | None = None,
+        **kwargs,
     ) -> None:
         """
-        This extends the default tuf RequestsFetcher, so we can specify
-        authentication tuples (or custom authentication objects) for each
-        session.
+        This extends the default tuf Urllib3Fetcher, so we can specify
+        authentication for each server.
 
         session_auth (optional):
 
             dict of the form {<scheme and server>: (<username>, <password>), ...}
-            or {<scheme and server>: <requests.auth.AuthBase>, ...}
+            or {<scheme and server>: {<header name>: <header value>, ...}, ...}
             or some combination of those
 
         where <scheme and server> can be e.g. https://example.com
         or http://localhost:8000.
+
+        A (username, password) tuple is sent as HTTP basic authentication. A
+        mapping is sent as request headers, e.g.
+        {"Authorization": "Bearer <token>"}. For credentials that change
+        between requests, subclass and override `auth_headers`.
+
+        Unlike tufup, requests.auth.AuthBase objects are not supported,
+        because the fetcher is built on urllib3 instead of requests.
 
         Naming follows [RFC 2396][1], which defines a generic uri as:
 
@@ -390,17 +399,38 @@ class AuthRequestsFetcher(RequestsFetcher):
 
         where <authority> can be <server>.
 
-        Also see session authentication example in requests docs: [1][2][3]
+        kwargs are passed on to Urllib3Fetcher (socket_timeout, chunk_size,
+        app_user_agent).
 
         [1]: https://datatracker.ietf.org/doc/html/rfc2396#section-3
-        [2]: https://docs.python-requests.org/en/master/user/advanced/#session-objects
-        [3]: https://docs.python-requests.org/en/latest/user/advanced/#custom-authentication
-        [4]: https://docs.python-requests.org/en/master/api/#sessionapi
         """
-        super().__init__()
+        super().__init__(**kwargs)
         self.session_auth = session_auth or {}
         # default progress hook does nothing
         self._progress = lambda bytes_new: None
+        # Urllib3Fetcher._fetch sends its requests through the private
+        # _proxy_env; wrapping it adds the headers while keeping upstream's
+        # error handling.
+        self._proxy_env = _HeaderInjector(
+            proxy_env=self._proxy_env, get_headers=self.auth_headers
+        )
+
+    def auth_headers(self, url: str) -> dict[str, str]:
+        """Return the authentication headers to send with a request to url."""
+        parsed_url = parse.urlparse(url)
+        key = parse.urlunparse(
+            parse.ParseResult._make(
+                [parsed_url.scheme, parsed_url.netloc, "", "", "", ""]
+            )
+        )
+        auth = self.session_auth.get(key)
+        if auth is None:
+            return {}
+        if isinstance(auth, tuple):
+            username, password = auth
+            basic_auth = urllib3.make_headers(basic_auth=f"{username}:{password}")
+            return {"Authorization": basic_auth["authorization"]}
+        return dict(auth)
 
     def attach_progress_hook(self, hook: Callable, bytes_expected: int):
         """
@@ -420,21 +450,31 @@ class AuthRequestsFetcher(RequestsFetcher):
 
         self._progress = progress
 
-    def _get_session(self, url: str) -> requests.Session:
-        # set the Session.auth attribute for the specified server, if available
-        session = super()._get_session(url=url)
-        # determine session_auth key
-        parsed_url = parse.urlparse(url)
-        key = parse.urlunparse(
-            parse.ParseResult._make(
-                [parsed_url.scheme, parsed_url.netloc, "", "", "", ""]
-            )
-        )
-        session.auth = self.session_auth.get(key)
-        return session
-
-    def _chunks(self, response: "requests.Response") -> Iterator[bytes]:
+    def _chunks(self, response: urllib3.BaseHTTPResponse) -> Iterator[bytes]:
         """Call progress hook for every chunk."""
         for data in super()._chunks(response=response):
             self._progress(bytes_new=len(data))
             yield data
+
+
+class _HeaderInjector:
+    """Add per-request headers to the requests of a tuf ProxyEnvironment."""
+
+    def __init__(
+        self, proxy_env: Any, get_headers: Callable[[str], Mapping[str, str]]
+    ) -> None:
+        self._proxy_env = proxy_env
+        self._get_headers = get_headers
+
+    def request(
+        self, method: str, url: str, **request_kw: Any
+    ) -> urllib3.BaseHTTPResponse:
+        extra_headers = self._get_headers(url)
+        if not extra_headers:
+            return self._proxy_env.request(method, url, **request_kw)
+        # headers passed to a request replace the pool manager's defaults
+        # (User-Agent), so merge them
+        parsed_url = parse_url(url)
+        manager = self._proxy_env.get_pool_manager(parsed_url.scheme, parsed_url.host)
+        headers = {**manager.headers, **extra_headers}
+        return manager.request(method, url, headers=headers, **request_kw)

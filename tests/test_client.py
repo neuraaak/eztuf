@@ -2,21 +2,20 @@ import filecmp
 import gzip
 import io
 import logging
+import os
 import pathlib
 import shutil
 import unittest
 from unittest.mock import Mock, patch
 
 import packaging.version
-import requests
-import requests.adapters
 import tuf.api.exceptions
-from requests.auth import HTTPBasicAuth, _basic_auth_str
+import urllib3
 from tuf.api.metadata import Targets
 from tuf.ngclient import TargetFile
 
 import eztuf.client
-from eztuf.client import SUFFIX_FAILED, AuthRequestsFetcher, Client
+from eztuf.client import SUFFIX_FAILED, AuthUrllib3Fetcher, Client
 from eztuf.common import TargetMeta
 from tests import TEST_REPO_DIR, TempDirTestCase
 
@@ -93,6 +92,7 @@ class ClientTests(TempDirTestCase):
         # Client is a subclass of tuf.ngclient.Updater, so it automatically
         # loads and verifies the local root metadata file
         self.assertTrue(client._trusted_set.root)
+        self.assertIsInstance(client._fetcher, AuthUrllib3Fetcher)
         # other metadata is not available yet
         for role_name in ["targets", "snapshot", "timestamp"]:
             # see python-tuf #2250
@@ -387,66 +387,95 @@ class ClientTests(TempDirTestCase):
         self.assertEqual(v("0.1rc"), v("0.1rc0"))
 
 
-class AuthRequestsFetcherTests(unittest.TestCase):
+class AuthUrllib3FetcherTests(unittest.TestCase):
     def setUp(self) -> None:
         self.session_auth = {
             "https://example.net": None,
             "https://example.com": ("username", "password"),
-            "https://example.org": HTTPBasicAuth(username="x", password="y"),
+            "https://example.org": {"Authorization": "Bearer token"},
             "http://localhost:8000": ("username", "password"),
         }
+        # bypass any proxy configured in the environment, so requests reach
+        # the mocked PoolManager.urlopen
+        self.enterContext(patch.dict(os.environ, {"no_proxy": "*"}))
 
     def test_init(self):
-        # drop-in replacement for default RequestsFetcher, without args
-        self.assertTrue(AuthRequestsFetcher())
+        # drop-in replacement for default Urllib3Fetcher, without args
+        self.assertTrue(AuthUrllib3Fetcher())
         # if authentication is required, specify arg
-        fetcher = AuthRequestsFetcher(session_auth=self.session_auth)
+        fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)
         self.assertEqual(self.session_auth, fetcher.session_auth)
+        # Urllib3Fetcher arguments are passed on
+        fetcher = AuthUrllib3Fetcher(socket_timeout=5, chunk_size=10)
+        self.assertEqual((5, 10), (fetcher.socket_timeout, fetcher.chunk_size))
 
-    def test__get_session(self):
-        fetcher = AuthRequestsFetcher(session_auth=self.session_auth)
-        for scheme_and_server, auth in self.session_auth.items():
+    def test_auth_headers(self):
+        fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)
+        basic = {"Authorization": "Basic dXNlcm5hbWU6cGFzc3dvcmQ="}
+        expected = {
+            "https://example.net": {},
+            "https://example.com": basic,
+            "https://example.org": {"Authorization": "Bearer token"},
+            "http://localhost:8000": basic,
+            "https://unknown.example": {},
+        }
+        for scheme_and_server, headers in expected.items():
             url = scheme_and_server + "/some/path?query=something"
             with self.subTest(msg=url):
-                session = fetcher._get_session(url=url)
-                self.assertEqual(auth, session.auth)
+                self.assertEqual(headers, fetcher.auth_headers(url=url))
+
+    def mock_urlopen(self, expected_auth: str | None):
+        # answers 401 unless the request carries the expected credentials, and
+        # records the headers it received
+        received = {}
+
+        def urlopen(manager, method, url, **kwargs):
+            headers = kwargs.get("headers") or manager.headers
+            received.update(headers)
+            authorized = headers.get("Authorization") == expected_auth
+            return urllib3.HTTPResponse(
+                body=io.BytesIO(b'{"authenticated": true}'),
+                status=200 if authorized else 401,
+                preload_content=False,
+            )
+
+        self.enterContext(patch.object(urllib3.PoolManager, "urlopen", urlopen))
+        return received
 
     def test_fetch_basic_auth(self):
-        # tufup reached httpbin.org here; the transport is mocked instead, and
-        # answers 401 unless the request carries the expected credentials
+        # tufup reached httpbin.org here; the transport is mocked instead
         scheme_and_server = "https://httpbin.org"
-        user = "me"
-        passwd = "mypassword"
-        url = f"{scheme_and_server}/basic-auth/{user}/{passwd}"
-        session_auth = {
-            scheme_and_server: HTTPBasicAuth(username=user, password=passwd)
-        }
-        expected_auth = _basic_auth_str(user, passwd)
+        url = f"{scheme_and_server}/basic-auth/me/mypassword"
+        received = self.mock_urlopen("Basic bWU6bXlwYXNzd29yZA==")
+        fetcher = AuthUrllib3Fetcher(
+            session_auth={scheme_and_server: ("me", "mypassword")},
+            app_user_agent="example_app",
+        )
+        self.assertEqual(b'{"authenticated": true}', b"".join(fetcher.fetch(url)))
+        # the default User-Agent header is kept next to the credentials
+        self.assertTrue(received["User-Agent"].startswith("example_app python-tuf/"))
 
-        def mock_send(adapter, request, **kwargs):
-            response = requests.Response()
-            response.request = request
-            response.url = request.url
-            authorized = request.headers.get("Authorization") == expected_auth
-            response.status_code = 200 if authorized else 401
-            response.raw = io.BytesIO(b'{"authenticated": true}')
-            return response
+    def test_fetch_header_auth(self):
+        url = "https://example.org/metadata/root.json"
+        received = self.mock_urlopen("Bearer token")
+        fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)
+        self.assertTrue(b"".join(fetcher.fetch(url)))
+        self.assertEqual("Bearer token", received["Authorization"])
 
-        fetcher = AuthRequestsFetcher(session_auth=session_auth)
-        patch_send = patch.object(requests.adapters.HTTPAdapter, "send", mock_send)
-        self.enterContext(patch_send)
-        # we don't have direct access to the response, so we'll just check
-        # that RequestsFetcher.fetch() doesn't raise an error, such as a
-        # status "401 Unauthorized" or "403 Forbidden"
-        try:
-            fetcher.fetch(url=url)
-        except tuf.api.exceptions.DownloadHTTPError as e:
-            self.fail(msg=f"fetch() raised unexpected HTTPError: {e}")
+    def test_fetch_without_auth(self):
+        # servers without credentials get no Authorization header
+        url = "https://example.net/metadata/root.json"
+        received = self.mock_urlopen("Bearer token")
+        fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)
+        with self.assertRaises(tuf.api.exceptions.DownloadHTTPError):
+            fetcher.fetch(url)
+        self.assertNotIn("Authorization", received)
+        self.assertIn("User-Agent", received)
 
     def test_attach_progress_hook(self):
         mock_hook = Mock()
         bytes_expected = 10
-        fetcher = AuthRequestsFetcher()
+        fetcher = AuthUrllib3Fetcher()
         fetcher.attach_progress_hook(hook=mock_hook, bytes_expected=bytes_expected)
         bytes_new = 1
         bytes_downloaded = 0
@@ -462,11 +491,11 @@ class AuthRequestsFetcherTests(unittest.TestCase):
         chunk_count = 10
         chunks = [b"x" * chunk_size] * chunk_count
 
-        def mock_iter_content(*args):
+        def mock_stream(*args):
             yield from chunks
 
-        mock_response = Mock(iter_content=mock_iter_content, close=Mock())
-        fetcher = AuthRequestsFetcher()
+        mock_response = Mock(stream=mock_stream, release_conn=Mock())
+        fetcher = AuthUrllib3Fetcher()
         fetcher.chunk_size = chunk_size
         # _chunks should work even if attach_progress_hook was not called
         try:
@@ -480,11 +509,11 @@ class AuthRequestsFetcherTests(unittest.TestCase):
         chunk_count = 10
         chunks = [b"x" * chunk_size] * chunk_count
 
-        def mock_iter_content(*args):
+        def mock_stream(*args):
             yield from chunks
 
-        mock_response = Mock(iter_content=mock_iter_content, close=Mock())
-        fetcher = AuthRequestsFetcher()
+        mock_response = Mock(stream=mock_stream, release_conn=Mock())
+        fetcher = AuthUrllib3Fetcher()
         fetcher.chunk_size = chunk_size
         # test custom progress hook
         mock_hook = Mock()
