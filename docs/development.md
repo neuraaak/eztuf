@@ -35,7 +35,8 @@ The hooks run ruff, ty and the version sync on each commit. See
 uv run poe check
 ```
 
-It runs, in order: format check, lint, type check (pyright then ty) and tests.
+It runs, in order: format check, lint, type check (pyright then ty), import
+contracts (import-linter, see [Architecture](architecture.md)) and tests.
 
 ### 4. Build the documentation
 

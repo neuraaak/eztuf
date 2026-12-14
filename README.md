@@ -14,8 +14,9 @@
 [python-tuf](https://github.com/theupdateframework/python-tuf), the reference
 implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
-> **Status: 0.0.1 reserves the package name.** It ships no update logic yet.
-> The first functional release will port tufup to recent python-tuf versions.
+> **Status: first functional release in preparation.** The port of tufup to
+> python-tuf 7 is complete on the main branch and will ship as 0.1.0. Version
+> 0.0.1, on PyPI today, only reserves the package name.
 
 ## 🙏 Origin and credits
 
@@ -37,10 +38,34 @@ uv add eztuf
 pip install eztuf
 ```
 
+## 🚀 Usage
+
+```python
+from eztuf.client import Client
+
+client = Client(
+    app_name="my_app",
+    app_install_dir=install_dir,
+    current_version="1.0",
+    metadata_dir=metadata_dir,
+    metadata_base_url="https://example.com/metadata/",
+    target_dir=target_dir,
+    target_base_url="https://example.com/targets/",
+    bootstrap=trusted_root_bytes,  # 1.root.json shipped with the app
+)
+if client.check_for_updates():
+    client.download_and_apply_update()
+```
+
+The repository side uses the `eztuf` command (`eztuf init`,
+`eztuf targets add ...`) or `eztuf.repo.Repository`. Runnable scripts are in
+[examples/](examples/).
+
 ## 📚 Documentation
 
 The documentation is published at
-<https://neuraaak.github.io/eztuf/>.
+<https://neuraaak.github.io/eztuf/>: concepts, repository and client guides,
+API and CLI reference, and migration notes for tufup users.
 
 ## 🛠️ Development
 

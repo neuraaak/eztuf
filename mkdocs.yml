@@ -74,7 +74,26 @@ theme:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
-  - Key Files: key-files.md
+  - Concepts:
+      - concepts/index.md
+  - User Guides:
+      - Repository Workflow: guides/repository.md
+      - Client Usage: guides/client.md
+      - Key Files: key-files.md
+      - Migrating from tufup: guides/migrating-from-tufup.md
+  - API Reference:
+      - api/index.md
+      - Auto-Generated:
+          - api/reference/index.md
+          - Client: api/reference/client.md
+          - Repository: api/reference/repository.md
+          - Keys & Roles: api/reference/keys-roles.md
+          - Targets & Patches: api/reference/common.md
+          - Key Migration: api/reference/migrate.md
+  - CLI Reference:
+      - cli/index.md
+  - Examples:
+      - examples/index.md
   - Origin & Credits: origin.md
   - Roadmap: roadmap.md
   - Development: development.md

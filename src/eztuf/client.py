@@ -3,6 +3,14 @@
 # Project: eztuf
 # ///////////////////////////////////////////////////////////////
 
+"""
+Update client: check for, download and install application updates.
+
+The client is a python-tuf `Updater`, so every downloaded file is verified
+against signed repository metadata before it is used. Ported from tufup 0.9.0
+(MIT License, Copyright (c) 2022 Dennis).
+"""
+
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -48,6 +56,15 @@ MAX_SIZE_RATIO = 0.8
 
 
 class Client(tuf.ngclient.Updater):
+    """
+    Application update client, built on the python-tuf `Updater`.
+
+    Typical use: create the client with the current app version and the
+    repository URLs, call `check_for_updates()`, then
+    `download_and_apply_update()`. Updates are applied from patches when
+    their total size is small enough, otherwise from the full archive.
+    """
+
     # ///////////////////////////////////////////////////////////////
     # INIT
     # ///////////////////////////////////////////////////////////////
@@ -133,6 +150,7 @@ class Client(tuf.ngclient.Updater):
 
     @property
     def updates_available(self):
+        """Tell whether `check_for_updates()` found new targets."""
         if self.new_targets is None:
             logger.warning("Please call check_for_updates first.")
             return False
@@ -429,6 +447,12 @@ class Client(tuf.ngclient.Updater):
 
 
 class AuthUrllib3Fetcher(Urllib3Fetcher):
+    """
+    python-tuf urllib3 fetcher that adds authentication per server.
+
+    `Client` creates one from its `session_auth` argument.
+    """
+
     # ///////////////////////////////////////////////////////////////
     # INIT
     # ///////////////////////////////////////////////////////////////

@@ -83,8 +83,9 @@ src/eztuf/
     └── platform_specific.py  # install_update Windows / macOS / Linux
 ```
 
-Couches visées (contrats import-linter à venir, #14), flux descendant :
-`repo._cli` → `client` / `repo` → `common` → `_utils`.
+Couches vérifiées par import-linter (`poe imports`, contrats dans
+`pyproject.toml`), flux descendant : `client` | `repo` (indépendants) →
+`common` → `_utils` ; dans `repo`, `_cli` → `migrate`.
 
 Les modules publics déclarent `__all__` ; les modules internes sont préfixés
 par `_` et ne font pas partie de l'API.
@@ -105,7 +106,7 @@ uv run poe docs-build   # build Zensical en mode strict
 - Coverage ≥ 70 % obligatoire (`fail_under`).
 - Markers pytest : `unit`, `integration`, `slow`.
 - Les tests unittest hérités de tufup restent tels quels, pytest les exécute.
-- CI : Ubuntu seulement pour l'instant (#11), Python 3.13 à 3.15.
+- CI : Ubuntu et Windows, Python 3.13 à 3.15 (macOS : #23, reporté).
 
 ---
 

@@ -258,6 +258,13 @@ keys/
 !tests/data/keystore/**
 !tests/data/tufup/keystore/**
 
+# Output of the examples (repository, keys, client cache and install dir)
+examples/repo/.tufup-repo-config
+examples/repo/keystore/
+examples/repo/repository/
+examples/client/cache/
+examples/client/programs/
+
 # =============================================================================
 # ADDITIONAL PATTERNS
 # =============================================================================
