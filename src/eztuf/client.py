@@ -11,6 +11,7 @@ import requests
 import tuf.ngclient
 from requests.auth import AuthBase
 from tuf.api.exceptions import DownloadError, UnsignedMetadataError
+from tuf.ngclient.requests_fetcher import RequestsFetcher
 
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
 from eztuf.utils.platform_specific import install_update
@@ -38,13 +39,15 @@ class Client(tuf.ngclient.Updater):
         session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
         **kwargs,
     ):
-        # tuf.ngclient.Updater.__init__ loads local root metadata automatically
+        # bootstrap=None keeps loading the trusted root from metadata_dir, as
+        # python-tuf < 7 did. A bundled root is the job of #8.
         super().__init__(
             metadata_dir=str(metadata_dir),
             metadata_base_url=metadata_base_url,
             target_dir=str(target_dir),
             target_base_url=target_base_url,
             fetcher=AuthRequestsFetcher(session_auth=session_auth),
+            bootstrap=kwargs.pop("bootstrap", None),
             **kwargs,
         )
         self.app_install_dir = app_install_dir
@@ -332,8 +335,9 @@ class Client(tuf.ngclient.Updater):
         # todo: clean up deprecated local archive
 
 
-class AuthRequestsFetcher(tuf.ngclient.RequestsFetcher):
-    # RequestsFetcher is public as of python-tuf v2.1.0 (see python-tuf #2277)
+class AuthRequestsFetcher(RequestsFetcher):
+    # python-tuf 6 no longer exports the deprecated RequestsFetcher from
+    # tuf.ngclient; it moves to a urllib3 fetcher in #9.
     def __init__(
         self,
         session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
