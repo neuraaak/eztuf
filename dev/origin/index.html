@@ -585,6 +585,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#differences-from-tufup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ↔️ Differences from tufup
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-update-framework" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -796,6 +807,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#differences-from-tufup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ↔️ Differences from tufup
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-update-framework" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -845,6 +867,18 @@ original copyright notice is kept in
 <p>eztuf exists to keep up with recent
 <a href="https://github.com/theupdateframework/python-tuf">python-tuf</a> releases:
 tufup supports python-tuf up to 4.0, and python-tuf has since reached 7.x.</p>
+<h2 id="differences-from-tufup">↔️ Differences from tufup<a class="headerlink" href="#differences-from-tufup" title="Anchor link to this section">&para;</a></h2>
+<p>eztuf reads repositories created with tufup as they are. The client API
+changes in one place:</p>
+<ul>
+<li><strong><code>session_auth</code></strong>: the client downloads with urllib3, as python-tuf does
+  since 6.0, instead of requests. A <code>(username, password)</code> tuple still sends
+  HTTP basic authentication. <code>requests.auth.AuthBase</code> objects are no longer
+  accepted: pass the headers to send instead, for example
+  <code>{"https://example.com": {"Authorization": "Bearer &lt;token&gt;"}}</code>. For
+  credentials that change between requests, subclass <code>AuthUrllib3Fetcher</code>
+  and override <code>auth_headers</code>.</li>
+</ul>
 <h2 id="the-update-framework">🔐 The Update Framework<a class="headerlink" href="#the-update-framework" title="Anchor link to this section">&para;</a></h2>
 <p><a href="https://theupdateframework.io/">The Update Framework (TUF)</a> is a
 specification for securing software update systems. python-tuf is its
