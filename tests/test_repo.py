@@ -2,6 +2,7 @@ import copy
 import json
 import logging
 import pathlib
+import sys
 import tarfile
 import unittest
 from datetime import date, datetime, timedelta
@@ -30,6 +31,7 @@ from eztuf.repo import (
     Keys,
     Repository,
     Roles,
+    _read_attr,
     in_,
     load_signer,
     make_gztar_archive,
@@ -594,6 +596,31 @@ class RepositoryTests(TempDirTestCase):
         app_version_attr = "eztuf.__version__"
         repo = Repository(app_name="test", app_version_attr=app_version_attr)
         self.assertEqual(str(eztuf.__version__), repo.app_version)
+
+    def test_app_version_static(self):
+        # the module in cwd is parsed, not imported
+        app_dir = self.temp_dir_path / "static_app"
+        app_dir.mkdir()
+        (app_dir / "__init__.py").write_text(
+            'raise ImportError\n__version__ = "1.2.3"\n'
+        )
+        (app_dir / "about.py").write_text('version: str = "4.5.6"\n')
+        repo = Repository(app_name="test", app_version_attr="static_app.__version__")
+        self.assertEqual("1.2.3", repo.app_version)
+        self.assertEqual("4.5.6", _read_attr("static_app.about.version"))
+        self.assertNotIn("static_app", sys.modules)
+
+    def test_read_attr_import_fallback(self):
+        # a value that is not a literal requires an import
+        (self.temp_dir_path / "dynamic_app.py").write_text(
+            'VERSION = ".".join(["7", "8"])\n'
+        )
+        try:
+            self.assertEqual("7.8", _read_attr("dynamic_app.VERSION"))
+        finally:
+            sys.modules.pop("dynamic_app", None)
+        with self.assertRaises(ModuleNotFoundError):
+            _read_attr("no_such_app.__version__")
 
     def test_get_config_file_path(self):
         self.assertTrue(Repository.get_config_file_path())

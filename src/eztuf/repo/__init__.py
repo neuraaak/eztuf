@@ -1,19 +1,16 @@
+import ast
 import getpass
+import importlib.util
 import inspect
 import json
 import logging
 import pathlib
 import shutil
+import sys
 import tarfile
 from collections.abc import Iterable
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
-
-try:  # noqa: SIM105 (removed with setuptools)
-    # workaround for PyInstaller issue 6911 (setuptools issue 3089)
-    import setuptools.config.expand  # noqa: F401
-except AssertionError:
-    pass  # assuming we are on the client side...
 from typing import Any, TypedDict
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -46,7 +43,6 @@ from eztuf.common import (
     Patcher,
     TargetMeta,
 )
-from eztuf.utils.platform_specific import _patched_resolve
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +79,57 @@ SPEC_VERSION = ".".join(SPECIFICATION_VERSION)
 def in_(days: float) -> datetime:
     """Returns a timestamp for the specified number of days from now."""
     return datetime.now(UTC).replace(microsecond=0) + timedelta(days=days)
+
+
+def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
+    """
+    Read a module attribute, e.g. "my_app.__version__", without importing the
+    module if possible.
+
+    Same lookup as ``setuptools.config.expand.read_attr``, which tufup used: the
+    module is searched in root_dir (default: cwd), then on sys.path, and its
+    source is parsed for a literal assignment to the attribute. The module is
+    imported only when that fails.
+    """
+    module_name, _, attr_name = attr_desc.rpartition(".")
+    module_name = module_name or "__init__"
+    root_dir = pathlib.Path.cwd() if root_dir is None else root_dir
+    path_start = root_dir.joinpath(*module_name.split("."))
+    candidates = [
+        path_start.with_name(path_start.name + ".py"),
+        path_start / "__init__.py",
+    ]
+    module_path = next((path for path in candidates if path.is_file()), None)
+    spec = None
+    if module_path is not None:
+        spec = importlib.util.spec_from_file_location(module_name, module_path)
+    spec = spec or importlib.util.find_spec(module_name)
+    if spec is None:
+        raise ModuleNotFoundError(module_name)
+    # static lookup
+    if spec.origin and spec.origin.endswith(".py"):
+        tree = ast.parse(pathlib.Path(spec.origin).read_bytes())
+        for statement in tree.body:
+            if isinstance(statement, ast.Assign):
+                targets = statement.targets
+            elif isinstance(statement, ast.AnnAssign) and statement.value:
+                targets = [statement.target]
+            else:
+                continue
+            if any(isinstance(t, ast.Name) and t.id == attr_name for t in targets):
+                try:
+                    return ast.literal_eval(statement.value)
+                except (ValueError, TypeError, SyntaxError):
+                    break  # not a literal: fall back to import
+    # import the module
+    module = sys.modules.get(module_name)
+    if module is None:
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        if spec.loader is None:
+            raise ImportError(f"no loader for module {module_name}")
+        spec.loader.exec_module(module)
+    return getattr(module, attr_name)
 
 
 def make_gztar_archive(
@@ -631,8 +678,8 @@ class Repository:
         self.app_name = app_name
         self.app_version_attr = app_version_attr
         # force path object and resolve, in case of relative paths
-        self.repo_dir = _patched_resolve(pathlib.Path(repo_dir))
-        self.keys_dir = _patched_resolve(pathlib.Path(keys_dir))
+        self.repo_dir = pathlib.Path(repo_dir).resolve()
+        self.keys_dir = pathlib.Path(keys_dir).resolve()
         self.key_map = key_map
         self.encrypted_keys = encrypted_keys
         self.expiration_days = expiration_days
@@ -662,7 +709,7 @@ class Repository:
         # read version from specified module attribute without importing
         version = ""
         if self.app_version_attr:
-            version = str(setuptools.config.expand.read_attr(self.app_version_attr))
+            version = str(_read_attr(self.app_version_attr))
         return version
 
     @classmethod

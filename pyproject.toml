@@ -45,7 +45,6 @@ dependencies = [
     "bsdiff4>=1.2,<2",
     "packaging>=21.3",
     "securesystemslib[crypto]>=1.0,<2",
-    "setuptools>=65.5.1",
     "tuf>=7.0,<8",
     "urllib3>=2.0,<3",
 ]

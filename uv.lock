@@ -591,7 +591,6 @@ dependencies = [
     { name = "bsdiff4" },
     { name = "packaging" },
     { name = "securesystemslib", extra = ["crypto"] },
-    { name = "setuptools" },
     { name = "tuf" },
     { name = "urllib3" },
 ]
@@ -642,7 +641,6 @@ requires-dist = [
     { name = "bsdiff4", specifier = ">=1.2,<2" },
     { name = "packaging", specifier = ">=21.3" },
     { name = "securesystemslib", extras = ["crypto"], specifier = ">=1.0,<2" },
-    { name = "setuptools", specifier = ">=65.5.1" },
     { name = "tuf", specifier = ">=7.0,<8" },
     { name = "urllib3", specifier = ">=2.0,<3" },
 ]
@@ -1782,15 +1780,6 @@ wheels = [
 [package.optional-dependencies]
 crypto = [
     { name = "cryptography" },
-]
-
-[[package]]
-name = "setuptools"
-version = "84.2.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/70/b3/c19426f783614d625699a4b247faf628ea9ab1db228674491767b417f9e1/setuptools-84.2.1.tar.gz", hash = "sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc", size = 1230289, upload-time = "2026-10-20T19:01:37.742Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl", hash = "sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2", size = 876263, upload-time = "2026-10-20T19:01:35.678Z" },
 ]
 
 [[package]]
