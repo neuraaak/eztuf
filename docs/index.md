@@ -14,10 +14,10 @@
 [python-tuf](https://github.com/theupdateframework/python-tuf), the reference
 implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
-!!! warning "Status: first functional release in preparation"
-    The port of tufup to python-tuf 7 is complete on the main branch and will
-    ship as 0.1.0. Version 0.0.1, on PyPI today, only reserves the package
-    name. See the [roadmap](roadmap.md).
+!!! warning "Status: alpha"
+    0.1.0 is the first functional release: the port of tufup to python-tuf 7
+    is complete. The API may still change before 1.0. See the
+    [roadmap](roadmap.md).
 
 ## 🚀 Quick start
 

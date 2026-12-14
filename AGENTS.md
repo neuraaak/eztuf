@@ -10,7 +10,7 @@ Lire entièrement avant toute modification.
 | Champ           | Valeur                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | **Nom**         | eztuf                                                                                           |
-| **Version**     | 0.0.1 (réserve le nom sur PyPI, aucune logique de mise à jour)                                  |
+| **Version**     | 0.1.0 (première version fonctionnelle : portage de tufup vers python-tuf 7)                     |
 | **Python**      | ≥ 3.13                                                                                          |
 | **Licence**     | MIT (notice d'origine de tufup conservée dans `LICENSE`)                                        |
 | **Description** | Mises à jour automatiques d'applications sur python-tuf. Fork de tufup porté vers python-tuf 7. |

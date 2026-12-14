@@ -2,9 +2,8 @@
 
 ## 📍 Current state
 
-The port of tufup 0.9.0 to python-tuf 7 is complete on the main branch: code,
-test suite, key migration, documentation and examples. It will ship as 0.1.0.
-Version 0.0.1, on PyPI today, only reserves the package name.
+The port of tufup 0.9.0 to python-tuf 7 is complete and shipped as 0.1.0: code,
+test suite, key migration, documentation and examples.
 
 ## ✅ tufup port (0.1.0)
 
