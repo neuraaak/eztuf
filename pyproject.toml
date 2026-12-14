@@ -232,6 +232,20 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*" = ["S101", "S311", "E501", "ARG002"]
+# Findings in the code imported from tufup 0.9.0 (#4), left as upstream wrote
+# them so the baseline diffs cleanly. Fixed and removed in #10.
+"src/eztuf/client.py" = ["ARG005", "B006", "B007", "C402", "C408", "SIM102", "SIM118"]
+"src/eztuf/common.py" = ["C408", "SIM117"]
+"src/eztuf/repo/__init__.py" = ["C401", "C408", "SIM102", "SIM105", "SIM118"]
+"src/eztuf/repo/cli.py" = ["ARG002", "B904", "C408"]
+"src/eztuf/utils/__init__.py" = ["SIM108"]
+"src/eztuf/utils/platform_specific.py" = ["C408", "S602"]
+"tests/__init__.py" = ["SIM105"]
+"tests/test_client.py" = ["ARG001", "C408", "S105", "S106", "SIM117", "SIM118"]
+"tests/test_common_.py" = ["C408", "S307", "SIM117"]
+"tests/test_repo.py" = ["ARG001", "B017", "C402", "C408", "S105", "S108"]
+"tests/test_repo_cli.py" = ["C408", "SIM117"]
+"tests/test_tests.py" = ["SIM105"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -260,6 +274,18 @@ respect-ignore-files = true
 output-format = "full"
 error-on-warning = false
 
+# Findings in the code imported from tufup 0.9.0 (#4), downgraded to warnings
+# so the baseline stays as upstream wrote it. Restored to errors in #10.
+[tool.ty.rules]
+invalid-argument-type = "warn"
+invalid-explicit-return = "warn"
+missing-attribute = "warn"
+missing-module-member = "warn"
+missing-union-attribute = "warn"
+non-literal-typed-dict-key = "warn"
+not-iterable = "warn"
+unsupported-operator = "warn"
+
 [tool.pyright]
 pythonVersion = "3.13"
 typeCheckingMode = "basic"
@@ -270,6 +296,16 @@ reportMissingTypeStubs = false
 reportUnusedImport = true
 reportUnusedVariable = true
 reportDuplicateImport = true
+# Findings in the code imported from tufup 0.9.0 (#4), downgraded to warnings
+# so the baseline stays as upstream wrote it. Restored to errors in #10.
+reportArgumentType = "warning"
+reportAttributeAccessIssue = "warning"
+reportCallIssue = "warning"
+reportGeneralTypeIssues = "warning"
+reportOperatorIssue = "warning"
+reportOptionalMemberAccess = "warning"
+reportPrivateImportUsage = "warning"
+reportReturnType = "warning"
 
 # ///////////////////////////////////////////////////////////////
 # 🧪 TESTING & COVERAGE TOOLS

@@ -300,7 +300,7 @@ class Client(tuf.ngclient.Updater):
         except Exception as e:
             # rename all failed targets in order to skip them (patches) or retry
             # them (archive) on the next run
-            for target, file_path in self.downloaded_target_files.items():
+            for _target, file_path in self.downloaded_target_files.items():
                 renamed_path = file_path.replace(
                     file_path.with_suffix(file_path.suffix + SUFFIX_FAILED)
                 )
