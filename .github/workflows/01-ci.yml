@@ -61,6 +61,9 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen --no-build --group dev
       - run: uv run --frozen --no-build poe typecheck
+      # The poe task carries PYTHONPATH=src itself (import-linter 2.x needs
+      # the package importable).
+      - run: uv run --frozen --no-build poe imports
 
   security:
     name: Security scan

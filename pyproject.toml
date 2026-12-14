@@ -97,6 +97,7 @@ dev = [
     "ruff>=0.17,<0.18",
     "ty>=1.0,<2",
     "pyright>=1.1.408,<2",
+    "import-linter>=2.17,<3",
     "pre-commit>=4.5,<5",
     "rich>=14.0,<16", # .scripts/dev/update_version.py
 
@@ -153,6 +154,11 @@ version = "python .scripts/dev/update_version.py"
 read-version = '''python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])"'''
 build = "uv build"
 
+[tool.poe.tasks.imports]
+help = "Check import-linter layer contracts"
+cmd = "lint-imports"
+env = { PYTHONPATH = "src" }
+
 [tool.poe.tasks.typecheck]
 help = "Run pyright then ty"
 sequence = ["pyright", "ty check"]
@@ -160,7 +166,7 @@ default_item_type = "cmd"
 
 [tool.poe.tasks.check]
 help = "Full local quality gate (mirrors CI)"
-sequence = ["format-check", "lint", "typecheck", "test"]
+sequence = ["format-check", "lint", "typecheck", "imports", "test"]
 default_item_type = "ref"
 
 # ///////////////////////////////////////////////////////////////
@@ -273,6 +279,38 @@ reportDuplicateImport = true
 # tuf and securesystemslib re-export their public API (tuf.api.metadata,
 # securesystemslib.signer) from private modules without __all__
 reportPrivateImportUsage = false
+
+# ///////////////////////////////////////////////////////////////
+# 🧱 ARCHITECTURE CONTRACTS
+# Layer dependency rules checked by import-linter (`poe imports`)
+# ///////////////////////////////////////////////////////////////
+
+[tool.importlinter]
+root_packages = ["eztuf"]
+# import-linter 2.x has no source_paths option: `poe imports` sets
+# PYTHONPATH=src, and the pre-commit hook relies on the editable install.
+
+# Top to bottom: the client and the repository tools are independent of each
+# other; both build on common, and everything may use the internal helpers.
+[[tool.importlinter.contracts]]
+name = "package layers"
+type = "layers"
+containers = ["eztuf"]
+layers = [
+    "client | repo",
+    "common",
+    "_utils",
+]
+
+# Inside eztuf.repo: the CLI drives the key migration, never the reverse.
+[[tool.importlinter.contracts]]
+name = "repository tools layers"
+type = "layers"
+containers = ["eztuf.repo"]
+layers = [
+    "_cli",
+    "migrate",
+]
 
 # ///////////////////////////////////////////////////////////////
 # 🧪 TESTING & COVERAGE TOOLS
