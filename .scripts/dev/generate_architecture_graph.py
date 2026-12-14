@@ -43,11 +43,17 @@ from rich.text import Text
 
 # Optional: set an explicit layer order to control graph node ordering.
 # Set to None to auto-discover layers alphabetically from src/<package>/.
-LAYER_ORDER: list[str] | None = None
+# Matches the import-linter contracts in pyproject.toml ([tool.importlinter]).
+LAYER_ORDER: list[str] | None = ["client", "repo", "common", "_utils"]
 
 # Optional: human-readable role descriptions shown in the responsibilities table.
 # Keys are layer names; missing layers get an empty description.
-LAYER_ROLES: dict[str, str] = {}
+LAYER_ROLES: dict[str, str] = {
+    "client": "Update client: checks, downloads and applies updates",
+    "repo": "Repository tools: keys, metadata, bundles, CLI, key migration",
+    "common": "Archive and patch handling shared by client and repo",
+    "_utils": "Internal helpers: prompts and platform-specific install",
+}
 
 # Color palette for layer nodes — cycles automatically if there are more layers than colors.
 _STYLE_PALETTE = [

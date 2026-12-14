@@ -19,9 +19,20 @@ from the live `eztuf` source tree.
 
 ```mermaid
 graph TD
+    client["client/"]
+    repo["repo/"]
+    common["common/"]
+    _utils["_utils/"]
 
-    %% No inter-layer imports detected
+    client --> _utils
+    client --> common
+    repo --> _utils
+    repo --> common
 
+    style client fill:#4A90D9,color:#fff,stroke:#2C5F8A
+    style repo fill:#5BA85A,color:#fff,stroke:#3A6B39
+    style common fill:#E8922A,color:#fff,stroke:#A3621B
+    style _utils fill:#9B59B6,color:#fff,stroke:#6C3483
 ```
 
 ---
@@ -30,3 +41,18 @@ graph TD
 
 | Layer | Imports from |
 |-------|--------------|
+| `client` | `_utils`, `common` |
+| `repo` | `_utils`, `common` |
+| `common` | — |
+| `_utils` | — |
+
+---
+
+## Layer Responsibilities
+
+| Layer | Responsibility |
+|-------|----------------|
+| `client` | Update client: checks, downloads and applies updates |
+| `repo` | Repository tools: keys, metadata, bundles, CLI, key migration |
+| `common` | Archive and patch handling shared by client and repo |
+| `_utils` | Internal helpers: prompts and platform-specific install |
