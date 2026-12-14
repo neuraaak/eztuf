@@ -13,7 +13,7 @@ Ordered: each step starts from a green test suite.
 - [x] Upgrade to python-tuf 7 and securesystemslib 1.x · [#7](https://github.com/neuraaak/eztuf/issues/7)
 - [x] Adapt `Client` to the python-tuf 7 `Updater` API · [#8](https://github.com/neuraaak/eztuf/issues/8)
 - [x] Replace `AuthRequestsFetcher` with a urllib3 fetcher · [#9](https://github.com/neuraaak/eztuf/issues/9)
-- [ ] Bring the ported code to project standards · [#10](https://github.com/neuraaak/eztuf/issues/10)
+- [x] Bring the ported code to project standards · [#10](https://github.com/neuraaak/eztuf/issues/10)
 
 ## CI
 
