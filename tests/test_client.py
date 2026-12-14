@@ -12,6 +12,7 @@ import requests
 import requests.adapters
 import tuf.api.exceptions
 from requests.auth import HTTPBasicAuth, _basic_auth_str
+from tuf.api.metadata import Targets
 from tuf.ngclient import TargetFile
 
 import eztuf.client
@@ -96,6 +97,65 @@ class ClientTests(TempDirTestCase):
         for role_name in ["targets", "snapshot", "timestamp"]:
             # see python-tuf #2250
             self.assertNotIn(role_name, client._trusted_set)
+
+    def test_init_bootstrap(self):
+        # the root shipped with the application is passed as bytes, so no
+        # root.json is needed in metadata_dir
+        (self.metadata_dir / ROOT_FILENAME).unlink()
+        bootstrap = (TEST_REPO_DIR / "metadata" / ("1." + ROOT_FILENAME)).read_bytes()
+        client = Client(**self.client_kwargs, bootstrap=bootstrap)
+        self.assertEqual(1, client._trusted_set.root.version)
+        # python-tuf caches the bootstrap root and links root.json to it
+        self.assertTrue((self.metadata_dir / "root_history" / "1.root.json").exists())
+        self.assertTrue((self.metadata_dir / ROOT_FILENAME).exists())
+
+    def test_init_bootstrap_invalid(self):
+        with self.assertRaises(tuf.api.exceptions.RepositoryError):
+            Client(**self.client_kwargs, bootstrap=b"{}")
+
+    def test_init_bootstrap_overrides_local_root(self):
+        # an explicit bootstrap root wins over a root.json found in metadata_dir
+        (self.metadata_dir / ROOT_FILENAME).write_bytes(b"not a root")
+        bootstrap = (TEST_REPO_DIR / "metadata" / ("1." + ROOT_FILENAME)).read_bytes()
+        client = Client(**self.client_kwargs, bootstrap=bootstrap)
+        self.assertEqual(1, client._trusted_set.root.version)
+
+    def test_refresh_bootstrap_root_rotation(self):
+        # starting from the bootstrap root (version 1), refresh must fetch and
+        # verify the newer root (version 2) published by the repository
+        (self.metadata_dir / ROOT_FILENAME).unlink()
+        bootstrap = (TEST_REPO_DIR / "metadata" / ("1." + ROOT_FILENAME)).read_bytes()
+        client = Client(**self.client_kwargs, bootstrap=bootstrap)
+
+        def mock_download_metadata(rolename, length, version=None):
+            if rolename == "root":
+                file_path = TEST_REPO_DIR / "metadata" / f"{version}.root.json"
+                if not file_path.exists():
+                    raise tuf.api.exceptions.DownloadHTTPError(
+                        status_code=404, message=""
+                    )
+                return file_path.read_bytes()
+            return self.mock_download_metadata(rolename, length, version)
+
+        with patch.object(client, "_download_metadata", mock_download_metadata):
+            client.refresh()
+        self.assertEqual(2, client._trusted_set.root.version)
+        self.assertTrue((self.metadata_dir / "root_history" / "2.root.json").exists())
+        self.assertTrue(client.trusted_target_metas)
+
+    def test_trusted_targets_internal_api(self):
+        # Client._trusted_targets relies on the private Updater._trusted_set;
+        # this fails loudly if python-tuf changes it
+        client = Client(**self.client_kwargs)
+        self.assertIsNone(client._trusted_targets())
+        with patch.object(client, "_download_metadata", self.mock_download_metadata):
+            client.refresh()
+        self.assertIsInstance(client._trusted_targets(), Targets)
+
+    def test_trusted_target_metas_before_refresh(self):
+        client = Client(**self.client_kwargs)
+        with self.assertLogs(logger="eztuf.client", level=logging.WARNING):
+            self.assertEqual([], client.trusted_target_metas)
 
     def test_trusted_target_metas(self):
         client = self.get_refreshed_client()

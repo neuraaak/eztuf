@@ -11,6 +11,7 @@ import requests
 import tuf.ngclient
 from requests.auth import AuthBase
 from tuf.api.exceptions import DownloadError, UnsignedMetadataError
+from tuf.api.metadata import Targets
 from tuf.ngclient.requests_fetcher import RequestsFetcher
 
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
@@ -37,17 +38,33 @@ class Client(tuf.ngclient.Updater):
         extract_dir: pathlib.Path | None = None,
         refresh_required: bool = False,
         session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
+        bootstrap: bytes | None = None,
         **kwargs,
     ):
-        # bootstrap=None keeps loading the trusted root from metadata_dir, as
-        # python-tuf < 7 did. A bundled root is the job of #8.
+        """
+        Initialize the client and load the trusted root metadata.
+
+        `bootstrap` is the content of the root metadata file shipped with the
+        application (any version, typically `1.root.json`). It is the trust
+        anchor: newer root versions are taken from the local cache or
+        downloaded, and must be signed by the previous ones. Passing it is
+        recommended, because a root.json file in `metadata_dir` can be
+        modified by anything that can write there.
+
+        If `bootstrap` is `None` (the default, as in tufup), the trusted root
+        is read from `root.json` in `metadata_dir`, which the application must
+        put there before the first update.
+
+        Note that python-tuf replaces `metadata_dir/root.json` with a link to
+        `metadata_dir/root_history/<version>.root.json` on initialization.
+        """
         super().__init__(
             metadata_dir=str(metadata_dir),
             metadata_base_url=metadata_base_url,
             target_dir=str(target_dir),
             target_base_url=target_base_url,
             fetcher=AuthRequestsFetcher(session_auth=session_auth),
-            bootstrap=kwargs.pop("bootstrap", None),
+            bootstrap=bootstrap,
             **kwargs,
         )
         self.app_install_dir = app_install_dir
@@ -67,18 +84,29 @@ class Client(tuf.ngclient.Updater):
 
         This is convenient because TargetMeta objects can be sorted by version.
         """
-        # todo: _trusted_set is private, but ideally we would use a public
-        #  interface (if only tuf.ngclient exposed one...)
         _trusted_target_metas = []
-        if self._trusted_set.targets:
+        trusted_targets = self._trusted_targets()
+        if trusted_targets:
             _trusted_target_metas = [
                 TargetMeta(target_path=key, custom=target.custom)
-                for key, target in self._trusted_set.targets.targets.items()
+                for key, target in trusted_targets.targets.items()
             ]
             logger.debug(f"{len(_trusted_target_metas)} TargetMeta objects created")
         else:
             logger.warning("targets metadata not found")
         return _trusted_target_metas
+
+    def _trusted_targets(self) -> Targets | None:
+        """
+        Return the trusted top-level targets metadata, or None if not loaded.
+
+        python-tuf has no public API to list all targets, so this reads the
+        private Updater._trusted_set. Keep every access to it here: the client
+        tests check that it still behaves as expected.
+        """
+        if Targets.type not in self._trusted_set:
+            return None
+        return self._trusted_set.targets
 
     def get_targetinfo(
         self, target_path: str | TargetMeta
