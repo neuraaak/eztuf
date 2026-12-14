@@ -340,12 +340,17 @@ class Keys(Base):
             public_keys = getattr(self, role_name)
             role_keys = None
             if public_keys:
-                unique_key_ids = list(set(key.keyid for key in public_keys))
+                unique_key_ids = list({key.keyid for key in public_keys})
                 role_keys = Role(
                     keyids=unique_key_ids, threshold=self.thresholds[role_name]
                 )
             roles_map[role_name] = role_keys
         return roles_map
+
+    def find_public_key(self, key_name: str) -> pathlib.Path | None:
+        """Return the path to the public key file, if it exists in the keystore."""
+        public_key_path = self.public_key_path(key_name=key_name)
+        return public_key_path if public_key_path.exists() else None
 
     @classmethod
     def find_private_key(
@@ -1018,13 +1023,10 @@ class Repository:
                 key_name=key_name, key_dirs=private_key_dirs
             )
             if private_key_path:
-                public_key_path = self.keys.public_key_path(key_name=key_name)
                 self.roles.sign_role(
                     role_name=role_name,
                     private_key_path=private_key_path,
-                    public_key_path=public_key_path
-                    if public_key_path.exists()
-                    else None,
+                    public_key_path=self.keys.find_public_key(key_name=key_name),
                 )
                 signature_count += 1
                 if key_name in self.revoked_key_names:

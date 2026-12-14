@@ -322,6 +322,14 @@ class KeysTests(TempDirTestCase):
         for key, value in roles.items():
             self.assertEqual(DUMMY_THRESHOLDS[key], value.threshold)
 
+    def test_find_public_key(self):
+        keys = Keys(dir_path=self.temp_dir_path)
+        self.assertIsNone(keys.find_public_key(key_name="dummy"))
+        public_key_path = Keys.create_key_pair(
+            private_key_path=self.temp_dir_path / "dummy", encrypted=False
+        )
+        self.assertEqual(public_key_path, keys.find_public_key(key_name="dummy"))
+
     def test_find_private_key(self):
         # create dummy private key files in separate folders
         key_names = [
