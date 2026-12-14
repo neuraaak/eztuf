@@ -249,17 +249,22 @@ def _clean_test_data(scope: str) -> None:
         "targets": [TARGETS_DIR, META_DIR],  # metadata depends on targets
         "all": [KEYS_DIR, META_DIR, TARGETS_DIR],
     }
-    for dir_path in dirs_to_clean.get(scope, []):
-        if not dir_path.exists():
-            continue
-        if dir_path == KEYS_DIR:
-            # the private keys sit in subdirectories of the key store
-            for key_dir in [ONLINE_DIR, OFFLINE_DIR_1, OFFLINE_DIR_2]:
-                if key_dir.exists():
-                    shutil.rmtree(key_dir)
-        for path in dir_path.iterdir():
-            if path.suffix in [".gz", ".patch", ".json", ".pub"]:
-                path.unlink()
+    dirs = dirs_to_clean.get(scope, [])
+    if KEYS_DIR in dirs:
+        # the private keys sit in subdirectories of the key store
+        for key_dir in [ONLINE_DIR, OFFLINE_DIR_1, OFFLINE_DIR_2]:
+            shutil.rmtree(key_dir, ignore_errors=True)
+    for dir_path in dirs:
+        _remove_generated_files(dir_path)
+
+
+def _remove_generated_files(dir_path: pathlib.Path) -> None:
+    """Remove the metadata, target and public key files of a directory."""
+    if not dir_path.exists():
+        return
+    for path in dir_path.iterdir():
+        if path.suffix in [".gz", ".patch", ".json", ".pub"]:
+            path.unlink()
 
 
 # ///////////////////////////////////////////////////////////////
