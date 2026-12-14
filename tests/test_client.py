@@ -468,7 +468,7 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         received = self.mock_urlopen("Bearer token")
         fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)
         with self.assertRaises(tuf.api.exceptions.DownloadHTTPError):
-            b"".join(fetcher.fetch(url))
+            fetcher.fetch(url)
         self.assertNotIn("Authorization", received)
         self.assertIn("User-Agent", received)
 
