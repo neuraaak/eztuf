@@ -1,3 +1,4 @@
+import contextlib
 import pathlib
 from unittest import TestCase
 
@@ -14,10 +15,8 @@ class CreateToggleGeneratorTests(TestCase):
         self.assertNotEqual(original_cwd, pathlib.Path.cwd())
         self.assertTrue(pathlib.Path(temp_dir).exists())
         # switch back to original dir
-        try:
+        with contextlib.suppress(StopIteration):
             next(toggle_generator)
-        except StopIteration:
-            pass
         self.assertEqual(original_cwd, pathlib.Path.cwd())
         self.assertFalse(pathlib.Path(temp_dir).exists())
 

@@ -2,7 +2,7 @@ import pathlib
 import unittest
 from unittest.mock import Mock, patch
 
-import eztuf.utils
+import eztuf._utils
 from tests import TempDirTestCase
 
 
@@ -20,7 +20,7 @@ class RemovePathTests(TempDirTestCase):
             self.assertEqual(1, len(list(subdir_path.iterdir())))
             # test
             with self.subTest(msg=arg_type):
-                self.assertTrue(eztuf.utils.remove_path(path=arg_type(dir_path)))
+                self.assertTrue(eztuf._utils.remove_path(path=arg_type(dir_path)))
                 self.assertFalse(dir_path.exists())
 
 
@@ -34,7 +34,7 @@ class InputTests(unittest.TestCase):
                 with patch("builtins.input", Mock(return_value=user_input)):
                     self.assertEqual(
                         expected,
-                        eztuf.utils.input_bool(prompt="", default=default),
+                        eztuf._utils.input_bool(prompt="", default=default),
                     )
 
     def test_input_list(self):
@@ -45,9 +45,9 @@ class InputTests(unittest.TestCase):
         text_inputs = iter(["", new_item])
         # we use iterators to simulate sequences of user inputs
         with (
-            patch.object(eztuf.utils, "input_bool", lambda *_, **__: next(bool_inputs)),
+            patch.object(eztuf._utils, "input_bool", Mock(side_effect=bool_inputs)),
             patch.object(
-                eztuf.utils,
+                eztuf._utils,
                 "input_text",
                 lambda *_, **__: next(text_inputs) or item_default,
             ),
@@ -55,7 +55,7 @@ class InputTests(unittest.TestCase):
             expected = default + [item_default, new_item]
             self.assertEqual(
                 expected,
-                eztuf.utils.input_list(
+                eztuf._utils.input_list(
                     prompt="", default=default, item_default=item_default
                 ),
             )
@@ -68,11 +68,11 @@ class InputTests(unittest.TestCase):
         # and return '' instead of raising StopIteration
         with patch("builtins.input", lambda *_: next(user_inputs, "")):
             self.assertEqual(
-                answer, eztuf.utils.input_numeric(prompt="", default=default)
+                answer, eztuf._utils.input_numeric(prompt="", default=default)
             )
             # iterator exhausted, so next user input is ''
             self.assertEqual(
-                default, eztuf.utils.input_numeric(prompt="", default=default)
+                default, eztuf._utils.input_numeric(prompt="", default=default)
             )
 
     def test_input_text(self):
@@ -80,12 +80,12 @@ class InputTests(unittest.TestCase):
         user_inputs = iter(["", answer])
         with patch("builtins.input", lambda *_: next(user_inputs, "")):
             # this should iterate until we get a non-empty answer
-            self.assertEqual(answer, eztuf.utils.input_text(prompt="", default=""))
+            self.assertEqual(answer, eztuf._utils.input_text(prompt="", default=""))
             # iterator exhausted, so next user input is ''
-            self.assertEqual(answer, eztuf.utils.input_text(prompt="", default=answer))
+            self.assertEqual(answer, eztuf._utils.input_text(prompt="", default=answer))
 
     def test_input_text_optional(self):
         with patch("builtins.input", Mock(return_value="")):
             self.assertIsNone(
-                eztuf.utils.input_text(prompt="", default=None, optional=True)
+                eztuf._utils.input_text(prompt="", default=None, optional=True)
             )

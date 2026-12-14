@@ -1,20 +1,18 @@
+import ast
 import getpass
+import importlib.util
 import inspect
 import json
 import logging
 import pathlib
-from copy import deepcopy
-from datetime import UTC, datetime, timedelta
-
-try:
-    # workaround for PyInstaller issue 6911 (setuptools issue 3089)
-    import setuptools.config.expand  # noqa
-except AssertionError:
-    pass  # assuming we are on the client side...
 import shutil
+import sys
 import tarfile
 from collections.abc import Iterable
-from typing import Any, TypedDict
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+from importlib.machinery import ModuleSpec
+from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import (
@@ -46,7 +44,6 @@ from eztuf.common import (
     Patcher,
     TargetMeta,
 )
-from eztuf.utils.platform_specific import _patched_resolve
 
 logger = logging.getLogger(__name__)
 
@@ -85,13 +82,82 @@ def in_(days: float) -> datetime:
     return datetime.now(UTC).replace(microsecond=0) + timedelta(days=days)
 
 
+_NOT_FOUND = object()
+
+
+def _find_module_spec(module_name: str, root_dir: pathlib.Path) -> ModuleSpec:
+    """Find a module in root_dir, or else on sys.path."""
+    path_start = root_dir.joinpath(*module_name.split("."))
+    candidates = [
+        path_start.with_name(path_start.name + ".py"),
+        path_start / "__init__.py",
+    ]
+    module_path = next((path for path in candidates if path.is_file()), None)
+    spec = None
+    if module_path is not None:
+        spec = importlib.util.spec_from_file_location(module_name, module_path)
+    spec = spec or importlib.util.find_spec(module_name)
+    if spec is None:
+        raise ModuleNotFoundError(module_name)
+    return spec
+
+
+def _find_literal_assignment(source_path: pathlib.Path, name: str) -> Any:
+    """
+    Return the literal value assigned to name at the top level of a module
+    source, or _NOT_FOUND if there is none or the value is not a literal.
+    """
+    tree = ast.parse(source_path.read_bytes())
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign):
+            targets, value = statement.targets, statement.value
+        elif isinstance(statement, ast.AnnAssign) and statement.value:
+            targets, value = [statement.target], statement.value
+        else:
+            continue
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
+            try:
+                return ast.literal_eval(value)
+            except (ValueError, TypeError, SyntaxError):
+                return _NOT_FOUND  # not a literal: fall back to import
+    return _NOT_FOUND
+
+
+def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
+    """
+    Read a module attribute, e.g. "my_app.__version__", without importing the
+    module if possible.
+
+    Same lookup as ``setuptools.config.expand.read_attr``, which tufup used: the
+    module is searched in root_dir (default: cwd), then on sys.path, and its
+    source is parsed for a literal assignment to the attribute. The module is
+    imported only when that fails.
+    """
+    module_name, _, attr_name = attr_desc.rpartition(".")
+    module_name = module_name or "__init__"
+    spec = _find_module_spec(module_name, root_dir or pathlib.Path.cwd())
+    if spec.origin and spec.origin.endswith(".py"):
+        value = _find_literal_assignment(pathlib.Path(spec.origin), attr_name)
+        if value is not _NOT_FOUND:
+            return value
+    # import the module
+    module = sys.modules.get(module_name)
+    if module is None:
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        if spec.loader is None:
+            raise ImportError(f"no loader for module {module_name}")
+        spec.loader.exec_module(module)
+    return getattr(module, attr_name)
+
+
 def make_gztar_archive(
     src_dir: pathlib.Path | str,
     dst_dir: pathlib.Path | str,
     app_name: str,
     version: str,
     tar_format: int = tarfile.PAX_FORMAT,
-) -> TargetMeta | None:
+) -> TargetMeta:
     """
     Create a gzipped tar archive in the dst_dir, based on content of src_dir.
 
@@ -111,10 +177,12 @@ def make_gztar_archive(
         name=app_name, version=version, is_archive=True
     )
     archive_path = dst_dir / archive_filename
-    if archive_path.exists():
-        if input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y":
-            print("Using existing archive.")
-            return TargetMeta(archive_path)
+    if (
+        archive_path.exists()
+        and input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y"
+    ):
+        print("Using existing archive.")
+        return TargetMeta(archive_path)
     # Make gzipped tar archive. Note that TarFile.add() sorts members by filename, see:
     # https://github.com/python/cpython/blob/64c9fcc8930f927f5fa903b9d6d442af85a101d1/Lib/tarfile.py#L2162
     with tarfile.open(archive_path, mode="w:gz", format=tar_format) as tar:
@@ -123,20 +191,34 @@ def make_gztar_archive(
     return TargetMeta(target_path=archive_path)
 
 
-class RolesDict(TypedDict):
-    root: Any
-    targets: Any
-    snapshot: Any
-    timestamp: Any
+# per-role settings (key names, thresholds, expiration days), keyed by top-level
+# role name: root, targets, snapshot, timestamp
+RolesDict = dict[str, Any]
+
+
+_ROOT_METADATA = "root metadata"
+_TARGETS_METADATA = "targets metadata"
+
+
+def _require[T](value: T | None, name: str) -> T:
+    """Return value, or raise if it has not been loaded yet."""
+    if value is None:
+        raise RuntimeError(f"{name} not loaded")
+    return value
 
 
 DEFAULT_REPO_DIR_NAME = "repository"
 DEFAULT_KEYS_DIR_NAME = "keystore"
 DEFAULT_META_DIR_NAME = "metadata"
 DEFAULT_TARGETS_DIR_NAME = "targets"
-DEFAULT_KEY_MAP = RolesDict((key, [key]) for key in TOP_LEVEL_ROLE_NAMES)  # noqa
-DEFAULT_EXPIRATION_DAYS = RolesDict(root=365, targets=7, snapshot=7, timestamp=1)
-DEFAULT_THRESHOLDS = RolesDict(root=1, targets=1, snapshot=1, timestamp=1)
+DEFAULT_KEY_MAP: RolesDict = {key: [key] for key in TOP_LEVEL_ROLE_NAMES}
+DEFAULT_EXPIRATION_DAYS: RolesDict = {
+    "root": 365,
+    "targets": 7,
+    "snapshot": 7,
+    "timestamp": 1,
+}
+DEFAULT_THRESHOLDS: RolesDict = {"root": 1, "targets": 1, "snapshot": 1, "timestamp": 1}
 SUFFIX_JSON = ".json"
 SUFFIX_PUB = ".pub"
 FILENAME_ROOT = Root.type + SUFFIX_JSON
@@ -217,10 +299,11 @@ class Base:
             dir_path = pathlib.Path.cwd()
         # enforce pathlib.Path
         self.dir_path = pathlib.Path(dir_path)
-        if not self.dir_path.exists():
-            if input(f"Create directory {self.dir_path}? [y]/n") in ["y", ""]:
-                self.dir_path.mkdir(parents=True)
-                print(f"Directory created: {self.dir_path}")
+        if not self.dir_path.exists() and input(
+            f"Create directory {self.dir_path}? [y]/n"
+        ) in ["y", ""]:
+            self.dir_path.mkdir(parents=True)
+            print(f"Directory created: {self.dir_path}")
 
 
 class Keys(Base):
@@ -335,7 +418,7 @@ class Keys(Base):
 
     def roles(self):
         # return a dict that maps role names to key ids and key thresholds
-        roles_map = dict()
+        roles_map = {}
         for role_name in TOP_LEVEL_ROLE_NAMES:
             public_keys = getattr(self, role_name)
             role_keys = None
@@ -423,41 +506,47 @@ class Roles(Base):
         if expiration_days is None:
             expiration_days = DEFAULT_EXPIRATION_DAYS.copy()
         # based on python-tuf basic_repo.py
-        common_kwargs = dict(version=1, spec_version=SPEC_VERSION)
-        # role-specific kwargs
-        initial_data = {
-            Root: dict(
-                expires=in_(expiration_days["root"]),
-                keys=keys.public(),
-                roles=keys.roles(),
-                # repo is relatively static, no need for consistent snapshots
-                consistent_snapshot=False,
-            ),
-            Targets: dict(
-                expires=in_(expiration_days["targets"]),
-                targets=dict(),
-            ),
-            Snapshot: dict(
-                expires=in_(expiration_days["snapshot"]),
-                meta={FILENAME_TARGETS: MetaFile(version=1)},
-            ),
-            Timestamp: dict(
-                expires=in_(expiration_days["timestamp"]),
-                snapshot_meta=MetaFile(version=1),
-            ),
-        }
-        for role_class, role_kwargs in initial_data.items():
-            attr_name = role_class.type
-            if getattr(self, attr_name) is None:
-                # intialize role only if there is no role yet
-                setattr(
-                    self,
-                    attr_name,
-                    Metadata(
-                        signed=role_class(**common_kwargs, **role_kwargs),
-                        signatures=dict(),
-                    ),
-                )
+        common_kwargs: dict[str, Any] = {"version": 1, "spec_version": SPEC_VERSION}
+        # intialize each role only if there is no role yet
+        if self.root is None:
+            self.root = Metadata(
+                signed=Root(
+                    **common_kwargs,
+                    expires=in_(expiration_days["root"]),
+                    keys=keys.public(),
+                    roles=keys.roles(),
+                    # repo is relatively static, no need for consistent snapshots
+                    consistent_snapshot=False,
+                ),
+                signatures={},
+            )
+        if self.targets is None:
+            self.targets = Metadata(
+                signed=Targets(
+                    **common_kwargs,
+                    expires=in_(expiration_days["targets"]),
+                    targets={},
+                ),
+                signatures={},
+            )
+        if self.snapshot is None:
+            self.snapshot = Metadata(
+                signed=Snapshot(
+                    **common_kwargs,
+                    expires=in_(expiration_days["snapshot"]),
+                    meta={FILENAME_TARGETS: MetaFile(version=1)},
+                ),
+                signatures={},
+            )
+        if self.timestamp is None:
+            self.timestamp = Metadata(
+                signed=Timestamp(
+                    **common_kwargs,
+                    expires=in_(expiration_days["timestamp"]),
+                    snapshot_meta=MetaFile(version=1),
+                ),
+                signatures={},
+            )
 
     def add_or_update_target(
         self,
@@ -479,12 +568,13 @@ class Roles(Base):
             # todo: handle creation of patch metadata here?
             # todo: should we verify that custom is a dict?
             target_file_info.unrecognized_fields["custom"] = custom
-        # note we assume self.targets has been initialized
-        self.targets.signed.targets[url_path] = target_file_info
+        targets = _require(self.targets, _TARGETS_METADATA)
+        targets.signed.targets[url_path] = target_file_info
 
     def remove_target(self, local_path: pathlib.Path | str) -> bool:
+        local_path = pathlib.Path(local_path)
         removed = False
-        targets_dict = self.targets.signed.targets
+        targets_dict = _require(self.targets, _TARGETS_METADATA).signed.targets
         for target_url in targets_dict:
             # assume target filenames only occur once
             if target_url.endswith(local_path.name):
@@ -497,10 +587,13 @@ class Roles(Base):
     def add_public_key(self, role_name: str, public_key_path: pathlib.Path | str):
         """Import a public key from file and add it to the specified role."""
         # based on python-tuf basic_repo.py
-        self.root.signed.add_key(role=role_name, key=read_public_key(public_key_path))
+        root = _require(self.root, _ROOT_METADATA)
+        root.signed.add_key(role=role_name, key=read_public_key(public_key_path))
 
     def set_signature_threshold(self, role_name: str, threshold: int):
-        self.root.signed.roles[role_name].threshold = threshold
+        _require(self.root, _ROOT_METADATA).signed.roles[
+            role_name
+        ].threshold = threshold
 
     def set_expiration_date(self, role_name: str, days: int):
         role = getattr(self, role_name)
@@ -588,8 +681,8 @@ class Roles(Base):
         # things.
         latest_archive = None
         # sort by version
-        signed_targets = self.targets.signed.targets if self.targets else dict()
-        targets = sorted(TargetMeta(key) for key in signed_targets.keys())
+        signed_targets = self.targets.signed.targets if self.targets else {}
+        targets = sorted(TargetMeta(key) for key in signed_targets)
         # extract only the archives
         archives = [target for target in targets if target.is_archive]
         if archives:
@@ -628,8 +721,8 @@ class Repository:
         self.app_name = app_name
         self.app_version_attr = app_version_attr
         # force path object and resolve, in case of relative paths
-        self.repo_dir = _patched_resolve(pathlib.Path(repo_dir))
-        self.keys_dir = _patched_resolve(pathlib.Path(keys_dir))
+        self.repo_dir = pathlib.Path(repo_dir).resolve()
+        self.keys_dir = pathlib.Path(keys_dir).resolve()
         self.key_map = key_map
         self.encrypted_keys = encrypted_keys
         self.expiration_days = expiration_days
@@ -638,6 +731,14 @@ class Repository:
         self.keys: Keys | None = None
         self.roles: Roles | None = None
         self.revoked_key_names = []
+
+    @property
+    def _loaded_keys(self) -> Keys:
+        return _require(self.keys, "keys")
+
+    @property
+    def _loaded_roles(self) -> Roles:
+        return _require(self.roles, "roles")
 
     @property
     def config_dict(self):
@@ -659,9 +760,7 @@ class Repository:
         # read version from specified module attribute without importing
         version = ""
         if self.app_version_attr:
-            version = str(
-                setuptools.config.expand.read_attr(self.app_version_attr)  # noqa
-            )
+            version = str(_read_attr(self.app_version_attr))
         return version
 
     @classmethod
@@ -707,7 +806,7 @@ class Repository:
     def load_config(cls) -> dict:
         """Load configuration dict from file."""
         file_path = cls.get_config_file_path()
-        config_dict = dict()
+        config_dict = {}
         try:
             config_dict = json.loads(file_path.read_text())
         except FileNotFoundError:
@@ -752,13 +851,14 @@ class Repository:
         self._load_keys_and_roles(create_keys=True)
 
         # Publish root metadata (save 1.root.json and copy to root.json)
-        if not self.roles.file_path("root").exists():
-            self.publish_changes(private_key_dirs=[self.keys_dir] + extra_key_dirs)
+        if not self._loaded_roles.file_path("root").exists():
+            self.publish_changes(private_key_dirs=[self.keys_dir, *extra_key_dirs])
 
     def refresh_expiration_date(self, role_name: str, days: int | None = None):
-        if days is None:
-            days = self.expiration_days.get(role_name)
-        self.roles.set_expiration_date(role_name=role_name, days=days)
+        expiration_days: int = self.expiration_days[role_name] if days is None else days
+        self._loaded_roles.set_expiration_date(
+            role_name=role_name, days=expiration_days
+        )
 
     def replace_key(
         self,
@@ -773,7 +873,7 @@ class Repository:
         """
         self.revoked_key_names = []
         # Load old public key from file to obtain its key_id
-        public_key_path = self.keys.public_key_path(key_name=old_key_name)
+        public_key_path = self._loaded_keys.public_key_path(key_name=old_key_name)
         old_key_id = read_public_key(public_key_path).keyid
         # Get new key name from public key path
         new_public_key_path = pathlib.Path(new_public_key_path)  # force path
@@ -783,7 +883,8 @@ class Repository:
             try:
                 # remove old key_id from roles dict, if found, and remove key
                 # from keys dict if it is no longer used by any roles
-                self.roles.root.signed.revoke_key(role=role_name, keyid=old_key_id)
+                root = _require(self._loaded_roles.root, _ROOT_METADATA)
+                root.signed.revoke_key(role=role_name, keyid=old_key_id)
                 # move old key name from key_map to revoked_key_map
                 self.key_map[role_name].remove(old_key_name)
                 # to ensure continuity, changes to root must be signed both
@@ -814,7 +915,9 @@ class Repository:
         """
         public_key_path = pathlib.Path(public_key_path)
         # add new key to metadata
-        self.roles.add_public_key(role_name=role_name, public_key_path=public_key_path)
+        self._loaded_roles.add_public_key(
+            role_name=role_name, public_key_path=public_key_path
+        )
         # add new key to key map
         key_name = public_key_path.with_suffix("").name
         if key_name not in self.key_map[role_name]:
@@ -867,13 +970,13 @@ class Repository:
         )
         logger.info(f"Archive ready: {new_archive}")
         # check latest archive before registering the new one
-        latest_archive = self.roles.get_latest_archive()
-        if not latest_archive or latest_archive.version < new_archive.version:
+        latest_archive = self._loaded_roles.get_latest_archive()
+        if not latest_archive or latest_archive < new_archive:
             # register new archive
-            self.roles.add_or_update_target(
+            self._loaded_roles.add_or_update_target(
                 local_path=new_archive.path,
                 # separate user-specified metadata from tufup-internal metadata
-                custom=dict(user=custom_metadata, tufup={KEY_REQUIRED: required}),
+                custom={"user": custom_metadata, "tufup": {KEY_REQUIRED: required}},
             )
             # create patch, if possible, and register that too
             if latest_archive and not skip_patch:
@@ -886,9 +989,9 @@ class Repository:
                 )
                 # register patch (size and hash are used by the client to verify the
                 # integrity of the patched archive)
-                self.roles.add_or_update_target(
+                self._loaded_roles.add_or_update_target(
                     local_path=patch_path,
-                    custom=dict(user=None, tufup=dst_size_and_hash),
+                    custom={"user": None, "tufup": dst_size_and_hash},
                 )
         else:
             logger.warning(
@@ -907,13 +1010,13 @@ class Repository:
         Note the changes are not published yet: call publish_changes() for that
         """
         # Get latest archive
-        latest_archive = self.roles.get_latest_archive()
+        latest_archive = self._loaded_roles.get_latest_archive()
         if latest_archive:
             # remove latest archive and corresponding patch
             archive_path = self.targets_dir / latest_archive.target_path_str
             patch_path = archive_path.with_suffix("").with_suffix(SUFFIX_PATCH)
             for target_path in [archive_path, patch_path]:
-                removed = self.roles.remove_target(local_path=target_path)
+                removed = self._loaded_roles.remove_target(local_path=target_path)
                 logger.info(
                     f"target {'removed' if removed else 'not found'}: {target_path}"
                 )
@@ -935,9 +1038,11 @@ class Repository:
         #  e.g role.set_expiration_date(days=1) instead of passing the
         #  role_name around
         for role_name in ["root", "targets", "snapshot", "timestamp"]:
-            role = getattr(self.roles, role_name)
+            role = getattr(self._loaded_roles, role_name)
             # filename without version is always the latest version
-            latest_file_path = self.roles.file_path(role_name=role_name, version=None)
+            latest_file_path = self._loaded_roles.file_path(
+                role_name=role_name, version=None
+            )
             # if the file does not exist yet, the role is considered modified,
             # and we don't want to bump version and expiration date again
             modified = True
@@ -951,9 +1056,9 @@ class Repository:
             if modified:
                 # set new expiration date
                 if not expires_bumped:
-                    self.roles.set_expiration_date(
+                    self._loaded_roles.set_expiration_date(
                         role_name=role_name,
-                        days=self.expiration_days.get(role_name),
+                        days=self.expiration_days[role_name],
                     )
                 # bump version
                 if not version_bumped:
@@ -972,19 +1077,31 @@ class Repository:
                     # we'll force a re-sign cascade by bumping the targets
                     # version. Note this may cause a double version bump for
                     # targets, but that should not matter.
-                    if self.roles.file_path(role_name="targets", version=None).exists():
-                        self.roles.targets.signed.version += 1
+                    if self._loaded_roles.file_path(
+                        role_name="targets", version=None
+                    ).exists():
+                        targets = _require(
+                            self._loaded_roles.targets, _TARGETS_METADATA
+                        )
+                        targets.signed.version += 1
                 elif role_name == "targets":
-                    dependent = self.roles.snapshot.signed.meta[FILENAME_TARGETS]
+                    snapshot = _require(
+                        self._loaded_roles.snapshot, "snapshot metadata"
+                    )
+                    dependent = snapshot.signed.meta[FILENAME_TARGETS]
                 elif role_name == "snapshot":
-                    dependent = self.roles.timestamp.signed.snapshot_meta
+                    timestamp = _require(
+                        self._loaded_roles.timestamp, "timestamp metadata"
+                    )
+                    dependent = timestamp.signed.snapshot_meta
                 if dependent:
                     dependent.version = role.signed.version
                 logger.info(f"Published changes for {role_name}.")
             else:
                 logger.info(f"No changes detected for {role_name}.")
                 # Check if signature count meets threshold
-                threshold = self.roles.root.signed.roles[role_name].threshold
+                root = _require(self._loaded_roles.root, _ROOT_METADATA)
+                threshold = root.signed.roles[role_name].threshold
                 if len(role.signatures) < threshold:
                     logger.info(f"{role_name} threshold not met. Trying to sign...")
                     signature_count = self.threshold_sign(
@@ -1019,14 +1136,16 @@ class Repository:
             # set ensures uniqueness
             key_names = key_names.union(self.revoked_key_names)
         for key_name in key_names:
-            private_key_path = self.keys.find_private_key(
+            private_key_path = self._loaded_keys.find_private_key(
                 key_name=key_name, key_dirs=private_key_dirs
             )
             if private_key_path:
-                self.roles.sign_role(
+                self._loaded_roles.sign_role(
                     role_name=role_name,
                     private_key_path=private_key_path,
-                    public_key_path=self.keys.find_public_key(key_name=key_name),
+                    public_key_path=self._loaded_keys.find_public_key(
+                        key_name=key_name
+                    ),
                 )
                 signature_count += 1
                 if key_name in self.revoked_key_names:
@@ -1038,7 +1157,7 @@ class Repository:
         if not signature_count:
             raise Exception(f"No private keys found for {role_name}.")
         # save changes to disk
-        self.roles.persist_role(role_name=role_name)
+        self._loaded_roles.persist_role(role_name=role_name)
         return signature_count
 
     def _load_keys_and_roles(self, create_keys: bool = False):

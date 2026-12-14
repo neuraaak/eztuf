@@ -2,11 +2,13 @@ import logging
 import pathlib
 import platform
 import shutil
-import subprocess
+
+# subprocess only starts the install script and restarts the app itself
+import subprocess  # nosec B404
 import sys
 from tempfile import NamedTemporaryFile
 
-from eztuf.utils import remove_path
+from eztuf._utils import remove_path
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +16,7 @@ CURRENT_PLATFORM = platform.system()
 ON_WINDOWS = CURRENT_PLATFORM == "Windows"
 ON_MAC = CURRENT_PLATFORM == "Darwin"
 PLATFORM_SUPPORTED = ON_WINDOWS or ON_MAC
+_UNSUPPORTED_PLATFORM = "This platform is not supported."
 
 
 def install_update(
@@ -53,7 +56,7 @@ def install_update(
     elif ON_MAC:
         _install_update = _install_update_mac
     else:
-        raise RuntimeError("This platform is not supported.")
+        raise RuntimeError(_UNSUPPORTED_PLATFORM)
     return _install_update(
         src_dir=src_dir,
         dst_dir=dst_dir,
@@ -103,6 +106,8 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
     Returns True if successfully started, does not block, can continue after
     calling process exits.
     """
+    if sys.platform != "win32":
+        raise RuntimeError(_UNSUPPORTED_PLATFORM)
     from ctypes import windll
 
     # https://docs.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecutew
@@ -122,11 +127,29 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
     return success
 
 
+def _robocopy_options(
+    purge_dst_dir: bool,
+    exclude_from_purge: list[pathlib.Path | str] | None,
+    robocopy_options_override: list[str] | None,
+) -> list[str]:
+    """Collect the robocopy options for _install_update_win."""
+    if robocopy_options_override is not None:
+        # empty list [] simply clears all options
+        return robocopy_options_override
+    robocopy_options: list[str] = list(WIN_ROBOCOPY_OVERWRITE)
+    if purge_dst_dir:
+        robocopy_options.append(WIN_ROBOCOPY_PURGE)
+        if exclude_from_purge:
+            robocopy_options.append(WIN_ROBOCOPY_EXCLUDE_FROM_PURGE)
+            robocopy_options.extend(str(path) for path in exclude_from_purge)
+    return robocopy_options
+
+
 def _install_update_win(
     src_dir: pathlib.Path | str,
     dst_dir: pathlib.Path | str,
     purge_dst_dir: bool,
-    exclude_from_purge: list[pathlib.Path | str],
+    exclude_from_purge: list[pathlib.Path | str] | None,
     as_admin: bool = False,
     batch_template: str = WIN_BATCH_TEMPLATE,
     batch_template_extra_kwargs: dict | None = None,
@@ -175,19 +198,14 @@ def _install_update_win(
     [3]: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
     """
     if batch_template_extra_kwargs is None:
-        batch_template_extra_kwargs = dict()
-    # collect robocopy options
-    if robocopy_options_override is None:
-        robocopy_options = list(WIN_ROBOCOPY_OVERWRITE)
-        if purge_dst_dir:
-            robocopy_options.append(WIN_ROBOCOPY_PURGE)
-            if exclude_from_purge:
-                robocopy_options.append(WIN_ROBOCOPY_EXCLUDE_FROM_PURGE)
-                robocopy_options.extend(exclude_from_purge)
-    else:
-        # empty list [] simply clears all options
-        robocopy_options = robocopy_options_override
-    options_str = " ".join(robocopy_options)
+        batch_template_extra_kwargs = {}
+    options_str = " ".join(
+        _robocopy_options(
+            purge_dst_dir=purge_dst_dir,
+            exclude_from_purge=exclude_from_purge,
+            robocopy_options_override=robocopy_options_override,
+        )
+    )
     # handle batch file output logging
     log_lines = ""
     if log_file_name:
@@ -223,11 +241,16 @@ def _install_update_win(
         # by default we create a new console with window, but user can override this
         # using the process_creation_flags argument
         if process_creation_flags is None:
+            if sys.platform != "win32":
+                raise RuntimeError(_UNSUPPORTED_PLATFORM)
             process_creation_flags = subprocess.CREATE_NEW_CONSOLE
         else:
             logger.debug("using custom process creation flags")
         # we use Popen() instead of run(), because the latter blocks execution
-        subprocess.Popen([script_path], creationflags=process_creation_flags)
+        # the script was written above, from the install paths of the caller
+        subprocess.Popen(  # nosec B603
+            [script_path], creationflags=process_creation_flags
+        )
     logger.debug("exiting")
     # exit current process
     sys.exit(0)
@@ -237,7 +260,7 @@ def _install_update_mac(
     src_dir: pathlib.Path | str,
     dst_dir: pathlib.Path | str,
     purge_dst_dir: bool,
-    exclude_from_purge: list[pathlib.Path | str],
+    exclude_from_purge: list[pathlib.Path | str] | None,
     symlinks: bool = False,
     **kwargs,
 ):
@@ -267,22 +290,6 @@ def _install_update_mac(
     for path in pathlib.Path(src_dir).iterdir():
         remove_path(path=path)
     logger.debug(f"Restarting application, running {sys.executable}.")
-    subprocess.Popen(sys.executable, shell=True)  # nosec
+    # restart the running interpreter (or frozen app): no user input involved
+    subprocess.Popen([sys.executable])  # nosec B603
     sys.exit(0)
-
-
-def _patched_resolve(path: pathlib.Path):
-    """
-    this is a rather crude workaround for cpython issue #82852,
-    where Path.resolve() yields a relative path, on windows, if the target
-    does not exist yet
-
-    https://github.com/python/cpython/issues/82852
-
-    todo: remove this as soon as support for python 3.9 is dropped
-    """
-    if ON_WINDOWS and sys.version_info[:2] < (3, 10):
-        logger.warning("using patched path for cpython #82852")
-        if not path.is_absolute():
-            path = pathlib.Path.cwd() / path
-    return path.resolve()

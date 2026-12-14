@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import os
 import pathlib
@@ -56,9 +57,7 @@ class TempDirTestCase(unittest.TestCase):
         self.temp_dir_path = pathlib.Path(self.temp_dir)
 
     def tearDown(self) -> None:
-        try:
+        with contextlib.suppress(StopIteration):
             next(self.change_cwd)
-        except StopIteration:
-            pass
         self.temp_dir = None
         self.temp_dir_path = None

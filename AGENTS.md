@@ -23,9 +23,8 @@ Lire entièrement avant toute modification.
 
 ## État : portage de tufup en cours
 
-Le code de tufup 0.9.0 est importé (#4) et tourne sur python-tuf 7 (#7). Les
-écarts de lint et de typage hérités sont neutralisés dans `pyproject.toml`
-jusqu'à #10. La feuille de route est dans
+Le code de tufup 0.9.0 est importé (#4), tourne sur python-tuf 7 (#7) et passe
+`poe check` sans exception héritée (#10). La feuille de route est dans
 [TODO.md](TODO.md) et le jalon
 [tufup port](https://github.com/neuraaak/eztuf/milestone/1). Une issue = une
 PR, dans l'ordre du TODO.
@@ -77,14 +76,18 @@ src/eztuf/
 ├── client.py               # Client (sous-classe de tuf.ngclient.Updater), fetcher
 ├── repo/
 │   ├── __init__.py         # Repository, Keys, Roles
-│   └── cli.py              # commande eztuf (argparse)
-└── utils/
+│   ├── migrate.py          # migration des clés tufup (eztuf migrate-keys)
+│   └── _cli.py             # commande eztuf (argparse), interne
+└── _utils/                 # interne
     ├── __init__.py         # saisies interactives, log_print
     └── platform_specific.py  # install_update Windows / macOS / Linux
 ```
 
 Couches visées (contrats import-linter à venir, #14), flux descendant :
-`repo.cli` → `client` / `repo` → `common` → `utils`.
+`repo._cli` → `client` / `repo` → `common` → `_utils`.
+
+Les modules publics déclarent `__all__` ; les modules internes sont préfixés
+par `_` et ne font pas partie de l'API.
 
 ---
 
