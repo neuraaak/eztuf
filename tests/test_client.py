@@ -20,10 +20,10 @@ import eztuf.client
 from eztuf.client import AuthRequestsFetcher, Client, SUFFIX_FAILED
 from eztuf.common import TargetMeta
 
-ROOT_FILENAME = 'root.json'
-TARGETS_FILENAME = 'targets.json'
-SNAPSHOT_FILENAME = 'snapshot.json'
-TIMESTAMP_FILENAME = 'timestamp.json'
+ROOT_FILENAME = "root.json"
+TARGETS_FILENAME = "targets.json"
+SNAPSHOT_FILENAME = "snapshot.json"
+TIMESTAMP_FILENAME = "timestamp.json"
 
 
 class ClientTests(TempDirTestCase):
@@ -32,52 +32,52 @@ class ClientTests(TempDirTestCase):
         # directory where the parent application is installed (e.g.
         # %PROGRAMFILES%\MyApp or %LOCALAPPDATA%\Programs\MyApp on Windows 10)
         # https://docs.microsoft.com/en-us/windows/win32/msi/installation-context
-        self.app_install_dir = self.temp_dir_path / 'programs' / 'example'
+        self.app_install_dir = self.temp_dir_path / "programs" / "example"
         self.app_install_dir.mkdir(parents=True)
         # directories must be created by parent application
-        self.metadata_dir = self.temp_dir_path / 'metadata'
-        self.target_dir = self.temp_dir_path / 'targets'
+        self.metadata_dir = self.temp_dir_path / "metadata"
+        self.target_dir = self.temp_dir_path / "targets"
         self.metadata_dir.mkdir()
         self.target_dir.mkdir()
         # parent application must be shipped with root metadata, and must
         # ensure it is placed in the metadata_dir (without version in filename)
         shutil.copy(
-            src=TEST_REPO_DIR / 'metadata' / ('1.' + ROOT_FILENAME),
+            src=TEST_REPO_DIR / "metadata" / ("1." + ROOT_FILENAME),
             dst=self.metadata_dir / ROOT_FILENAME,
         )
         # kwargs for client initializer
         self.client_kwargs = dict(
-            app_name='example_app',
+            app_name="example_app",
             app_install_dir=self.app_install_dir,
-            current_version='1.0',
+            current_version="1.0",
             metadata_dir=self.metadata_dir,
-            metadata_base_url='http://localhost:8000/metadata/',
+            metadata_base_url="http://localhost:8000/metadata/",
             target_dir=self.target_dir,
-            target_base_url='http://localhost:8000/targets/',
-            session_auth={'http://localhost:8000': ('username', 'password')},
+            target_base_url="http://localhost:8000/targets/",
+            session_auth={"http://localhost:8000": ("username", "password")},
         )
 
     def mock_download_metadata(
         self, rolename: str, length: int, version: Optional[int] = None
     ) -> bytes:
-        if rolename == 'root':
+        if rolename == "root":
             # indicate current root is newest version
-            raise tuf.api.exceptions.DownloadHTTPError(status_code=404, message='')
+            raise tuf.api.exceptions.DownloadHTTPError(status_code=404, message="")
         # read from the test repo dir, instead of actually downloading
-        filename = f'{rolename}.json'
+        filename = f"{rolename}.json"
         if version:
-            filename = f'{version}.{filename}'
-        file_path = TEST_REPO_DIR / 'metadata' / filename
+            filename = f"{version}.{filename}"
+        file_path = TEST_REPO_DIR / "metadata" / filename
         return file_path.read_bytes()
 
     def get_refreshed_client(self):
         # refresh to load targets metadata (mock to prevent actual download)
         client = Client(**self.client_kwargs)
-        with patch.object(client, '_download_metadata', self.mock_download_metadata):
+        with patch.object(client, "_download_metadata", self.mock_download_metadata):
             client.refresh()
         # ensure current archive exists (dummy)
         shutil.copy(
-            src=TEST_REPO_DIR / 'targets' / client.current_archive.path.name,
+            src=TEST_REPO_DIR / "targets" / client.current_archive.path.name,
             dst=client.current_archive_local_path,
         )
         return client
@@ -94,7 +94,7 @@ class ClientTests(TempDirTestCase):
         # loads and verifies the local root metadata file
         self.assertTrue(client._trusted_set.root)
         # other metadata is not available yet
-        for role_name in ['targets', 'snapshot', 'timestamp']:
+        for role_name in ["targets", "snapshot", "timestamp"]:
             # see python-tuf #2250
             self.assertNotIn(role_name, client._trusted_set)
 
@@ -106,18 +106,18 @@ class ClientTests(TempDirTestCase):
         # integrity check (internal).
         for meta in client.trusted_target_metas:
             with self.subTest(msg=meta):
-                if str(meta.version) != '1.0':
+                if str(meta.version) != "1.0":
                     if meta.is_archive:
                         self.assertTrue(meta.custom)
-                        example_key = 'changes'  # see repo workflow example
+                        example_key = "changes"  # see repo workflow example
                         self.assertIn(example_key, meta.custom)
                     else:
                         # patches must have tar hash information
-                        self.assertIn('tar_hash', meta.custom_internal)
+                        self.assertIn("tar_hash", meta.custom_internal)
 
     def test_get_targetinfo(self):
         client = self.get_refreshed_client()
-        target_path_str = 'example_app-1.0.tar.gz'
+        target_path_str = "example_app-1.0.tar.gz"
         target_meta = TargetMeta(target_path=target_path_str)
         for target_path in [target_path_str, target_meta]:
             target_info = client.get_targetinfo(target_path=target_path)
@@ -127,11 +127,11 @@ class ClientTests(TempDirTestCase):
     def test_updates_available(self):
         client = Client(**self.client_kwargs)
         # test check_for_updates not called
-        with self.assertLogs(logger='eztuf.client', level=logging.WARNING) as cm:
+        with self.assertLogs(logger="eztuf.client", level=logging.WARNING) as cm:
             self.assertFalse(client.updates_available)
-        self.assertIn('check_for_updates', cm.output[0])
+        self.assertIn("check_for_updates", cm.output[0])
         # test check_for_updates called and update available
-        client.new_targets = {'dummy': None}
+        client.new_targets = {"dummy": None}
         self.assertTrue(client.updates_available)
 
     def test_download_and_apply_update(self):
@@ -143,7 +143,7 @@ class ClientTests(TempDirTestCase):
             Client, _download_updates=mock_download, _apply_updates=mock_apply
         ):
             client = self.get_refreshed_client()
-            client.new_targets = {'dummy': None}
+            client.new_targets = {"dummy": None}
             client.download_and_apply_update(install=mock_install)
         self.assertTrue(mock_download.called)
         self.assertTrue(mock_apply.called)
@@ -151,7 +151,7 @@ class ClientTests(TempDirTestCase):
 
     def test_check_for_updates(self):
         client = self.get_refreshed_client()
-        with patch.object(client, 'refresh', Mock()):
+        with patch.object(client, "refresh", Mock()):
             # expectations (based on targets in tests/data/repository, but ignoring
             # required releases):
             # - pre=None, '', or 'invalid':
@@ -161,16 +161,16 @@ class ClientTests(TempDirTestCase):
             # - pre='rc': finds 2.0 and 3.0rc0, total patch size smaller than archive
             for pre, expected in [
                 (None, 1),
-                ('', 1),
-                ('a', 1),
-                ('b', 2),
-                ('rc', 2),
-                ('invalid', 1),
+                ("", 1),
+                ("a", 1),
+                ("b", 2),
+                ("rc", 2),
+                ("invalid", 1),
             ]:
                 with self.subTest(msg=pre):
                     # verify that we always find the required release, unless we
                     # explicitly set ignore_required=True
-                    required_version = '2.0'
+                    required_version = "2.0"
                     target_meta = client.check_for_updates(pre=pre)
                     self.assertEqual(required_version, str(target_meta.version))
                     # for the actual test we want to treat all versions as not-required
@@ -181,7 +181,7 @@ class ClientTests(TempDirTestCase):
                     self.assertEqual(expected, len(client.new_targets))
                     self.assertTrue(
                         all(
-                            getattr(item, 'is_archive' if pre == 'a' else 'is_patch')
+                            getattr(item, "is_archive" if pre == "a" else "is_patch")
                             for item in client.new_targets.keys()
                         )
                     )
@@ -190,17 +190,17 @@ class ClientTests(TempDirTestCase):
                         self.assertTrue(target_meta.custom)
 
     def test_check_for_updates_already_up_to_date(self):
-        self.client_kwargs['current_version'] = '4.0a0'
+        self.client_kwargs["current_version"] = "4.0a0"
         client = self.get_refreshed_client()
-        with patch.object(client, 'refresh', Mock()):
-            self.assertFalse(client.check_for_updates(pre='a'))
+        with patch.object(client, "refresh", Mock()):
+            self.assertFalse(client.check_for_updates(pre="a"))
 
     def test_check_for_updates_current_archive_missing(self):
         client = self.get_refreshed_client()
         # remove current archive dummy
         client.current_archive_local_path.unlink()
-        with patch.object(client, 'refresh', Mock()):
-            for pre in [None, 'a', 'b', 'rc']:
+        with patch.object(client, "refresh", Mock()):
+            for pre in [None, "a", "b", "rc"]:
                 self.assertTrue(client.check_for_updates(pre=pre))
                 target_meta = next(iter(client.new_targets.keys()))
                 self.assertTrue(target_meta.is_archive)
@@ -208,23 +208,23 @@ class ClientTests(TempDirTestCase):
     def test_check_for_updates_failed_patch(self):
         client = self.get_refreshed_client()
         # first verify that we would normally get a patch update
-        with patch.object(client, 'refresh', Mock()):
+        with patch.object(client, "refresh", Mock()):
             client.check_for_updates()
             target_meta = next(iter(client.new_targets.keys()))
             self.assertTrue(target_meta.is_patch)
         # copy the patch into the client cache to simulate existing failed patch
         client_cache_dir = pathlib.Path(client.target_dir)
         shutil.copy(
-            src=TEST_REPO_DIR / 'targets' / target_meta.filename,
+            src=TEST_REPO_DIR / "targets" / target_meta.filename,
             dst=client_cache_dir / (target_meta.filename + SUFFIX_FAILED),
         )
         # test: should fall back on full archive update
-        with patch.object(client, 'refresh', Mock()):
-            with self.assertLogs(level='DEBUG') as logs:
+        with patch.object(client, "refresh", Mock()):
+            with self.assertLogs(level="DEBUG") as logs:
                 client.check_for_updates()
                 target_meta = next(iter(client.new_targets.keys()))
             self.assertTrue(target_meta.is_archive)
-            self.assertIn('aborting', ''.join(logs.output))
+            self.assertIn("aborting", "".join(logs.output))
 
     def test_check_for_updates_after_patch(self):
         """
@@ -238,11 +238,11 @@ class ClientTests(TempDirTestCase):
         """
         client = self.get_refreshed_client()
         # copy current compressed archive for reference
-        original_gz = client.current_archive_local_path.with_name('original.tar.gz')
+        original_gz = client.current_archive_local_path.with_name("original.tar.gz")
         shutil.copy(src=client.current_archive_local_path, dst=original_gz)
         # decompress and recompress archive, as if it were reconstructed from patch
-        with gzip.open(original_gz, 'rb') as src:
-            with gzip.open(client.current_archive_local_path, 'wb') as dst:
+        with gzip.open(original_gz, "rb") as src:
+            with gzip.open(client.current_archive_local_path, "wb") as dst:
                 dst.write(src.read())
         # verify that the two .tar.gz files are indeed different (even though the
         # uncompressed .tar content is identical)
@@ -251,7 +251,7 @@ class ClientTests(TempDirTestCase):
         )
         # test: even though the .tar.gz hash does not match the one in the tuf
         # metadata, a patch update should be scheduled
-        with patch.object(client, 'refresh', Mock()):
+        with patch.object(client, "refresh", Mock()):
             archive_meta = client.check_for_updates()
             # check_for_updates always returns *archive* meta (or None), even if the
             # actual update is a *patch*
@@ -263,7 +263,7 @@ class ClientTests(TempDirTestCase):
     def test__download_updates(self):
         client = Client(**self.client_kwargs)
         client.new_targets = {Mock(): Mock()}
-        for cached_path, downloaded_path in [('cached', None), (None, 'downloaded')]:
+        for cached_path, downloaded_path in [("cached", None), (None, "downloaded")]:
             with patch.multiple(
                 client,
                 find_cached_target=Mock(return_value=cached_path),
@@ -281,8 +281,8 @@ class ClientTests(TempDirTestCase):
         # copy files from test data to temporary client cache
         client.downloaded_target_files = dict()
         for target_meta in client.trusted_target_metas:
-            if target_meta.is_patch and str(target_meta.version) in ['2.0', '3.0rc0']:
-                src_path = TEST_REPO_DIR / 'targets' / target_meta.filename
+            if target_meta.is_patch and str(target_meta.version) in ["2.0", "3.0rc0"]:
+                src_path = TEST_REPO_DIR / "targets" / target_meta.filename
                 dst_path = pathlib.Path(client.target_dir, target_meta.filename)
                 shutil.copy(src=src_path, dst=dst_path)
                 client.downloaded_target_files[target_meta] = dst_path
@@ -290,28 +290,28 @@ class ClientTests(TempDirTestCase):
         archives = [
             tp
             for tp in client.trusted_target_metas
-            if tp.is_archive and str(tp.version) == '3.0rc0'
+            if tp.is_archive and str(tp.version) == "3.0rc0"
         ]
         client.new_archive_info = client.get_targetinfo(archives[-1])
         client.new_archive_local_path = pathlib.Path(
             client.target_dir, client.new_archive_info.path
         )
         # tests
-        with self.subTest(msg='with confirmation'):
+        with self.subTest(msg="with confirmation"):
             mock_install = Mock()
-            with patch('builtins.input', Mock(return_value='y')):
+            with patch("builtins.input", Mock(return_value="y")):
                 client._apply_updates(install=mock_install, skip_confirmation=False)
             self.assertTrue(any(client.extract_dir.iterdir()))
             self.assertTrue(mock_install.called)
-        with self.subTest(msg='skip confirmation'):
+        with self.subTest(msg="skip confirmation"):
             mock_install = Mock()
             client._apply_updates(install=mock_install, skip_confirmation=True)
             mock_install.assert_called()
-        with self.subTest(msg='patch failure due to mismatch'):
+        with self.subTest(msg="patch failure due to mismatch"):
             mock_install = Mock()
             with patch.object(
                 eztuf.client.Patcher,
-                '_verify_tar_size_and_hash',
+                "_verify_tar_size_and_hash",
                 Mock(side_effect=Exception()),
             ):
                 client._apply_updates(install=mock_install, skip_confirmation=True)
@@ -323,18 +323,18 @@ class ClientTests(TempDirTestCase):
         # verify assumed version hierarchy
         v = packaging.version.Version
         self.assertTrue(
-            v('0.0.0') < v('0.1a') < v('0.1b') < v('0.1rc') < v('0.1rc1') < v('0.1')
+            v("0.0.0") < v("0.1a") < v("0.1b") < v("0.1rc") < v("0.1rc1") < v("0.1")
         )
-        self.assertEqual(v('0.1rc'), v('0.1rc0'))
+        self.assertEqual(v("0.1rc"), v("0.1rc0"))
 
 
 class AuthRequestsFetcherTests(unittest.TestCase):
     def setUp(self) -> None:
         self.session_auth = {
-            'https://example.net': None,
-            'https://example.com': ('username', 'password'),
-            'https://example.org': HTTPBasicAuth(username='x', password='y'),
-            'http://localhost:8000': ('username', 'password'),
+            "https://example.net": None,
+            "https://example.com": ("username", "password"),
+            "https://example.org": HTTPBasicAuth(username="x", password="y"),
+            "http://localhost:8000": ("username", "password"),
         }
 
     def test_init(self):
@@ -347,7 +347,7 @@ class AuthRequestsFetcherTests(unittest.TestCase):
     def test__get_session(self):
         fetcher = AuthRequestsFetcher(session_auth=self.session_auth)
         for scheme_and_server, auth in self.session_auth.items():
-            url = scheme_and_server + '/some/path?query=something'
+            url = scheme_and_server + "/some/path?query=something"
             with self.subTest(msg=url):
                 session = fetcher._get_session(url=url)
                 self.assertEqual(auth, session.auth)
@@ -355,10 +355,10 @@ class AuthRequestsFetcherTests(unittest.TestCase):
     def test_fetch_basic_auth(self):
         # tufup reached httpbin.org here; the transport is mocked instead, and
         # answers 401 unless the request carries the expected credentials
-        scheme_and_server = 'https://httpbin.org'
-        user = 'me'
-        passwd = 'mypassword'
-        url = f'{scheme_and_server}/basic-auth/{user}/{passwd}'
+        scheme_and_server = "https://httpbin.org"
+        user = "me"
+        passwd = "mypassword"
+        url = f"{scheme_and_server}/basic-auth/{user}/{passwd}"
         session_auth = {
             scheme_and_server: HTTPBasicAuth(username=user, password=passwd)
         }
@@ -368,13 +368,13 @@ class AuthRequestsFetcherTests(unittest.TestCase):
             response = requests.Response()
             response.request = request
             response.url = request.url
-            authorized = request.headers.get('Authorization') == expected_auth
+            authorized = request.headers.get("Authorization") == expected_auth
             response.status_code = 200 if authorized else 401
             response.raw = io.BytesIO(b'{"authenticated": true}')
             return response
 
         fetcher = AuthRequestsFetcher(session_auth=session_auth)
-        patch_send = patch.object(requests.adapters.HTTPAdapter, 'send', mock_send)
+        patch_send = patch.object(requests.adapters.HTTPAdapter, "send", mock_send)
         self.enterContext(patch_send)
         # we don't have direct access to the response, so we'll just check
         # that RequestsFetcher.fetch() doesn't raise an error, such as a
@@ -382,7 +382,7 @@ class AuthRequestsFetcherTests(unittest.TestCase):
         try:
             fetcher.fetch(url=url)
         except tuf.api.exceptions.DownloadHTTPError as e:
-            self.fail(msg=f'fetch() raised unexpected HTTPError: {e}')
+            self.fail(msg=f"fetch() raised unexpected HTTPError: {e}")
 
     def test_attach_progress_hook(self):
         mock_hook = Mock()
@@ -401,7 +401,7 @@ class AuthRequestsFetcherTests(unittest.TestCase):
     def test__chunks_without_progress_hook(self):
         chunk_size = 10
         chunk_count = 10
-        chunks = [b'x' * chunk_size] * chunk_count
+        chunks = [b"x" * chunk_size] * chunk_count
 
         def mock_iter_content(*args):
             yield from chunks
@@ -414,12 +414,12 @@ class AuthRequestsFetcherTests(unittest.TestCase):
             for __ in fetcher._chunks(response=mock_response):
                 pass
         except Exception as e:
-            self.fail(msg=f'_chunks raised an unexpected exception: {e}')
+            self.fail(msg=f"_chunks raised an unexpected exception: {e}")
 
     def test__chunks_with_progress_hook(self):
         chunk_size = 10
         chunk_count = 10
-        chunks = [b'x' * chunk_size] * chunk_count
+        chunks = [b"x" * chunk_size] * chunk_count
 
         def mock_iter_content(*args):
             yield from chunks

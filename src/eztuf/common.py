@@ -10,9 +10,9 @@ from packaging.version import Version, InvalidVersion
 
 logger = logging.getLogger(__name__)
 
-KEY_REQUIRED = 'required'  # unlikely to be identical to user-specified key
-SUFFIX_ARCHIVE = '.tar.gz'
-SUFFIX_PATCH = '.patch'
+KEY_REQUIRED = "required"  # unlikely to be identical to user-specified key
+SUFFIX_ARCHIVE = ".tar.gz"
+SUFFIX_PATCH = ".patch"
 
 
 class CustomMetadataDict(TypedDict):
@@ -49,9 +49,9 @@ def _immutable(value):
 
 
 class TargetMeta(object):
-    filename_pattern = '{name}-{version}{suffix}'
+    filename_pattern = "{name}-{version}{suffix}"
     filename_regex = re.compile(
-        r'^(?P<name>[\w-]+)-(?P<version>.+)(?P<suffix>\.tar\.gz|\.patch)$'
+        r"^(?P<name>[\w-]+)-(?P<version>.+)(?P<suffix>\.tar\.gz|\.patch)$"
     )
 
     def __init__(
@@ -75,7 +75,7 @@ class TargetMeta(object):
             )
         self.target_path_str = str(target_path)  # keep the original for reference
         self.path = pathlib.Path(target_path)
-        if ' ' in self.filename:
+        if " " in self.filename:
             logger.critical(
                 f'invalid filename "{self.filename}": whitespace not allowed'
             )
@@ -84,12 +84,12 @@ class TargetMeta(object):
     @property
     def custom(self) -> dict:
         """returns user-specified custom metadata dict"""
-        return self._get_custom_metadata('user')
+        return self._get_custom_metadata("user")
 
     @property
     def custom_internal(self) -> dict:
         """returns tufup-internal custom metadata dict"""
-        return self._get_custom_metadata('tufup')
+        return self._get_custom_metadata("tufup")
 
     def _get_custom_metadata(self, _key: str) -> dict:
         """
@@ -142,23 +142,23 @@ class TargetMeta(object):
     def name(self) -> Optional[str]:
         """The app name."""
         match_dict = self.parse_filename(self.filename)
-        return match_dict.get('name')
+        return match_dict.get("name")
 
     @property
     def version(self) -> Optional[Version]:
         match_dict = self.parse_filename(self.filename)
         try:
-            version = Version(match_dict.get('version', ''))
+            version = Version(match_dict.get("version", ""))
         except InvalidVersion:
             version = None
-            logger.critical(f'No valid version in filename: {self.filename}')
+            logger.critical(f"No valid version in filename: {self.filename}")
         return version
 
     @property
     def suffix(self) -> Optional[str]:
         """Returns the filename suffix, either '.tar.gz', '.patch', or None."""
         match_dict = self.parse_filename(self.filename)
-        return match_dict.get('suffix')
+        return match_dict.get("suffix")
 
     @property
     def is_archive(self) -> bool:
@@ -190,7 +190,7 @@ class TargetMeta(object):
 
 
 class Patcher(object):
-    DEFAULT_HASH_ALGORITHM = 'sha256'
+    DEFAULT_HASH_ALGORITHM = "sha256"
 
     @staticmethod
     def _get_tar_size_and_hash(
@@ -219,11 +219,11 @@ class Patcher(object):
         Raises an exception if this is not the case.
         """
         result = cls._get_tar_size_and_hash(
-            tar_content=tar_content, algorithm=expected['tar_hash_algorithm']
+            tar_content=tar_content, algorithm=expected["tar_hash_algorithm"]
         )
-        for key in ['tar_size', 'tar_hash']:
+        for key in ["tar_size", "tar_hash"]:
             if result[key] != expected[key]:
-                raise Exception(f'verification failed: {key} mismatch')
+                raise Exception(f"verification failed: {key} mismatch")
 
     @classmethod
     def diff_and_hash(
@@ -236,8 +236,8 @@ class Patcher(object):
 
         Returns a dict with size and hash of the *uncompressed* destination archive.
         """
-        with gzip.open(src_path, mode='rb') as src_file:
-            with gzip.open(dst_path, mode='rb') as dst_file:
+        with gzip.open(src_path, mode="rb") as src_file:
+            with gzip.open(dst_path, mode="rb") as dst_file:
                 dst_tar_content = dst_file.read()
                 patch_path.write_bytes(
                     bsdiff4.diff(src_bytes=src_file.read(), dst_bytes=dst_tar_content)
@@ -266,13 +266,13 @@ class Patcher(object):
         is not written.
         """
         if not patch_targets:
-            raise ValueError('no patch targets')
+            raise ValueError("no patch targets")
         # decompress .tar data from source .tar.gz file
-        with gzip.open(src_path, mode='rb') as src_file:
+        with gzip.open(src_path, mode="rb") as src_file:
             tar_bytes = src_file.read()
         # apply cumulative patches (sorted by version, in ascending order)
         for patch_meta, patch_path in sorted(patch_targets.items()):
-            logger.info(f'applying patch: {patch_meta.name}')
+            logger.info(f"applying patch: {patch_meta.name}")
             tar_bytes = bsdiff4.patch(
                 src_bytes=tar_bytes, patch_bytes=patch_path.read_bytes()
             )
@@ -282,5 +282,5 @@ class Patcher(object):
             expected=patch_meta.custom_internal,  # noqa
         )
         # compress .tar data into destination .tar.gz file
-        with gzip.open(dst_path, mode='wb') as dst_file:
+        with gzip.open(dst_path, mode="wb") as dst_file:
             dst_file.write(tar_bytes)

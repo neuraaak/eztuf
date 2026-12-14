@@ -17,8 +17,8 @@ from eztuf.utils.platform_specific import install_update
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EXTRACT_DIR = pathlib.Path(tempfile.gettempdir()) / 'tufup'
-SUFFIX_FAILED = '.failed'
+DEFAULT_EXTRACT_DIR = pathlib.Path(tempfile.gettempdir()) / "tufup"
+SUFFIX_FAILED = ".failed"
 # do full update if patch-size/full-size > MAX_SIZE_RATIO
 MAX_SIZE_RATIO = 0.8
 
@@ -72,9 +72,9 @@ class Client(tuf.ngclient.Updater):
                 TargetMeta(target_path=key, custom=target.custom)
                 for key, target in self._trusted_set.targets.targets.items()
             ]
-            logger.debug(f'{len(_trusted_target_metas)} TargetMeta objects created')
+            logger.debug(f"{len(_trusted_target_metas)} TargetMeta objects created")
         else:
-            logger.warning('targets metadata not found')
+            logger.warning("targets metadata not found")
         return _trusted_target_metas
 
     def get_targetinfo(
@@ -88,7 +88,7 @@ class Client(tuf.ngclient.Updater):
     @property
     def updates_available(self):
         if self.new_targets is None:
-            logger.warning('Please call check_for_updates first.')
+            logger.warning("Please call check_for_updates first.")
             return False
         else:
             return len(self.new_targets) > 0
@@ -165,28 +165,28 @@ class Client(tuf.ngclient.Updater):
         `ignore_required=True`.
         """
         # invalid pre-release specifiers are ignored, with a warning
-        pre_map = dict(a='abrc', b='brc', rc='rc')
-        prereleases = pre_map.get(pre, '')
+        pre_map = dict(a="abrc", b="brc", rc="rc")
+        prereleases = pre_map.get(pre, "")
         if pre and not prereleases:
             logger.warning(f'ignoring invalid pre-release specifier: "{pre}"')
         # refresh top-level metadata (root -> timestamp -> snapshot -> targets)
         try:
             self.refresh()
         except (DownloadError, UnsignedMetadataError) as e:
-            logger.warning(f'Cannot refresh metadata: {e}')
+            logger.warning(f"Cannot refresh metadata: {e}")
             if self.refresh_required:
-                logger.warning('Exiting: refresh is required')
+                logger.warning("Exiting: refresh is required")
                 sys.exit()
             return None
         # check for new target files (archives and patches)
-        logger.debug(f'current archive: {self.current_archive.filename}')
+        logger.debug(f"current archive: {self.current_archive.filename}")
         all_new_targets = dict(
             (target_meta, self.get_targetinfo(target_meta))
             for target_meta in self.trusted_target_metas
             if target_meta.name == self.current_archive.name
             and target_meta.version > self.current_archive.version
         )
-        logger.debug(f'{len(all_new_targets)} new *targets* found')
+        logger.debug(f"{len(all_new_targets)} new *targets* found")
         # determine latest archive, filtered by the specified pre-release level
         new_archives = dict(
             item
@@ -196,14 +196,14 @@ class Client(tuf.ngclient.Updater):
         )
         new_archive_meta = None
         if new_archives:
-            logger.debug(f'{len(new_archives)} new *archives* found')
+            logger.debug(f"{len(new_archives)} new *archives* found")
             # the "latest" archive is typically just the last one in the sorted list
             # of new archives, except when there are new "required" archives,
             # in which case we must update to the first "required" archive encountered
             for archive_meta, archive_info in sorted(new_archives.items()):
                 if not ignore_required and archive_meta.custom_internal:
                     if archive_meta.custom_internal.get(KEY_REQUIRED):
-                        logger.debug(f'required update found: {archive_meta.version}')
+                        logger.debug(f"required update found: {archive_meta.version}")
                         break
             new_archive_meta = archive_meta  # noqa
             self.new_archive_info = archive_info  # noqa
@@ -227,7 +227,7 @@ class Client(tuf.ngclient.Updater):
                 patch_info_mod = deepcopy(patch_info)  # modify a copy, just to be sure
                 patch_info_mod.path += SUFFIX_FAILED
                 if self.find_cached_target(targetinfo=patch_info_mod):
-                    logger.debug(f'aborting patch due to {patch_info_mod.path}')
+                    logger.debug(f"aborting patch due to {patch_info_mod.path}")
                     abort_patch = True
             # use file size to decide if we want to do a patch update or a
             # full update (if there are no patches, or if the current archive
@@ -241,13 +241,13 @@ class Client(tuf.ngclient.Updater):
             if not patch or no_patches or patch_too_big or no_archive or abort_patch:
                 # fall back on full update
                 self.new_targets = {new_archive_meta: self.new_archive_info}
-                logger.debug('full update available')
+                logger.debug("full update available")
             else:
                 # continue with patch update
-                logger.debug('patch update(s) available')
+                logger.debug("patch update(s) available")
         else:
             self.new_targets = {}
-            logger.debug('no new archives found')
+            logger.debug("no new archives found")
         return new_archive_meta
 
     def _download_updates(self, progress_hook: Optional[Callable]) -> bool:
@@ -283,15 +283,15 @@ class Client(tuf.ngclient.Updater):
             if next(iter(self.downloaded_target_files.keys())).is_archive:
                 # full archive is available
                 if len(self.downloaded_target_files) != 1:
-                    raise ValueError('there should be only one downloaded *archive*')
+                    raise ValueError("there should be only one downloaded *archive*")
                 if not self.new_archive_local_path.exists():
-                    raise FileNotFoundError('the new archive file does not exist')
+                    raise FileNotFoundError("the new archive file does not exist")
             else:
                 # reconstruct full archive from patch(es)
                 if not all(
                     target.is_patch for target in self.downloaded_target_files.keys()
                 ):
-                    raise ValueError('all downloaded targets must be patches')
+                    raise ValueError("all downloaded targets must be patches")
                 Patcher.patch_and_verify(
                     src_path=self.current_archive_local_path,
                     dst_path=self.new_archive_local_path,
@@ -304,22 +304,22 @@ class Client(tuf.ngclient.Updater):
                 renamed_path = file_path.replace(
                     file_path.with_suffix(file_path.suffix + SUFFIX_FAILED)
                 )
-                logger.debug(f'update failed: target renamed to {renamed_path}')
-            logger.error(f'update aborted: {e}')
+                logger.debug(f"update failed: target renamed to {renamed_path}")
+            logger.error(f"update aborted: {e}")
             return
         # extract archive to temporary directory
         if self.extract_dir is None:
             self.extract_dir = DEFAULT_EXTRACT_DIR
             self.extract_dir.mkdir(exist_ok=True)
-            logger.debug(f'default extract dir created: {self.extract_dir}')
+            logger.debug(f"default extract dir created: {self.extract_dir}")
         # extract
         shutil.unpack_archive(
             filename=self.new_archive_local_path, extract_dir=self.extract_dir
         )
-        logger.debug(f'files extracted to {self.extract_dir}')
+        logger.debug(f"files extracted to {self.extract_dir}")
         # install
-        confirmation_message = f'Install update in {self.app_install_dir}? [y]/n'
-        if skip_confirmation or input(confirmation_message) in ['y', '']:
+        confirmation_message = f"Install update in {self.app_install_dir}? [y]/n"
+        if skip_confirmation or input(confirmation_message) in ["y", ""]:
             # start a script that moves the extracted files to the app install
             # directory (overwrites existing files), then exit current process
             install(
@@ -328,7 +328,7 @@ class Client(tuf.ngclient.Updater):
                 **kwargs,
             )
         else:
-            logger.warning('Installation aborted.')
+            logger.warning("Installation aborted.")
         # todo: clean up deprecated local archive
 
 
@@ -395,13 +395,13 @@ class AuthRequestsFetcher(tuf.ngclient.RequestsFetcher):
         parsed_url = parse.urlparse(url)
         key = parse.urlunparse(
             parse.ParseResult._make(
-                [parsed_url.scheme, parsed_url.netloc, '', '', '', '']
+                [parsed_url.scheme, parsed_url.netloc, "", "", "", ""]
             )
         )
         session.auth = self.session_auth.get(key)
         return session
 
-    def _chunks(self, response: 'requests.Response') -> Iterator[bytes]:
+    def _chunks(self, response: "requests.Response") -> Iterator[bytes]:
         """Call progress hook for every chunk."""
         for data in super()._chunks(response=response):
             self._progress(bytes_new=len(data))
