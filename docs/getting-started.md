@@ -30,11 +30,6 @@ import eztuf
 print(eztuf.__version__)
 ```
 
-!!! note
-    Version 0.0.1, on PyPI today, only reserves the package name and prints
-    its version. The update API ships with 0.1.0; until then, install from the
-    main branch: `uv add git+https://github.com/neuraaak/eztuf`.
-
 ### 3. Pick your side
 
 - **Publishing updates**: read the [Concepts](concepts/index.md), then the
