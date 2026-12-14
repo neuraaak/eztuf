@@ -16,8 +16,16 @@ from tuf.api.metadata import Targets
 from tuf.ngclient import Urllib3Fetcher
 from urllib3.util import parse_url
 
+from eztuf._utils.platform_specific import install_update
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
-from eztuf.utils.platform_specific import install_update
+
+__all__ = [
+    "DEFAULT_EXTRACT_DIR",
+    "MAX_SIZE_RATIO",
+    "SUFFIX_FAILED",
+    "AuthUrllib3Fetcher",
+    "Client",
+]
 
 logger = logging.getLogger(__name__)
 

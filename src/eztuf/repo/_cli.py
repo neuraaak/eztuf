@@ -6,9 +6,9 @@ from typing import override
 import packaging.version
 from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
 
+from eztuf._utils import input_bool, input_list, input_numeric, input_text, log_print
 from eztuf.repo import Repository
 from eztuf.repo.migrate import migrate_keys
-from eztuf.utils import input_bool, input_list, input_numeric, input_text, log_print
 
 logger = logging.getLogger(__name__)
 

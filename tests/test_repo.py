@@ -23,6 +23,7 @@ from tuf.api.metadata import (
 )
 
 import eztuf.repo  # for patching
+from eztuf._utils.platform_specific import ON_WINDOWS
 from eztuf.common import KEY_REQUIRED, TargetMeta
 from eztuf.repo import (
     SUFFIX_PATCH,
@@ -38,7 +39,6 @@ from eztuf.repo import (
     read_public_key,
     write_public_key,
 )
-from eztuf.utils.platform_specific import ON_WINDOWS
 from tests import TEST_REPO_DIR, TempDirTestCase
 
 mock_input = Mock(return_value="")

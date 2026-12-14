@@ -9,8 +9,8 @@ from getpass import getuser
 from time import sleep
 from unittest.mock import patch
 
-import eztuf.utils.platform_specific as ps
-from eztuf.utils.platform_specific import (
+import eztuf._utils.platform_specific as ps
+from eztuf._utils.platform_specific import (
     ON_MAC,
     ON_WINDOWS,
     PLATFORM_SUPPORTED,
@@ -28,7 +28,7 @@ DUMMY_APP_CONTENT = f"""
 import subprocess
 import sys
 sys.path.append('{(BASE_DIR.parent / "src").as_posix()}')
-from eztuf.utils.platform_specific import install_update
+from eztuf._utils.platform_specific import install_update
 install_update(src_dir=sys.argv[1], dst_dir=sys.argv[2], {{extra_kwargs_str}})
 """
 

@@ -14,7 +14,7 @@ import logging
 import sys
 
 from eztuf._version import __version__
-from eztuf.repo import cli
+from eztuf.repo import _cli
 
 __all__ = ["__version__", "main"]
 
@@ -30,7 +30,7 @@ def main(args=None):
         args = sys.argv[1:] or ["--help"]
 
     # parse command line arguments
-    options = cli.get_parser().parse_args(args=args)
+    options = _cli.get_parser().parse_args(args=args)
 
     # exit if version is requested (printed above)
     if options.version:

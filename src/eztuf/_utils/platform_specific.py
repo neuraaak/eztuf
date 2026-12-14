@@ -8,7 +8,7 @@ import subprocess  # nosec B404
 import sys
 from tempfile import NamedTemporaryFile
 
-from eztuf.utils import remove_path
+from eztuf._utils import remove_path
 
 logger = logging.getLogger(__name__)
 

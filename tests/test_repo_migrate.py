@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from securesystemslib.signer import SSlibKey
 from tuf.api.metadata import Metadata, Root
 
-import eztuf.repo.cli
+import eztuf.repo._cli
 from eztuf.repo import SUFFIX_PUB, load_signer, read_public_key
 from eztuf.repo.migrate import (
     LegacyKeyError,
@@ -242,8 +242,8 @@ class MigrateKeysTests(TempDirTestCase):
 
     def test_cli_migrate_keys(self):
         args = ["migrate-keys", str(TUFUP_KEYSTORE_DIR), str(self.target_dir)]
-        options = eztuf.repo.cli.get_parser().parse_args(args)
-        self.assertEqual(eztuf.repo.cli._cmd_migrate_keys, options.func)
+        options = eztuf.repo._cli.get_parser().parse_args(args)
+        self.assertEqual(eztuf.repo._cli._cmd_migrate_keys, options.func)
         with patch("getpass.getpass", return_value=TUFUP_PASSWORD):
             options.func(options)
         self.assertTrue((self.target_dir / "root.pub").exists())

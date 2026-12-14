@@ -8,6 +8,15 @@ from typing import Any, TypedDict, get_type_hints
 import bsdiff4
 from packaging.version import InvalidVersion, Version
 
+__all__ = [
+    "KEY_REQUIRED",
+    "SUFFIX_ARCHIVE",
+    "SUFFIX_PATCH",
+    "CustomMetadataDict",
+    "Patcher",
+    "TargetMeta",
+]
+
 logger = logging.getLogger(__name__)
 
 KEY_REQUIRED = "required"  # unlikely to be identical to user-specified key
