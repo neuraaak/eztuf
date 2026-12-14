@@ -23,7 +23,9 @@ Lire entièrement avant toute modification.
 
 ## État : portage de tufup en cours
 
-Le code de tufup n'est pas encore importé. La feuille de route est dans
+Le code de tufup 0.9.0 est importé (#4), toujours sur python-tuf 4. Les
+écarts de lint et de typage hérités sont neutralisés dans `pyproject.toml`
+jusqu'à #10. La feuille de route est dans
 [TODO.md](TODO.md) et le jalon
 [tufup port](https://github.com/neuraaak/eztuf/milestone/1). Une issue = une
 PR, dans l'ordre du TODO.
