@@ -21,7 +21,8 @@ uv run poe check
 ## Verify your change
 
 Add a regression test for a bug fix. Update examples and documentation when
-behavior changes. Run `uv run poe check` again before submitting code.
+behavior changes. Run `uv run poe check` again before submitting code and
+`uv run poe docs-build` when you change the documentation site.
 
 ## Open a pull request
 

@@ -1,0 +1,160 @@
+name: 04 · Docs
+
+# The site is built by Zensical, which reads mkdocs.yml as is.
+#
+# Two jobs, because the mode decides the command (mike is a branch-push tool —
+# family A: it builds and pushes in one go). mike is the Zensical fork
+# (squidfunk/mike, git source in the `deploy` group): it runs `zensical build`
+# for each version. Transitional until Zensical ships native versioning.
+#
+#   build → pull requests only: `zensical build --strict`, no write permission.
+#   docs  → the cascade from 02-tag-sync, keyed on the `tag_action` INPUT:
+#             create  → mike deploy <version> + move `latest` alias
+#             skip    → mike deploy `dev` alias (state of main between releases)
+#             preview → mike deploy WITHOUT --push (validate the config only)
+#
+# The deploy job is gated on the input alone, so a pull request — which supplies
+# no input — never reaches it, and `contents: write` is never granted to a run
+# executing pull-request code.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "mkdocs.yml"
+      - "overrides/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/04-docs.yml"
+  workflow_dispatch:
+    inputs:
+      tag_action:
+        description: "create = deploy + move `latest` (pushes) | skip = deploy `dev` | preview = build only"
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - skip
+          - create
+  workflow_call:
+    inputs:
+      version:
+        required: false
+        type: string
+      tag_action:
+        description: "create | skip | preview"
+        required: false
+        type: string
+        default: preview
+
+permissions: {} # each job grants its own
+
+jobs:
+  build:
+    name: Build docs
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    concurrency:
+      group: docs-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group docs --group test
+      # coverage.md embeds the HTML report from docs/coverage/report/ (Zensical
+      # does not run mkdocs-coverage), so the report has to exist before the
+      # build — it is a docs input here, not a test run.
+      - name: Generate coverage report
+        run: uv run --frozen --no-build poe docs-coverage
+      # --strict: a dead nav entry or a broken reference fails the PR instead of
+      # reaching the published site.
+      - run: uv run --frozen --no-build poe docs-build
+
+  docs:
+    name: Build & deploy docs
+    # Gate on the INPUT, never on github.event_name: a reusable workflow
+    # inherits the caller's event (`push`), and a pull request supplies no
+    # input at all.
+    if: inputs.tag_action == 'create' || inputs.tag_action == 'skip' || inputs.tag_action == 'preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # mike pushes the built site to the gh-pages branch
+    concurrency:
+      group: pages
+      cancel-in-progress: false # never interrupt a live docs deploy
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      # No --no-build here: the `deploy` group pulls the mike fork from git,
+      # which uv has to build (commit pinned in uv.lock). This is the only
+      # build allowed; the mike steps below run with --no-sync so they never
+      # resolve or build anything. Every other job keeps --no-build.
+      - run: uv sync --frozen --group docs --group test --group deploy
+
+      - name: Generate coverage report
+        run: uv run --frozen --no-build poe docs-coverage
+
+      - name: Generate architecture graph
+        run: uv run --frozen --no-build poe graph
+
+      - name: Generate changelog
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4
+        with:
+          config: cliff.toml
+          args: --output docs/changelog.md
+
+      - name: Resolve docs version
+        id: docs_version
+        env:
+          INPUT_VERSION: ${{ inputs.version || '' }}
+        run: |
+          VERSION="${INPUT_VERSION:-$(uv run --frozen --no-build poe -q read-version)}"
+          if [ -z "$VERSION" ]; then
+            echo "::error::No version found in pyproject.toml"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      # create → publish the versioned release + move `latest`.
+      - name: Deploy release docs (create)
+        if: inputs.tag_action == 'create'
+        env:
+          DOCS_VERSION: ${{ steps.docs_version.outputs.version }}
+        run: |
+          uv run --no-sync mike deploy --push --update-aliases "$DOCS_VERSION" latest
+          uv run --no-sync mike set-default --push latest
+
+      # skip → refresh the `dev` alias so main stays visible between releases.
+      - name: Deploy dev docs (skip)
+        if: inputs.tag_action == 'skip'
+        run: uv run --no-sync mike deploy --push --update-aliases dev
+
+      # preview → build the versioned site WITHOUT pushing, to validate config.
+      - name: Validate docs build (preview)
+        if: inputs.tag_action == 'preview'
+        env:
+          DOCS_VERSION: ${{ steps.docs_version.outputs.version }}
+        run: uv run --no-sync mike deploy --update-aliases "$DOCS_VERSION" latest

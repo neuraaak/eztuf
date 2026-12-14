@@ -55,9 +55,31 @@ test = [
     "pytest-mock>=3.15,<4",
     "pytest-xdist>=3.8,<4",
 ]
+docs = [
+    "zensical>=0.1.6,<0.2",
+    "mkdocstrings[python]>=1.0,<2",
+    "pymdown-extensions>=13.0,<14",
+    "git-cliff>=2.12,<3",
+    "grimp>=3.20,<4",
+    "rich>=14.0,<16", # .scripts/dev/generate_architecture_graph.py
+
+    # Task runner: 04-docs runs `poe docs-coverage|graph` and syncs only
+    # `docs` + `test`, so poethepoet must be reachable from this group.
+    "poethepoet>=0.49,<0.50",
+]
+# Versioned deploy only (04-docs deploy job). Kept out of `docs` and `dev`
+# because the Zensical fork of mike is a git source that must be built, which
+# the `--no-build` syncs of CI refuse. Transitional until Zensical ships
+# native versioning.
+deploy = [
+    "mike>=2.2,<3",
+]
 dev = [
     # Tests (single source of truth, no duplication)
     { include-group = "test" },
+
+    # Documentation (single source of truth, no duplication)
+    { include-group = "docs" },
 
     # Task runner
     "poethepoet>=0.49,<0.50",
@@ -85,9 +107,15 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/neuraaak/eztuf"
+Documentation = "https://neuraaak.github.io/eztuf/"
 Repository = "https://github.com/neuraaak/eztuf"
 PyPI = "https://pypi.org/project/eztuf/"
 "Original project (tufup)" = "https://github.com/dennisvang/tufup"
+
+# mike: Zensical fork, not published on PyPI. It builds each version with
+# `zensical build`; uv.lock pins the commit.
+[tool.uv.sources]
+mike = { git = "https://github.com/squidfunk/mike.git" }
 
 # ///////////////////////////////////////////////////////////////
 # ⚡ POE TASKS
@@ -108,6 +136,10 @@ test = "pytest"
 test-ci = "pytest --cov-fail-under=70"
 test-unit = "pytest -m unit"
 test-fast = "pytest -n auto -m 'not slow'"
+docs = "zensical serve"
+docs-build = "zensical build --clean --strict"
+docs-coverage = "pytest --cov=src/eztuf --cov-report=html:docs/coverage/report --cov-report=xml -q"
+graph = "python .scripts/dev/generate_architecture_graph.py"
 version = "python .scripts/dev/update_version.py"
 read-version = '''python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])"'''
 build = "uv build"
