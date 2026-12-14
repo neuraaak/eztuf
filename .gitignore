@@ -253,8 +253,10 @@ site/
 *.crt
 credentials/
 keys/
-# Test keystore from tufup: throwaway keys the test suite signs with
+# Test keystores: throwaway keys the test suite signs with (eztuf format,
+# and the legacy tufup format for the key migration tests)
 !tests/data/keystore/**
+!tests/data/tufup/keystore/**
 
 # =============================================================================
 # ADDITIONAL PATTERNS

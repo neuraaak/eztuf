@@ -48,6 +48,26 @@ under which root metadata lists the key.
 
 ## ⚠️ Key files created by tufup
 
-tufup stored both keys in the legacy securesystemslib JSON format. eztuf does
-not read that format: convert the files once with the migration command
-([#6](https://github.com/neuraaak/eztuf/issues/6)), which keeps the key IDs.
+tufup stored both keys in the legacy securesystemslib JSON format, encrypted
+private keys included. eztuf does not read that format: convert the files once
+with the `migrate-keys` command.
+
+```bash
+eztuf migrate-keys <tufup_keys_dir> <new_keys_dir>
+```
+
+The command:
+
+- searches `<tufup_keys_dir>` recursively and writes each converted file to
+  `<new_keys_dir>` under the same relative path; other files are skipped
+- keeps the key IDs, so the `root.json` files that tufup published still
+  verify
+- asks for the password of each encrypted private key, and encrypts the
+  converted key again with the same password
+- never modifies the original files, and stops before writing anything if a
+  converted file already exists
+
+Run it once for each directory that holds tufup keys, for example the keystore
+and each offline private key directory. Then point `keys_dir` in the
+repository configuration, and the key directories passed to the `targets`,
+`keys` and `sign` commands, to the converted files.

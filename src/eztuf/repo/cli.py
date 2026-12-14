@@ -6,6 +6,7 @@ import packaging.version
 from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
 
 from eztuf.repo import Repository
+from eztuf.repo.migrate import migrate_keys
 from eztuf.utils import input_bool, input_list, input_numeric, input_text, log_print
 
 logger = logging.getLogger(__name__)
@@ -28,6 +29,12 @@ HELP = dict(
     keys_encrypted="New private key is (to be) encrypted.",
     keys_create="Create a new key pair (private & public).",
     keys_old_key_name="Revoke old public key, replace by new public key.",
+    migrate_keys=(
+        "Convert key files created by tufup to the eztuf format, keeping their "
+        "key IDs. Original files are left untouched."
+    ),
+    migrate_keys_source_dir="Directory containing tufup key files (searched recursively).",
+    migrate_keys_target_dir="Directory for the converted key files (same relative paths).",
     sign_role_name="Name of role to be signed.",
     sign_expiration_days=(
         "Set expiration date as number of days from today. Metadata version "
@@ -157,6 +164,17 @@ def get_parser() -> argparse.ArgumentParser:
         help=HELP["sign_expiration_days"],
     )
     _add_key_dirs_argument(parser=subparser_sign)
+    # migrate-keys
+    subparser_migrate_keys = subparsers.add_parser(
+        "migrate-keys", parents=[debug_parser], help=HELP["migrate_keys"]
+    )
+    subparser_migrate_keys.set_defaults(func=_cmd_migrate_keys)
+    subparser_migrate_keys.add_argument(
+        "source_dir", help=HELP["migrate_keys_source_dir"]
+    )
+    subparser_migrate_keys.add_argument(
+        "target_dir", help=HELP["migrate_keys_target_dir"]
+    )
     return parser
 
 
@@ -335,4 +353,14 @@ def _cmd_sign(options: argparse.Namespace):
             role_name=options.role_name,
             private_key_dirs=options.key_dirs,
         )
+    _print_info("Done.")
+
+
+def _cmd_migrate_keys(options: argparse.Namespace):
+    logger.debug(f"command migrate-keys: {vars(options)}")
+    _print_info(f"Converting tufup key files from {options.source_dir}...")
+    converted = migrate_keys(
+        source_dir=options.source_dir, target_dir=options.target_dir
+    )
+    _print_info(f"{len(converted)} key file(s) written to {options.target_dir}.")
     _print_info("Done.")
