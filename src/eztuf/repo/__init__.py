@@ -4,7 +4,7 @@ import json
 import logging
 import pathlib
 from copy import deepcopy
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 try:
     # workaround for PyInstaller issue 6911 (setuptools issue 3089)
@@ -82,7 +82,7 @@ SPEC_VERSION = ".".join(SPECIFICATION_VERSION)
 # copied from python-tuf basic_repo.py
 def in_(days: float) -> datetime:
     """Returns a timestamp for the specified number of days from now."""
-    return datetime.utcnow().replace(microsecond=0) + timedelta(days=days)
+    return datetime.now(UTC).replace(microsecond=0) + timedelta(days=days)
 
 
 def make_gztar_archive(

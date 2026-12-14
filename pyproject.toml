@@ -39,15 +39,15 @@ classifiers = [
 # Core production dependencies for runtime
 # ///////////////////////////////////////////////////////////////
 
-# Same runtime dependencies as tufup 0.9.0, still on python-tuf 4 (see #7).
+# Runtime dependencies of tufup 0.9.0, moved to python-tuf 7 (#7).
 # bsdiff4 is relaxed from tufup's 1.2.* pin: 1.2 ships no wheel for Python 3.13+.
 dependencies = [
     "bsdiff4>=1.2,<2",
     "packaging>=21.3",
     "requests>=2.19.1",
-    "securesystemslib[crypto,pynacl]>=0.26,<0.32",
+    "securesystemslib[crypto]>=1.0,<2",
     "setuptools>=65.5.1",
-    "tuf==4.0.*",
+    "tuf>=7.0,<8",
 ]
 
 [project.scripts]
@@ -137,12 +137,9 @@ lint = "ruff check src tests"
 lint-fix = "ruff check --fix src tests"
 format = "ruff format src tests"
 format-check = "ruff format --check src tests"
-# CVE-2026-123806 (tuf 4.0.0): delegation path patterns match case-insensitively
-# on Windows. eztuf, like tufup, uses no delegations, so the impact is low.
-# Fixed in tuf 7.0: drop the ignore with the upgrade (#7).
 security = { help = "Run Bandit and audit locked dependencies", sequence = [
     "bandit -c pyproject.toml -r src",
-    "pip-audit --ignore-vuln CVE-2026-123806",
+    "pip-audit",
 ], default_item_type = "cmd" }
 
 test = "pytest"

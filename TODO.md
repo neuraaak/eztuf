@@ -8,9 +8,9 @@ Progress of the tufup port is tracked in the
 Ordered: each step starts from a green test suite.
 
 - [x] Import tufup 0.9.0 as a baseline on python-tuf 4 · [#4](https://github.com/neuraaak/eztuf/issues/4)
-- [ ] Move key handling to the securesystemslib Signer API · [#5](https://github.com/neuraaak/eztuf/issues/5)
-- [ ] Migrate key files created by tufup · [#6](https://github.com/neuraaak/eztuf/issues/6)
-- [ ] Upgrade to python-tuf 7 and securesystemslib 1.x · [#7](https://github.com/neuraaak/eztuf/issues/7)
+- [x] Move key handling to the securesystemslib Signer API · [#5](https://github.com/neuraaak/eztuf/issues/5)
+- [x] Migrate key files created by tufup · [#6](https://github.com/neuraaak/eztuf/issues/6)
+- [x] Upgrade to python-tuf 7 and securesystemslib 1.x · [#7](https://github.com/neuraaak/eztuf/issues/7)
 - [ ] Adapt `Client` to the python-tuf 7 `Updater` API · [#8](https://github.com/neuraaak/eztuf/issues/8)
 - [ ] Replace `AuthRequestsFetcher` with a urllib3 fetcher · [#9](https://github.com/neuraaak/eztuf/issues/9)
 - [ ] Bring the ported code to project standards · [#10](https://github.com/neuraaak/eztuf/issues/10)
