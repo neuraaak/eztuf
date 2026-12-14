@@ -1,3 +1,9 @@
+"""
+Archive and patch handling shared by the client and the repository tools.
+
+Ported from tufup 0.9.0 (MIT License, Copyright (c) 2022 Dennis).
+"""
+
 import gzip
 import hashlib
 import logging
@@ -58,6 +64,15 @@ def _immutable(value):
 
 
 class TargetMeta:
+    """
+    Name, version and type of a target file (archive or patch).
+
+    Target file names follow the pattern `<name>-<version><suffix>`, where
+    `name` holds only alphanumeric characters, underscores and hyphens,
+    `version` is a PEP 440 version and `suffix` is `.tar.gz` or `.patch`.
+    Instances sort by version.
+    """
+
     filename_pattern = "{name}-{version}{suffix}"
     filename_regex = re.compile(
         r"^(?P<name>[\w-]+)-(?P<version>.+)(?P<suffix>\.tar\.gz|\.patch)$"
@@ -203,6 +218,8 @@ class TargetMeta:
 
 
 class Patcher:
+    """Create and apply binary patches between archives (bsdiff4)."""
+
     DEFAULT_HASH_ALGORITHM = "sha256"
 
     @staticmethod

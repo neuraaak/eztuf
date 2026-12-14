@@ -14,9 +14,10 @@
 [python-tuf](https://github.com/theupdateframework/python-tuf), the reference
 implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
-!!! warning "Status: 0.0.1 reserves the package name"
-    This release ships no update logic yet. The first functional release will
-    port tufup to recent python-tuf versions. See the [roadmap](roadmap.md).
+!!! warning "Status: first functional release in preparation"
+    The port of tufup to python-tuf 7 is complete on the main branch and will
+    ship as 0.1.0. Version 0.0.1, on PyPI today, only reserves the package
+    name. See the [roadmap](roadmap.md).
 
 ## 🚀 Quick start
 
@@ -34,16 +35,23 @@ implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
 ## 📚 Documentation
 
-| Section                                 | Description                                         |
-| :-------------------------------------- | :-------------------------------------------------- |
-| [Getting Started](getting-started.md)   | Install eztuf and check the installed version.      |
-| [Key Files](key-files.md)               | Format and location of the signing key files.       |
-| [Origin & Credits](origin.md)           | Where eztuf comes from and why the fork exists.     |
-| [Roadmap](roadmap.md)                   | What the first functional releases will bring.      |
-| [Development](development.md)           | Set up a local environment and run the checks.      |
-| [Architecture](architecture.md)         | Import graph of the package, generated from code.   |
-| [Coverage](coverage.md)                 | Test coverage report.                               |
-| [Changelog](changelog.md)               | Release history, generated from commits.            |
+| Section                                                | Description                                       |
+| :----------------------------------------------------- | :------------------------------------------------ |
+| [Getting Started](getting-started.md)                  | Install eztuf and find your way in the docs.      |
+| [Concepts](concepts/index.md)                          | How updates, archives, patches and channels work. |
+| [Repository Workflow](guides/repository.md)            | Create a repository and publish releases.         |
+| [Client Usage](guides/client.md)                       | Make an application update itself.                |
+| [Key Files](key-files.md)                              | Format and location of the signing key files.     |
+| [Migrating from tufup](guides/migrating-from-tufup.md) | What changes for tufup users.                     |
+| [API Reference](api/index.md)                          | Public modules, generated from docstrings.        |
+| [CLI Reference](cli/index.md)                          | The `eztuf` command and its options.              |
+| [Examples](examples/index.md)                          | Runnable repository and client scripts.           |
+| [Origin & Credits](origin.md)                          | Where eztuf comes from and why the fork exists.   |
+| [Roadmap](roadmap.md)                                  | What the port delivered and what comes next.      |
+| [Development](development.md)                          | Set up a local environment and run the checks.    |
+| [Architecture](architecture.md)                        | Import graph of the package, generated from code. |
+| [Coverage](coverage.md)                                | Test coverage report.                             |
+| [Changelog](changelog.md)                              | Release history, generated from commits.          |
 
 ## 📄 License
 

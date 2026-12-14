@@ -1,6 +1,6 @@
 # Getting started
 
-Install eztuf and check that the package imports.
+Install eztuf and find the guide for your side of the update cycle.
 
 ## 🔧 Prerequisites
 
@@ -30,8 +30,19 @@ import eztuf
 print(eztuf.__version__)
 ```
 
+!!! note
+    Version 0.0.1, on PyPI today, only reserves the package name and prints
+    its version. The update API ships with 0.1.0; until then, install from the
+    main branch: `uv add git+https://github.com/neuraaak/eztuf`.
+
+### 3. Pick your side
+
+- **Publishing updates**: read the [Concepts](concepts/index.md), then the
+  [Repository workflow](guides/repository.md).
+- **Updating an application**: follow [Client usage](guides/client.md).
+- **Coming from tufup**: see [Migrating from tufup](guides/migrating-from-tufup.md).
+
 ## ✅ Result
 
-The version number prints. Version 0.0.1 exposes only `__version__`: the
-update API arrives with the port of tufup, described in the
-[roadmap](roadmap.md).
+eztuf is installed, and the [examples](examples/index.md) let you run a
+complete repository and client locally.

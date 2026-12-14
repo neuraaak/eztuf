@@ -16,8 +16,9 @@ tufup supports python-tuf up to 4.0, and python-tuf has since reached 7.x.
 
 ## ↔️ Differences from tufup
 
-eztuf reads repositories created with tufup as they are. The client API
-changes in one place:
+eztuf reads repositories created with tufup as they are. Key files are
+converted once, see [Migrating from tufup](guides/migrating-from-tufup.md).
+The client API changes in one place:
 
 - **`session_auth`**: the client downloads with urllib3, as python-tuf does
   since 6.0, instead of requests. A `(username, password)` tuple still sends

@@ -17,14 +17,14 @@ Ordered: each step starts from a green test suite.
 
 ## CI
 
-- [ ] Run the test matrix on Windows again · [#11](https://github.com/neuraaak/eztuf/issues/11)
+- [x] Run the test matrix on Windows again · [#11](https://github.com/neuraaak/eztuf/issues/11)
 - [ ] Run the test matrix on macOS again (deferred) · [#23](https://github.com/neuraaak/eztuf/issues/23)
 
 ## Documentation
 
-- [ ] Add the API reference and port the tufup usage guide · [#12](https://github.com/neuraaak/eztuf/issues/12)
-- [ ] Port the tufup repository and client examples · [#13](https://github.com/neuraaak/eztuf/issues/13)
+- [x] Add the API reference and port the tufup usage guide · [#12](https://github.com/neuraaak/eztuf/issues/12)
+- [x] Port the tufup repository and client examples · [#13](https://github.com/neuraaak/eztuf/issues/13)
 
 ## Tooling
 
-- [ ] Add import-linter layer contracts · [#14](https://github.com/neuraaak/eztuf/issues/14)
+- [x] Add import-linter layer contracts · [#14](https://github.com/neuraaak/eztuf/issues/14)

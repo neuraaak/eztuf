@@ -125,6 +125,12 @@ class Base:
 
 
 class Keys(Base):
+    """
+    Key files of a repository: public keys per role, and key pair creation.
+
+    See the key files page of the documentation for the file format.
+    """
+
     # ///////////////////////////////////////////////////////////////
     # INIT
     # ///////////////////////////////////////////////////////////////
@@ -180,6 +186,7 @@ class Keys(Base):
             logger.debug(f"file does not exist: {public_key_path}")
 
     def create(self):
+        """Create the key pairs of all keys in the key map."""
         all_key_names = []
         for key_list in self.key_map.values():
             all_key_names.extend(key_list)
@@ -198,6 +205,13 @@ class Keys(Base):
     def create_key_pair(
         private_key_path: pathlib.Path, encrypted: bool
     ) -> pathlib.Path:
+        """
+        Create an Ed25519 key pair and return the path of the public key file.
+
+        If `encrypted`, a password is asked for (an empty one leaves the key
+        unencrypted). An existing key pair is only overwritten after
+        confirmation.
+        """
         public_key_path = private_key_path.with_suffix(SUFFIX_PUB)
         proceed = True
         if public_key_path.exists():
@@ -287,6 +301,8 @@ class Keys(Base):
 
 
 class Roles(Base):
+    """Metadata of the top-level TUF roles: create, modify, sign and save."""
+
     # ///////////////////////////////////////////////////////////////
     # INIT
     # ///////////////////////////////////////////////////////////////
@@ -697,6 +713,12 @@ class Repository:
             self.publish_changes(private_key_dirs=[self.keys_dir, *extra_key_dirs])
 
     def refresh_expiration_date(self, role_name: str, days: int | None = None):
+        """
+        Set the expiration date of a role, `days` from now.
+
+        Without `days`, the configured expiration delay of the role is used.
+        Note the changes are not published yet: call publish_changes() for that.
+        """
         expiration_days: int = self.expiration_days[role_name] if days is None else days
         self._loaded_roles.set_expiration_date(
             role_name=role_name, days=expiration_days
