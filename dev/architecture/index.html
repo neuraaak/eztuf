@@ -784,9 +784,13 @@ It reflects the <strong>real</strong> import graph, not a manually maintained di
 <hr />
 <h2 id="dependency-graph">Dependency Graph<a class="headerlink" href="#dependency-graph" title="Anchor link to this section">&para;</a></h2>
 <pre class="mermaid"><code>graph TD
+    repo["repo/"]
+    utils["utils/"]
 
-    %% No inter-layer imports detected
-</code></pre>
+    repo --&gt; utils
+
+    style repo fill:#4A90D9,color:#fff,stroke:#2C5F8A
+    style utils fill:#5BA85A,color:#fff,stroke:#3A6B39</code></pre>
 <hr />
 <h2 id="layer-import-matrix">Layer Import Matrix<a class="headerlink" href="#layer-import-matrix" title="Anchor link to this section">&para;</a></h2>
 <table>
@@ -798,8 +802,12 @@ It reflects the <strong>real</strong> import graph, not a manually maintained di
 </thead>
 <tbody>
 <tr>
-<td></td>
-<td></td>
+<td><code>repo</code></td>
+<td><code>utils</code></td>
+</tr>
+<tr>
+<td><code>utils</code></td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
