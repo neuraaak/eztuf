@@ -4,10 +4,37 @@
         <loc>https://neuraaak.github.io/eztuf/dev/</loc>
       </url>
       <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/reference/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/reference/client/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/reference/common/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/reference/keys-roles/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/reference/migrate/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/api/reference/repository/</loc>
+      </url>
+      <url>
         <loc>https://neuraaak.github.io/eztuf/dev/architecture/</loc>
       </url>
       <url>
         <loc>https://neuraaak.github.io/eztuf/dev/changelog/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/cli/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/concepts/</loc>
       </url>
       <url>
         <loc>https://neuraaak.github.io/eztuf/dev/coverage/</loc>
@@ -16,7 +43,19 @@
         <loc>https://neuraaak.github.io/eztuf/dev/development/</loc>
       </url>
       <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/examples/</loc>
+      </url>
+      <url>
         <loc>https://neuraaak.github.io/eztuf/dev/getting-started/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/guides/client/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/guides/migrating-from-tufup/</loc>
+      </url>
+      <url>
+        <loc>https://neuraaak.github.io/eztuf/dev/guides/repository/</loc>
       </url>
       <url>
         <loc>https://neuraaak.github.io/eztuf/dev/key-files/</loc>
