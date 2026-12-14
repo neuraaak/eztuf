@@ -5,8 +5,8 @@ import logging
 import packaging.version
 from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
 
-from eztuf.utils import log_print, input_bool, input_numeric, input_text, input_list
 from eztuf.repo import Repository
+from eztuf.utils import input_bool, input_list, input_numeric, input_text, log_print
 
 logger = logging.getLogger(__name__)
 

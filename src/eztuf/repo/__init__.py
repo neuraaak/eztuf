@@ -1,9 +1,9 @@
-from copy import deepcopy
-from datetime import datetime, timedelta
 import inspect
 import json
 import logging
 import pathlib
+from copy import deepcopy
+from datetime import datetime, timedelta
 
 try:
     # workaround for PyInstaller issue 6911 (setuptools issue 3089)
@@ -12,14 +12,15 @@ except AssertionError:
     pass  # assuming we are on the client side...
 import shutil
 import tarfile
-from typing import Any, Dict, Iterable, List, Optional, TypedDict, Union
+from collections.abc import Iterable
+from typing import Any, TypedDict
 
 from securesystemslib.exceptions import CryptoError
 from securesystemslib.interface import (
     generate_and_write_ed25519_keypair_with_prompt,
     generate_and_write_unencrypted_ed25519_keypair,
-    import_ed25519_publickey_from_file,
     import_ed25519_privatekey_from_file,
+    import_ed25519_publickey_from_file,
 )
 
 # SSlibKey see: https://github.com/secure-systems-lab/securesystemslib/pull/456
@@ -39,10 +40,10 @@ from tuf.api.metadata import (
 from tuf.api.serialization.json import JSONSerializer
 
 from eztuf.common import (
-    CustomMetadataDict,
     KEY_REQUIRED,
-    Patcher,
     SUFFIX_PATCH,
+    CustomMetadataDict,
+    Patcher,
     TargetMeta,
 )
 from eztuf.utils.platform_specific import _patched_resolve
@@ -82,12 +83,12 @@ def in_(days: float) -> datetime:
 
 
 def make_gztar_archive(
-    src_dir: Union[pathlib.Path, str],
-    dst_dir: Union[pathlib.Path, str],
+    src_dir: pathlib.Path | str,
+    dst_dir: pathlib.Path | str,
     app_name: str,
     version: str,
     tar_format: int = tarfile.PAX_FORMAT,
-) -> Optional[TargetMeta]:
+) -> TargetMeta | None:
     """
     Create a gzipped tar archive in the dst_dir, based on content of src_dir.
 
@@ -141,8 +142,8 @@ FILENAME_SNAPSHOT = Snapshot.type + SUFFIX_JSON
 FILENAME_TIMESTAMP = Timestamp.type + SUFFIX_JSON
 
 
-class Base(object):
-    def __init__(self, dir_path: Union[pathlib.Path, str, None]):
+class Base:
+    def __init__(self, dir_path: pathlib.Path | str | None):
         """
         dir_path: directory where all key files are stored
         encrypted: names of the keys that are (to be) encrypted
@@ -163,10 +164,10 @@ class Keys(Base):
 
     def __init__(
         self,
-        dir_path: Union[pathlib.Path, str, None] = None,
-        encrypted: Optional[List[str]] = None,
-        key_map: Optional[RolesDict] = None,
-        thresholds: Optional[RolesDict] = None,
+        dir_path: pathlib.Path | str | None = None,
+        encrypted: list[str] | None = None,
+        key_map: RolesDict | None = None,
+        thresholds: RolesDict | None = None,
     ):
         if dir_path is None:
             dir_path = pathlib.Path.cwd() / DEFAULT_KEYS_DIR_NAME
@@ -181,10 +182,10 @@ class Keys(Base):
         self.key_map = key_map
         self.thresholds = thresholds
         # top-level roles
-        self.root: List[Dict[str, Any]] = []
-        self.targets: List[Dict[str, Any]] = []
-        self.snapshot: List[Dict[str, Any]] = []
-        self.timestamp: List[Dict[str, Any]] = []
+        self.root: list[dict[str, Any]] = []
+        self.targets: list[dict[str, Any]] = []
+        self.snapshot: list[dict[str, Any]] = []
+        self.timestamp: list[dict[str, Any]] = []
         # import public keys from dir_path, if it exists
         self.import_all_public_keys()
 
@@ -193,7 +194,7 @@ class Keys(Base):
             for key_name in key_list:
                 self.import_public_key(role_name=role_name, key_name=key_name)
 
-    def import_public_key(self, role_name: str, key_name: Optional[str] = None):
+    def import_public_key(self, role_name: str, key_name: str | None = None):
         """Import public key for specified role."""
         if key_name is None:
             key_name = role_name
@@ -272,8 +273,8 @@ class Keys(Base):
 
     @classmethod
     def find_private_key(
-        cls, key_name: str, key_dirs: List[Union[pathlib.Path, str]]
-    ) -> Optional[pathlib.Path]:
+        cls, key_name: str, key_dirs: list[pathlib.Path | str]
+    ) -> pathlib.Path | None:
         """
         recursively search key_dirs for a private key with specified key_name
 
@@ -298,7 +299,7 @@ class Keys(Base):
 class Roles(Base):
     filename_pattern = "{version}{role_name}{suffix}"
 
-    def __init__(self, dir_path: Union[pathlib.Path, str, None] = None):
+    def __init__(self, dir_path: pathlib.Path | str | None = None):
         """
         TUF roles
 
@@ -318,10 +319,10 @@ class Roles(Base):
             dir_path = pathlib.Path.cwd() / DEFAULT_META_DIR_NAME
         super().__init__(dir_path=dir_path)
         # top-level roles
-        self.root: Optional[Metadata[Root]] = None
-        self.targets: Optional[Metadata[Targets]] = None
-        self.snapshot: Optional[Metadata[Snapshot]] = None
-        self.timestamp: Optional[Metadata[Timestamp]] = None
+        self.root: Metadata[Root] | None = None
+        self.targets: Metadata[Targets] | None = None
+        self.snapshot: Metadata[Snapshot] | None = None
+        self.timestamp: Metadata[Timestamp] | None = None
         # import roles from dir_path, if it exists
         self._import_roles(role_names=TOP_LEVEL_ROLE_NAMES)
 
@@ -337,7 +338,7 @@ class Roles(Base):
                 # there should be only one for each role
                 setattr(self, role_name, Metadata.from_file(str(role_paths[0])))
 
-    def initialize(self, keys: Keys, expiration_days: Optional[RolesDict] = None):
+    def initialize(self, keys: Keys, expiration_days: RolesDict | None = None):
         if expiration_days is None:
             expiration_days = DEFAULT_EXPIRATION_DAYS.copy()
         # based on python-tuf basic_repo.py
@@ -379,9 +380,9 @@ class Roles(Base):
 
     def add_or_update_target(
         self,
-        local_path: Union[pathlib.Path, str],
-        url_path_segments: Optional[List[str]] = None,
-        custom: Optional[CustomMetadataDict] = None,
+        local_path: pathlib.Path | str,
+        url_path_segments: list[str] | None = None,
+        custom: CustomMetadataDict | None = None,
     ):
         # based on python-tuf basic_repo.py
         local_path = pathlib.Path(local_path)
@@ -400,7 +401,7 @@ class Roles(Base):
         # note we assume self.targets has been initialized
         self.targets.signed.targets[url_path] = target_file_info
 
-    def remove_target(self, local_path: Union[pathlib.Path, str]) -> bool:
+    def remove_target(self, local_path: pathlib.Path | str) -> bool:
         removed = False
         targets_dict = self.targets.signed.targets
         for target_url in targets_dict:
@@ -412,7 +413,7 @@ class Roles(Base):
             local_path.unlink()
         return removed
 
-    def add_public_key(self, role_name: str, public_key_path: Union[pathlib.Path, str]):
+    def add_public_key(self, role_name: str, public_key_path: pathlib.Path | str):
         """Import a public key from file and add it to the specified role."""
         # based on python-tuf basic_repo.py
         ssl_key = import_ed25519_publickey_from_file(filepath=str(public_key_path))
@@ -428,7 +429,7 @@ class Roles(Base):
         if hasattr(role, "signed"):
             role.signed.expires = in_(days)
 
-    def sign_role(self, role_name: str, private_key_path: Union[pathlib.Path, str]):
+    def sign_role(self, role_name: str, private_key_path: pathlib.Path | str):
         """
         Sign role using specified private key.
 
@@ -450,7 +451,7 @@ class Roles(Base):
         signer = SSlibSigner(ssl_key)
         getattr(self, role_name).sign(signer, append=True)
 
-    def file_path(self, role_name: str, version: Optional[int] = None):
+    def file_path(self, role_name: str, version: int | None = None):
         version_str = ""
         if role_name == Root.type and version is not None:
             # "... all released versions of root metadata files MUST always
@@ -495,7 +496,7 @@ class Roles(Base):
             client_root_file_path.unlink(missing_ok=True)
             shutil.copy(src=file_path, dst=client_root_file_path)
 
-    def get_latest_archive(self) -> Optional[TargetMeta]:
+    def get_latest_archive(self) -> TargetMeta | None:
         """
         Returns TargetMeta for latest archive.
 
@@ -518,7 +519,7 @@ class Roles(Base):
         return latest_archive
 
 
-class Repository(object):
+class Repository:
     """High-level tools for repository management."""
 
     config_filename = ".tufup-repo-config"
@@ -526,13 +527,13 @@ class Repository(object):
     def __init__(
         self,
         app_name: str,
-        app_version_attr: Optional[str] = None,
-        repo_dir: Union[pathlib.Path, str, None] = None,
-        keys_dir: Union[pathlib.Path, str, None] = None,
-        key_map: Optional[RolesDict] = None,
-        encrypted_keys: Optional[List[str]] = None,
-        expiration_days: Optional[RolesDict] = None,
-        thresholds: Optional[RolesDict] = None,
+        app_version_attr: str | None = None,
+        repo_dir: pathlib.Path | str | None = None,
+        keys_dir: pathlib.Path | str | None = None,
+        key_map: RolesDict | None = None,
+        encrypted_keys: list[str] | None = None,
+        expiration_days: RolesDict | None = None,
+        thresholds: RolesDict | None = None,
     ):
         if repo_dir is None:
             repo_dir = DEFAULT_REPO_DIR_NAME
@@ -556,8 +557,8 @@ class Repository(object):
         self.expiration_days = expiration_days
         self.thresholds = thresholds
         # keys and roles
-        self.keys: Optional[Keys] = None
-        self.roles: Optional[Roles] = None
+        self.keys: Keys | None = None
+        self.roles: Roles | None = None
         self.revoked_key_names = []
 
     @property
@@ -650,7 +651,7 @@ class Repository(object):
         instance._load_keys_and_roles(create_keys=False)
         return instance
 
-    def initialize(self, extra_key_dirs: Optional[List[pathlib.Path]] = None):
+    def initialize(self, extra_key_dirs: list[pathlib.Path] | None = None):
         """
         Initialize (or update) the local repository.
 
@@ -676,7 +677,7 @@ class Repository(object):
         if not self.roles.file_path("root").exists():
             self.publish_changes(private_key_dirs=[self.keys_dir] + extra_key_dirs)
 
-    def refresh_expiration_date(self, role_name: str, days: Optional[int] = None):
+    def refresh_expiration_date(self, role_name: str, days: int | None = None):
         if days is None:
             days = self.expiration_days.get(role_name)
         self.roles.set_expiration_date(role_name=role_name, days=days)
@@ -684,7 +685,7 @@ class Repository(object):
     def replace_key(
         self,
         old_key_name: str,
-        new_public_key_path: Union[pathlib.Path, str],
+        new_public_key_path: pathlib.Path | str,
         new_private_key_encrypted: bool,
     ):
         """
@@ -727,7 +728,7 @@ class Repository(object):
     def add_key(
         self,
         role_name: str,
-        public_key_path: Union[pathlib.Path, str],
+        public_key_path: pathlib.Path | str,
         encrypted: bool,
     ):
         """
@@ -749,10 +750,10 @@ class Repository(object):
 
     def add_bundle(
         self,
-        new_bundle_dir: Union[pathlib.Path, str],
-        new_version: Optional[str] = None,
+        new_bundle_dir: pathlib.Path | str,
+        new_version: str | None = None,
         skip_patch: bool = False,
-        custom_metadata: Optional[dict] = None,  # archive only
+        custom_metadata: dict | None = None,  # archive only
         required: bool = False,
     ):
         """
@@ -841,7 +842,7 @@ class Repository(object):
                     f"target {'removed' if removed else 'not found'}: {target_path}"
                 )
 
-    def publish_changes(self, private_key_dirs: List[Union[pathlib.Path, str]]):
+    def publish_changes(self, private_key_dirs: list[pathlib.Path | str]):
         """
         Publish all modified roles. That is, if a role has changed w.r.t. to
         the version on disk:
@@ -922,7 +923,7 @@ class Repository(object):
     def threshold_sign(
         self,
         role_name: str,
-        private_key_dirs: List[Union[pathlib.Path, str]],
+        private_key_dirs: list[pathlib.Path | str],
     ) -> int:
         """
         Sign the metadata file for a specific role, and save changes to disk.

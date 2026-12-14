@@ -3,10 +3,10 @@ import hashlib
 import logging
 import pathlib
 import re
-from typing import Dict, get_type_hints, Optional, TypedDict, Union
+from typing import TypedDict, get_type_hints
 
 import bsdiff4
-from packaging.version import Version, InvalidVersion
+from packaging.version import InvalidVersion, Version
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ def _immutable(value):
     return value
 
 
-class TargetMeta(object):
+class TargetMeta:
     filename_pattern = "{name}-{version}{suffix}"
     filename_regex = re.compile(
         r"^(?P<name>[\w-]+)-(?P<version>.+)(?P<suffix>\.tar\.gz|\.patch)$"
@@ -56,11 +56,11 @@ class TargetMeta(object):
 
     def __init__(
         self,
-        target_path: Union[None, str, pathlib.Path] = None,
-        name: Optional[str] = None,
-        version: Optional[str] = None,
-        is_archive: Optional[bool] = True,
-        custom: Optional[CustomMetadataDict] = None,
+        target_path: None | str | pathlib.Path = None,
+        name: str | None = None,
+        version: str | None = None,
+        is_archive: bool | None = True,
+        custom: CustomMetadataDict | None = None,
     ):
         """
         Initialize either with target_path, or with name, version, archive.
@@ -139,13 +139,13 @@ class TargetMeta(object):
         return self.path.name
 
     @property
-    def name(self) -> Optional[str]:
+    def name(self) -> str | None:
         """The app name."""
         match_dict = self.parse_filename(self.filename)
         return match_dict.get("name")
 
     @property
-    def version(self) -> Optional[Version]:
+    def version(self) -> Version | None:
         match_dict = self.parse_filename(self.filename)
         try:
             version = Version(match_dict.get("version", ""))
@@ -155,7 +155,7 @@ class TargetMeta(object):
         return version
 
     @property
-    def suffix(self) -> Optional[str]:
+    def suffix(self) -> str | None:
         """Returns the filename suffix, either '.tar.gz', '.patch', or None."""
         match_dict = self.parse_filename(self.filename)
         return match_dict.get("suffix")
@@ -189,12 +189,12 @@ class TargetMeta(object):
         return cls.filename_pattern.format(name=name, version=version, suffix=suffix)
 
 
-class Patcher(object):
+class Patcher:
     DEFAULT_HASH_ALGORITHM = "sha256"
 
     @staticmethod
     def _get_tar_size_and_hash(
-        tar_content: Optional[bytes] = None, algorithm: str = DEFAULT_HASH_ALGORITHM
+        tar_content: bytes | None = None, algorithm: str = DEFAULT_HASH_ALGORITHM
     ) -> dict:
         """
         Determines the size and hash of the specified data.
@@ -249,7 +249,7 @@ class Patcher(object):
         cls,
         src_path: pathlib.Path,
         dst_path: pathlib.Path,
-        patch_targets: Dict[TargetMeta, pathlib.Path],
+        patch_targets: dict[TargetMeta, pathlib.Path],
     ) -> None:
         """
         Applies one or more binary patch files to a source file in order to

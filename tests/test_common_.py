@@ -2,14 +2,14 @@ import gzip
 import hashlib
 import logging
 import pathlib
-from typing import Hashable
+from collections.abc import Hashable
 from unittest import TestCase
 
 import bsdiff4
 from packaging.version import Version
 
+from eztuf.common import Patcher, TargetMeta, _immutable  # noqa
 from tests import TempDirTestCase
-from eztuf.common import _immutable, Patcher, TargetMeta  # noqa
 
 
 class ImmutableTests(TestCase):

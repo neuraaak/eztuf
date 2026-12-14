@@ -1,44 +1,44 @@
 import copy
-import tarfile
-import unittest
-from datetime import date, datetime, timedelta
 import json
 import logging
 import pathlib
+import tarfile
+import unittest
+from datetime import date, datetime, timedelta
 from tempfile import TemporaryDirectory
 from time import sleep
 from unittest.mock import Mock, patch
 
 from securesystemslib.interface import (
-    generate_and_write_unencrypted_ed25519_keypair,
     generate_and_write_ed25519_keypair,
+    generate_and_write_unencrypted_ed25519_keypair,
     import_ed25519_publickey_from_file,
 )
 from tuf.api.metadata import (
+    TOP_LEVEL_ROLE_NAMES,
     Metadata,
     Role,
     Root,
-    Targets,
     Snapshot,
-    Timestamp,
     TargetFile,
-    TOP_LEVEL_ROLE_NAMES,
+    Targets,
+    Timestamp,
 )
 
-from tests import TempDirTestCase, TEST_REPO_DIR
-from eztuf.common import KEY_REQUIRED, TargetMeta
 import eztuf.repo  # for patching
+from eztuf.common import KEY_REQUIRED, TargetMeta
 from eztuf.repo import (
+    SUFFIX_PATCH,
+    SUFFIX_PUB,
     Base,
-    in_,
     Keys,
-    make_gztar_archive,
     Repository,
     Roles,
-    SUFFIX_PUB,
-    SUFFIX_PATCH,
+    in_,
+    make_gztar_archive,
 )
 from eztuf.utils.platform_specific import ON_WINDOWS
+from tests import TEST_REPO_DIR, TempDirTestCase
 
 mock_input = Mock(return_value="")
 
@@ -303,9 +303,7 @@ class RolesTests(TempDirTestCase):
         # prepare
         mock_keys = Mock()
         mock_keys.public = Mock()
-        mock_keys.roles = Mock(
-            return_value={name: None for name in TOP_LEVEL_ROLE_NAMES}
-        )
+        mock_keys.roles = Mock(return_value=dict.fromkeys(TOP_LEVEL_ROLE_NAMES))
         roles = Roles(dir_path=self.temp_dir_path)
         # test
         roles.initialize(keys=mock_keys)
@@ -319,7 +317,7 @@ class RolesTests(TempDirTestCase):
         # prepare
         mock_keys = Mock()
         mock_keys.public = Mock()
-        mock_keys.roles = Mock(return_value={n: None for n in TOP_LEVEL_ROLE_NAMES})
+        mock_keys.roles = Mock(return_value=dict.fromkeys(TOP_LEVEL_ROLE_NAMES))
         roles = Roles(dir_path=self.temp_dir_path)
         # set existing root role
         mock_root_role = Mock()
@@ -557,7 +555,7 @@ class RepositoryTests(TempDirTestCase):
         config_text = repo.get_config_file_path().read_text()
         print(config_text)
         config = json.loads(repo.get_config_file_path().read_text())
-        for key in kwargs.keys():
+        for key in kwargs:
             with self.subTest(msg=key):
                 self.assertEqual(kwargs[key].replace("\\", "/"), config[key])
 
@@ -578,7 +576,7 @@ class RepositoryTests(TempDirTestCase):
         print(config_path.read_text())
         # test
         config = Repository.load_config()
-        for key in mock_config.keys():
+        for key in mock_config:
             with self.subTest(msg=key):
                 self.assertEqual(mock_config[key].replace("\\", "/"), config[key])
 
@@ -619,7 +617,7 @@ class RepositoryTests(TempDirTestCase):
                 config_data["keys_dir"] = keys_dir_abs
                 self.assertEqual(
                     config_data,
-                    {key: getattr(repo, key) for key in config_data.keys()},
+                    {key: getattr(repo, key) for key in config_data},
                 )
                 self.assertTrue(mmock_load.called)
 

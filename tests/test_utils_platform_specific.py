@@ -1,24 +1,24 @@
-import pathlib
-from getpass import getuser
 import os
+import pathlib
 import subprocess
 import sys
 import tempfile
 import textwrap
-from time import sleep
 import unittest
+from getpass import getuser
+from time import sleep
 from unittest.mock import patch
 
-from tests import BASE_DIR, TempDirTestCase
 import eztuf.utils.platform_specific as ps
 from eztuf.utils.platform_specific import (
     ON_MAC,
     ON_WINDOWS,
     PLATFORM_SUPPORTED,
-    run_bat_as_admin,
     WIN_BATCH_PREFIX,
     WIN_BATCH_SUFFIX,
+    run_bat_as_admin,
 )
+from tests import BASE_DIR, TempDirTestCase
 
 _reason_platform_not_supported = (
     "install_update() is only actively supported on windows and mac"

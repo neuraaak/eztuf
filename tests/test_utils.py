@@ -44,21 +44,21 @@ class InputTests(unittest.TestCase):
         bool_inputs = iter([True, True, True, False])
         text_inputs = iter(["", new_item])
         # we use iterators to simulate sequences of user inputs
-        with patch.object(
-            eztuf.utils, "input_bool", lambda *_, **__: next(bool_inputs)
-        ):
-            with patch.object(
+        with (
+            patch.object(eztuf.utils, "input_bool", lambda *_, **__: next(bool_inputs)),
+            patch.object(
                 eztuf.utils,
                 "input_text",
                 lambda *_, **__: next(text_inputs) or item_default,
-            ):
-                expected = default + [item_default, new_item]
-                self.assertEqual(
-                    expected,
-                    eztuf.utils.input_list(
-                        prompt="", default=default, item_default=item_default
-                    ),
-                )
+            ),
+        ):
+            expected = default + [item_default, new_item]
+            self.assertEqual(
+                expected,
+                eztuf.utils.input_list(
+                    prompt="", default=default, item_default=item_default
+                ),
+            )
 
     def test_input_numeric(self):
         default = 1

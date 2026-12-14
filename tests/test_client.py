@@ -4,21 +4,20 @@ import io
 import logging
 import pathlib
 import shutil
-from typing import Optional
 import unittest
 from unittest.mock import Mock, patch
 
 import packaging.version
 import requests
 import requests.adapters
-from requests.auth import HTTPBasicAuth, _basic_auth_str
 import tuf.api.exceptions
+from requests.auth import HTTPBasicAuth, _basic_auth_str
 from tuf.ngclient import TargetFile
 
-from tests import TempDirTestCase, TEST_REPO_DIR
 import eztuf.client
-from eztuf.client import AuthRequestsFetcher, Client, SUFFIX_FAILED
+from eztuf.client import SUFFIX_FAILED, AuthRequestsFetcher, Client
 from eztuf.common import TargetMeta
+from tests import TEST_REPO_DIR, TempDirTestCase
 
 ROOT_FILENAME = "root.json"
 TARGETS_FILENAME = "targets.json"
@@ -58,7 +57,7 @@ class ClientTests(TempDirTestCase):
         )
 
     def mock_download_metadata(
-        self, rolename: str, length: int, version: Optional[int] = None
+        self, rolename: str, length: int, version: int | None = None
     ) -> bytes:
         if rolename == "root":
             # indicate current root is newest version

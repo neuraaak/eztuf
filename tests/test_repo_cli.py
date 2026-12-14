@@ -63,16 +63,15 @@ class ParserTests(unittest.TestCase):
 
     def test_get_parser_meta_json(self):
         parser = eztuf.repo.cli.get_parser()
-        args = "targets add 1.0 c:\\my_bundle_dir c:\\private_keys".split()
+        args = ["targets", "add", "1.0", "c:\\my_bundle_dir", "c:\\private_keys"]
         with self.subTest(msg="no metadata"):
             self.assertIsNone(parser.parse_args(args).meta)
         json_object = '{"changes": ["line 1", "line2"]}'
         with self.subTest(msg="valid json object"):
             options = parser.parse_args(args + ["-m", json_object])
             self.assertEqual(json.loads(json_object), options.meta)
-        with self.subTest(msg="invalid json"):
-            with self.assertRaises(SystemExit):
-                parser.parse_args(args + ["-m", "{"])
+        with self.subTest(msg="invalid json"), self.assertRaises(SystemExit):
+            parser.parse_args(args + ["-m", "{"])
         with self.subTest(msg="valid json but not an object"):
             with self.assertRaises(SystemExit):
                 parser.parse_args(args + ["-m", '["item 1", "item 2"]'])
@@ -88,7 +87,7 @@ class CommandTests(TempDirTestCase):
             keys_dir=self.temp_dir_path / "keys",
             key_map={name: [name] for name in role_names},
             encrypted_keys=[],
-            expiration_days={name: 1 for name in role_names},
+            expiration_days=dict.fromkeys(role_names, 1),
         )
         mock_return_config = Mock(return_value=self.config)
         mock_keys = Mock()
@@ -263,8 +262,8 @@ class CommandTests(TempDirTestCase):
             keys_dir="keys/dir",
             key_map={name: [name] for name in role_names},
             encrypted_keys=["root"],
-            expiration_days={name: 1 for name in role_names},
-            thresholds={name: 1 for name in role_names},
+            expiration_days=dict.fromkeys(role_names, 1),
+            thresholds=dict.fromkeys(role_names, 1),
         )
         default = ""
         with patch("builtins.input", Mock(return_value=default)):

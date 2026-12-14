@@ -1,16 +1,16 @@
-from copy import deepcopy
 import logging
 import pathlib
 import shutil
 import sys
 import tempfile
-from typing import Callable, Dict, Iterator, List, Optional, Tuple, Union
+from collections.abc import Callable, Iterator
+from copy import deepcopy
 from urllib import parse
 
 import requests
+import tuf.ngclient
 from requests.auth import AuthBase
 from tuf.api.exceptions import DownloadError, UnsignedMetadataError
-import tuf.ngclient
 
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
 from eztuf.utils.platform_specific import install_update
@@ -33,9 +33,9 @@ class Client(tuf.ngclient.Updater):
         metadata_base_url: str,
         target_dir: pathlib.Path,
         target_base_url: str,
-        extract_dir: Optional[pathlib.Path] = None,
+        extract_dir: pathlib.Path | None = None,
         refresh_required: bool = False,
-        session_auth: Optional[Dict[str, Union[Tuple[str, str], AuthBase]]] = None,
+        session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
         **kwargs,
     ):
         # tuf.ngclient.Updater.__init__ loads local root metadata automatically
@@ -52,9 +52,9 @@ class Client(tuf.ngclient.Updater):
         self.refresh_required = refresh_required
         self.current_archive = TargetMeta(name=app_name, version=current_version)
         self.current_archive_local_path = target_dir / self.current_archive.path
-        self.new_archive_local_path: Optional[pathlib.Path] = None
-        self.new_archive_info: Optional[tuf.ngclient.TargetFile] = None
-        self.new_targets: Optional[dict] = None
+        self.new_archive_local_path: pathlib.Path | None = None
+        self.new_archive_info: tuf.ngclient.TargetFile | None = None
+        self.new_targets: dict | None = None
         self.downloaded_target_files = {}
 
     @property
@@ -78,8 +78,8 @@ class Client(tuf.ngclient.Updater):
         return _trusted_target_metas
 
     def get_targetinfo(
-        self, target_path: Union[str, TargetMeta]
-    ) -> Optional[tuf.ngclient.TargetFile]:
+        self, target_path: str | TargetMeta
+    ) -> tuf.ngclient.TargetFile | None:
         """Extend Updater.get_targetinfo to handle TargetMeta input args."""
         if isinstance(target_path, TargetMeta):
             target_path = target_path.target_path_str
@@ -96,8 +96,8 @@ class Client(tuf.ngclient.Updater):
     def download_and_apply_update(
         self,
         skip_confirmation: bool = False,
-        install: Optional[Callable] = None,
-        progress_hook: Optional[Callable] = None,
+        install: Callable | None = None,
+        progress_hook: Callable | None = None,
         **kwargs,
     ):
         """
@@ -139,10 +139,10 @@ class Client(tuf.ngclient.Updater):
 
     def check_for_updates(
         self,
-        pre: Optional[str] = None,
+        pre: str | None = None,
         patch: bool = True,
         ignore_required: bool = False,
-    ) -> Optional[TargetMeta]:
+    ) -> TargetMeta | None:
         """
         Check if any updates are available, based on current app version.
 
@@ -250,7 +250,7 @@ class Client(tuf.ngclient.Updater):
             logger.debug("no new archives found")
         return new_archive_meta
 
-    def _download_updates(self, progress_hook: Optional[Callable]) -> bool:
+    def _download_updates(self, progress_hook: Callable | None) -> bool:
         # download the new targets selected in check_for_updates
         for target_meta, target_file in self.new_targets.items():
             # check if the target file has already been downloaded
@@ -336,7 +336,7 @@ class AuthRequestsFetcher(tuf.ngclient.RequestsFetcher):
     # RequestsFetcher is public as of python-tuf v2.1.0 (see python-tuf #2277)
     def __init__(
         self,
-        session_auth: Optional[Dict[str, Union[Tuple[str, str], AuthBase]]] = None,
+        session_auth: dict[str, tuple[str, str] | AuthBase] | None = None,
     ) -> None:
         """
         This extends the default tuf RequestsFetcher, so we can specify
@@ -380,7 +380,7 @@ class AuthRequestsFetcher(tuf.ngclient.RequestsFetcher):
 
         def progress(
             bytes_new: int,
-            _cache: List[int] = [],  # noqa: mutable default intentional
+            _cache: list[int] = [],  # noqa: mutable default intentional
         ):
             # mutable default is used to keep track of downloaded chunk sizes
             _cache.append(bytes_new)

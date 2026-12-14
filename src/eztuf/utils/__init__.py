@@ -2,14 +2,13 @@ import logging
 import pathlib
 import shutil
 import sys
-from typing import List, Optional, Union
 
 utils_logger = logging.getLogger(__name__)
 
 _INPUT_SEPARATOR = " "
 
 
-def remove_path(path: Union[pathlib.Path, str]) -> bool:
+def remove_path(path: pathlib.Path | str) -> bool:
     """
     Recursively remove directory or file at specified path.
 
@@ -73,8 +72,8 @@ def input_bool(prompt: str, default: bool) -> bool:
 
 
 def input_list(
-    prompt: str, default: List[str], item_default: Optional[str] = None
-) -> List[str]:
+    prompt: str, default: list[str], item_default: str | None = None
+) -> list[str]:
     new_list = []
     log_print(message=prompt, level=logging.DEBUG, logger=utils_logger)
     # handle existing items
@@ -101,9 +100,7 @@ def input_numeric(prompt: str, default: int) -> int:
         return default
 
 
-def input_text(
-    prompt: str, default: Optional[str], optional: bool = False
-) -> Optional[str]:
+def input_text(prompt: str, default: str | None, optional: bool = False) -> str | None:
     answer = None
     prompt += f" (default: {default})"
     prompt += " [optional]" if optional else ""
