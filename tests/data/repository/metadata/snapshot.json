@@ -1,13 +1,13 @@
 {
  "signatures": [
   {
-   "keyid": "5ef48ab6f5398d2bf17f1f4c4fc0e0440c4aa3734a05ae523561e02e8a99957a",
-   "sig": "5b6c5ce5c2333b93a8f0e86b68fca178b301ee33db6db1df3ed9620e738c9b097886a5b8b8c7b297083f91ca3ca30167e6d9f576e033f01a36471a64bca22708"
+   "keyid": "254364f34094e586c67d6034ea6ec12023a179eaa38c13e2093a32a666b1fdfd",
+   "sig": "4eebfac01236e922cae517f9a2b1107ed2675e86f2ca497eb013859eb5b938648f92430579ddd6f77dc4de0a014e6e4c20a83f7c6606d5262f5f881bc8b4340a"
   }
  ],
  "signed": {
   "_type": "snapshot",
-  "expires": "2051-07-25T16:49:51Z",
+  "expires": "2054-05-01T19:40:37Z",
   "meta": {
    "targets.json": {
     "version": 6

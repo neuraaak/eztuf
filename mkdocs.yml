@@ -74,6 +74,7 @@ theme:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - Key Files: key-files.md
   - Origin & Credits: origin.md
   - Roadmap: roadmap.md
   - Development: development.md

@@ -1,1 +1,8 @@
-{"keytype": "ed25519", "scheme": "ed25519", "keyid_hash_algorithms": ["sha256", "sha512"], "keyval": {"public": "4e156bc0a9ba4cce79cd53405d597a906f70e6b4a737c96b21fb69ca8d0c0efc"}}
+{
+ "keyid": "a521e28fb5691e56d621be838121c3369357cb13c762a2cb829d121e239e5a36",
+ "keytype": "ed25519",
+ "keyval": {
+  "public": "19abfcd1e2b1c60c9b0b2b868dc2af706d9d2c9c3bfafb2b9a1dff8f41bea8dd"
+ },
+ "scheme": "ed25519"
+}

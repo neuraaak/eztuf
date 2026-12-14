@@ -1,51 +1,51 @@
 {
  "signatures": [
   {
-   "keyid": "d4ec748f9476f9f7e1f0a247b917dde4abe8a024de9ba34c7458b41bec8be6b2",
-   "sig": "6970cde311f0bdf21335dbb80d1500215febf441b74e800445f25810f48b503f962eea2d314865336ccc83aae308d493707d2eca0f852496a4c1555e9eb7d301"
+   "keyid": "a521e28fb5691e56d621be838121c3369357cb13c762a2cb829d121e239e5a36",
+   "sig": "65e49bc14399a2f31a2f9ed2f7971c9934a653811f1b04b1f355046e1349d832d74de0d7cbc325ba7ce84dc04fab7d84895e16676e67aeba9682405abea7470e"
   },
   {
-   "keyid": "b7ad916e4138911155b771d0ede66666e9647e7fb6c85a1904be97dee5653568",
-   "sig": "4977d4109d9e7ba2a51e34988c5c45fe0a7e81b0edc64d0de428b362ca8397056cb168c85c764d44dc63124e085d7bfa9907bb702c656040bc912bcc1ec1ac0a"
+   "keyid": "da51f083b39157beb36d2d8a467155167762268278ed331f13f216fe61a2763b",
+   "sig": "ea56f635079ebeb495f8aecbac92a6b6ae8543b73f9bc353b1abc5d5a514ab0d0fee3036a740fbd7f6692c0f691bc531dbbf7e8bf8f6b588c713f5f940cc9406"
   }
  ],
  "signed": {
   "_type": "root",
   "consistent_snapshot": false,
-  "expires": "2051-07-25T16:49:47Z",
+  "expires": "2054-05-01T19:40:37Z",
   "keys": {
-   "5ef48ab6f5398d2bf17f1f4c4fc0e0440c4aa3734a05ae523561e02e8a99957a": {
+   "254364f34094e586c67d6034ea6ec12023a179eaa38c13e2093a32a666b1fdfd": {
     "keytype": "ed25519",
     "keyval": {
-     "public": "98dfc1375ce8818259ba23aa24bb596d6a60026e555285baccc1d3524677bcfe"
+     "public": "a1567ae535869b5acf927fa28f2853c31171d757697a9ac6aedd55abaadc581f"
     },
     "scheme": "ed25519"
    },
-   "b7ad916e4138911155b771d0ede66666e9647e7fb6c85a1904be97dee5653568": {
+   "88397ae483b45103ae40c4604237c45e318a52a19e37f391681c16b32487e1cc": {
     "keytype": "ed25519",
     "keyval": {
-     "public": "4cec23f563ae4d97e22c823ed8c3c2effed9ca568fab68179f0a338526003813"
+     "public": "fa951d8e2dd37cfd5a8852f3a8490d9379781b39760fd1d337c48e261918134d"
     },
     "scheme": "ed25519"
    },
-   "cd9930c92ac25c02a2f92ae3128b50459b53d7532ef9c0f364e78f388d5808a5": {
+   "a521e28fb5691e56d621be838121c3369357cb13c762a2cb829d121e239e5a36": {
     "keytype": "ed25519",
     "keyval": {
-     "public": "6849e4a7ca3e121cce7368dc939419fd2de031f4f33fc86083ff1bed4db8403a"
+     "public": "19abfcd1e2b1c60c9b0b2b868dc2af706d9d2c9c3bfafb2b9a1dff8f41bea8dd"
     },
     "scheme": "ed25519"
    },
-   "d4ec748f9476f9f7e1f0a247b917dde4abe8a024de9ba34c7458b41bec8be6b2": {
+   "b43b30882bf57888c7903e8ee49c67342f1687876648be227a19e440c1ad361d": {
     "keytype": "ed25519",
     "keyval": {
-     "public": "4e156bc0a9ba4cce79cd53405d597a906f70e6b4a737c96b21fb69ca8d0c0efc"
+     "public": "1151f0f18bf24b3ff55a4941e97a8a549003e64c21b1ef4f0776db2b4c6f33ef"
     },
     "scheme": "ed25519"
    },
-   "eddb87d254d513c1404d71e17620ecf5260e1836babdaa55197916c582f37a00": {
+   "da51f083b39157beb36d2d8a467155167762268278ed331f13f216fe61a2763b": {
     "keytype": "ed25519",
     "keyval": {
-     "public": "6479fe966d5b5fb11d3339c18b42235bbe2a49e54966d6d1bc6a79e7985aedf8"
+     "public": "5800e6ba018768ee7a82e1c59b98aa1bfcbe1c8bd7090e94eb27725c38ffd494"
     },
     "scheme": "ed25519"
    }
@@ -53,26 +53,26 @@
   "roles": {
    "root": {
     "keyids": [
-     "b7ad916e4138911155b771d0ede66666e9647e7fb6c85a1904be97dee5653568",
-     "d4ec748f9476f9f7e1f0a247b917dde4abe8a024de9ba34c7458b41bec8be6b2"
+     "a521e28fb5691e56d621be838121c3369357cb13c762a2cb829d121e239e5a36",
+     "da51f083b39157beb36d2d8a467155167762268278ed331f13f216fe61a2763b"
     ],
     "threshold": 2
    },
    "snapshot": {
     "keyids": [
-     "5ef48ab6f5398d2bf17f1f4c4fc0e0440c4aa3734a05ae523561e02e8a99957a"
+     "254364f34094e586c67d6034ea6ec12023a179eaa38c13e2093a32a666b1fdfd"
     ],
     "threshold": 1
    },
    "targets": {
     "keyids": [
-     "cd9930c92ac25c02a2f92ae3128b50459b53d7532ef9c0f364e78f388d5808a5"
+     "88397ae483b45103ae40c4604237c45e318a52a19e37f391681c16b32487e1cc"
     ],
     "threshold": 1
    },
    "timestamp": {
     "keyids": [
-     "eddb87d254d513c1404d71e17620ecf5260e1836babdaa55197916c582f37a00"
+     "b43b30882bf57888c7903e8ee49c67342f1687876648be227a19e440c1ad361d"
     ],
     "threshold": 1
    }

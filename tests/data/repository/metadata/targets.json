@@ -1,13 +1,13 @@
 {
  "signatures": [
   {
-   "keyid": "cd9930c92ac25c02a2f92ae3128b50459b53d7532ef9c0f364e78f388d5808a5",
-   "sig": "af58034e8d5e5d525da096ad8946b44a2e82882d5a2f400b84e9ce956412d42c31f75a274b566dfe0f13117988a3fe605512e0924c4e9bd06bc33002b1b0c606"
+   "keyid": "88397ae483b45103ae40c4604237c45e318a52a19e37f391681c16b32487e1cc",
+   "sig": "59be23df9b17b20a041afba91e523cb925d2aca48ba4a4959d7ffa118bd3ed82d4e419606e943fc77b1944c7147c4609f1e2c0df38b98065b0200561b3a3c701"
   }
  ],
  "signed": {
   "_type": "targets",
-  "expires": "2051-07-25T16:49:51Z",
+  "expires": "2054-05-01T19:40:37Z",
   "spec_version": "1.0.31",
   "targets": {
    "example_app-1.0.tar.gz": {
@@ -18,23 +18,23 @@
      "user": null
     },
     "hashes": {
-     "sha256": "223dfd468edbe36256dc119f8477ac4025279ae3705dec04a32002e81b10fd16"
+     "sha256": "31c9a78a7307e1dd78345de2db7dbf8f9716012401fb1f49b2fbdad0c64ef5d8"
     },
-    "length": 101613
+    "length": 101617
    },
    "example_app-2.0.patch": {
     "custom": {
      "tufup": {
-      "tar_hash": "855c631eb1a8d756bbad8441b76b5452505d292a162b3d497a60877fee2140b5",
+      "tar_hash": "5f8d8f1c2c043f007f70c3cb8746fbfca98c85fc8f6f1173a4d8e646eb35ef77",
       "tar_hash_algorithm": "sha256",
       "tar_size": 112640
      },
      "user": null
     },
     "hashes": {
-     "sha256": "f2be4504e464bd23c022772c7f3c011e0082295775a24e3fc986bb2504df0f53"
+     "sha256": "157f11b2bd4c598af43adb39857e862052fb7156bb49d1a1859c95e53185c1c7"
     },
-    "length": 318
+    "length": 305
    },
    "example_app-2.0.tar.gz": {
     "custom": {
@@ -50,23 +50,23 @@
      }
     },
     "hashes": {
-     "sha256": "d85f423a56427e522ac4d093a6ce94abcc2cc32f99b80a39b87832d8e4ba9ad8"
+     "sha256": "d5342c68b18c883da4de65cb4419f9e0c3daf34849ae1f1134814bc9040a0757"
     },
-    "length": 101744
+    "length": 101725
    },
    "example_app-3.0rc0.patch": {
     "custom": {
      "tufup": {
-      "tar_hash": "3cd260c121d05f4c6ed55b6e87569d3710e539e0a86e6fce98189ddca20c99f5",
+      "tar_hash": "15609e0ad01cce52ad698693ec9a253e81460ea5c7ede4402db301807d54c579",
       "tar_hash_algorithm": "sha256",
       "tar_size": 112640
      },
      "user": null
     },
     "hashes": {
-     "sha256": "01fa6f30ac54fd405dfb5bd6e39f71af572c8e341675f5b2822b35ec341ce6f9"
+     "sha256": "7a33662c3f10cc9fa5d8fd01899ecb68e7820eb0b61d7358f16c89ee27ea1bf6"
     },
-    "length": 323
+    "length": 304
    },
    "example_app-3.0rc0.tar.gz": {
     "custom": {
@@ -82,23 +82,23 @@
      }
     },
     "hashes": {
-     "sha256": "d7fa6ddd397282e8fa81924a31f340ebbcb8c082604c0549a38f5882cd3716c6"
+     "sha256": "c9ccb8babb016beb69b8fa1935d9fa071f49388cf9c6f997abd77f16456aafa1"
     },
-    "length": 101841
+    "length": 101835
    },
    "example_app-4.0a0.patch": {
     "custom": {
      "tufup": {
-      "tar_hash": "3d3efe43388f3bbae910af39232526ef624d1540cfbb69cf0d4c66b7d5dc4b45",
+      "tar_hash": "a582e293a8ea4ce20c7af1fc11ec1e1d31955477f307c66e076736fac76f4e12",
       "tar_hash_algorithm": "sha256",
       "tar_size": 112640
      },
      "user": null
     },
     "hashes": {
-     "sha256": "e19ccd94e60d1d817dcc44c481f4fb48f54fa335cc0bd7a7e60377a4f6ccf2ea"
+     "sha256": "d8df77b2b00d5c5e1146f2f44a1199ff776141900ab26eaaf4fcbf7413704705"
     },
-    "length": 100988
+    "length": 100984
    },
    "example_app-4.0a0.tar.gz": {
     "custom": {
@@ -114,9 +114,9 @@
      }
     },
     "hashes": {
-     "sha256": "05304765a0cb4e40cbd7ca2587aeb5f0db36cd9b617921e0d141bb91d3304e2c"
+     "sha256": "09517032aa01004910e05d66c4b296ea51bfb8f7467bd60561360e279f9054aa"
     },
-    "length": 101642
+    "length": 101632
    }
   },
   "version": 6

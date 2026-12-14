@@ -1,3 +1,4 @@
+import getpass
 import inspect
 import json
 import logging
@@ -15,16 +16,15 @@ import tarfile
 from collections.abc import Iterable
 from typing import Any, TypedDict
 
-from securesystemslib.exceptions import CryptoError
-from securesystemslib.interface import (
-    generate_and_write_ed25519_keypair_with_prompt,
-    generate_and_write_unencrypted_ed25519_keypair,
-    import_ed25519_privatekey_from_file,
-    import_ed25519_publickey_from_file,
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import (
+    BestAvailableEncryption,
+    Encoding,
+    NoEncryption,
+    PrivateFormat,
+    load_pem_private_key,
 )
-
-# SSlibKey see: https://github.com/secure-systems-lab/securesystemslib/pull/456
-from securesystemslib.signer import SSlibKey, SSlibSigner
+from securesystemslib.signer import CryptoSigner, SSlibKey
 from tuf.api.metadata import (
     SPECIFICATION_VERSION,
     TOP_LEVEL_ROLE_NAMES,
@@ -64,12 +64,15 @@ __all__ = [
     "DEFAULT_TARGETS_DIR_NAME",
     "in_",
     "Keys",
+    "load_signer",
     "make_gztar_archive",
+    "read_public_key",
     "Repository",
     "Roles",
     "SUFFIX_JSON",
     "SUFFIX_PUB",
     "TOP_LEVEL_ROLE_NAMES",
+    "write_public_key",
 ]
 
 # copied from python-tuf basic_repo.py
@@ -142,6 +145,67 @@ FILENAME_SNAPSHOT = Snapshot.type + SUFFIX_JSON
 FILENAME_TIMESTAMP = Timestamp.type + SUFFIX_JSON
 
 
+def write_public_key(public_key: SSlibKey, file_path: pathlib.Path) -> None:
+    """
+    Write a public key file: the SSlibKey dict plus its "keyid".
+
+    The key id is stored, not recomputed, so a key keeps the id under which
+    root metadata lists it (key files converted from tufup have legacy ids).
+    """
+    key_dict = {"keyid": public_key.keyid, **public_key.to_dict()}
+    file_path.write_text(json.dumps(key_dict, indent=1, sort_keys=True))
+
+
+def read_public_key(file_path: pathlib.Path | str) -> SSlibKey:
+    """Read a public key file written by write_public_key()."""
+    key_dict = json.loads(pathlib.Path(file_path).read_text())
+    return SSlibKey.from_dict(key_dict.pop("keyid"), key_dict)
+
+
+def _prompt_new_password(private_key_path: pathlib.Path) -> str:
+    while True:
+        password = getpass.getpass(
+            f"Enter password to encrypt private key file '{private_key_path}' "
+            "(leave empty if key should not be encrypted): "
+        )
+        if password == getpass.getpass("Confirm password: "):
+            return password
+        print("Passwords do not match, try again.")
+
+
+def load_signer(
+    private_key_path: pathlib.Path | str, public_key: SSlibKey | None = None
+) -> CryptoSigner:
+    """
+    Load a PEM (PKCS#8) private key file as a CryptoSigner.
+
+    The password is prompted for only if the key turns out to be encrypted.
+    Pass the matching public key to keep its key id; without it, the default
+    key id is derived from the private key.
+    """
+    private_key_path = pathlib.Path(private_key_path)
+    private_pem = private_key_path.read_bytes()
+    try:
+        private_key = load_pem_private_key(private_pem, password=None)
+    except TypeError:
+        # raised by cryptography if the key is encrypted and no password given
+        logger.debug(f"private key is encrypted: {private_key_path}")
+        password = getpass.getpass(
+            f"Enter password to decrypt private key file '{private_key_path}': "
+        )
+        private_key = load_pem_private_key(private_pem, password=password.encode())
+    derived_key = SSlibKey.from_crypto(private_key.public_key())
+    if public_key is None:
+        public_key = derived_key
+    elif (public_key.keytype, public_key.scheme, public_key.keyval) != (
+        derived_key.keytype,
+        derived_key.scheme,
+        derived_key.keyval,
+    ):
+        raise ValueError(f"public key does not match private key {private_key_path}")
+    return CryptoSigner(private_key, public_key)
+
+
 class Base:
     def __init__(self, dir_path: pathlib.Path | str | None):
         """
@@ -182,10 +246,10 @@ class Keys(Base):
         self.key_map = key_map
         self.thresholds = thresholds
         # top-level roles
-        self.root: list[dict[str, Any]] = []
-        self.targets: list[dict[str, Any]] = []
-        self.snapshot: list[dict[str, Any]] = []
-        self.timestamp: list[dict[str, Any]] = []
+        self.root: list[SSlibKey] = []
+        self.targets: list[SSlibKey] = []
+        self.snapshot: list[SSlibKey] = []
+        self.timestamp: list[SSlibKey] = []
         # import public keys from dir_path, if it exists
         self.import_all_public_keys()
 
@@ -200,8 +264,8 @@ class Keys(Base):
             key_name = role_name
         public_key_path = self.public_key_path(key_name=key_name)
         if public_key_path.exists():
-            ssl_key = import_ed25519_publickey_from_file(filepath=str(public_key_path))
-            getattr(self, role_name).append(ssl_key)
+            public_key = read_public_key(public_key_path)
+            getattr(self, role_name).append(public_key)
             logger.debug(f"public key imported: {public_key_path}")
         else:
             logger.debug(f"file does not exist: {public_key_path}")
@@ -225,21 +289,33 @@ class Keys(Base):
     def create_key_pair(
         private_key_path: pathlib.Path, encrypted: bool
     ) -> pathlib.Path:
-        if encrypted:
-            # encrypt private key
-            logger.debug("set encryption password for private key")
-            generate_keypair = generate_and_write_ed25519_keypair_with_prompt
-        else:
-            # do not encrypt private key (for automated signing)
-            generate_keypair = generate_and_write_unencrypted_ed25519_keypair
         public_key_path = private_key_path.with_suffix(SUFFIX_PUB)
         proceed = True
         if public_key_path.exists():
             logger.warning(f"Public key already exists: {public_key_path}")
             proceed = input("Overwrite key pair? [n]/y") == "y"
         if proceed:
-            file_path_str = generate_keypair(filepath=str(private_key_path))
-            logger.info(f"key-pair created: {file_path_str}, {public_key_path}")
+            encryption = NoEncryption()
+            if encrypted:
+                logger.debug("set encryption password for private key")
+                password = _prompt_new_password(private_key_path)
+                if password:
+                    encryption = BestAvailableEncryption(password.encode())
+                else:
+                    logger.warning(f"Private key not encrypted: {private_key_path}")
+            private_key = Ed25519PrivateKey.generate()
+            private_key_path.write_bytes(
+                private_key.private_bytes(
+                    encoding=Encoding.PEM,
+                    format=PrivateFormat.PKCS8,
+                    encryption_algorithm=encryption,
+                )
+            )
+            write_public_key(
+                public_key=SSlibKey.from_crypto(private_key.public_key()),
+                file_path=public_key_path,
+            )
+            logger.info(f"key-pair created: {private_key_path}, {public_key_path}")
         return public_key_path
 
     def private_key_path(self, key_name: str) -> pathlib.Path:
@@ -251,25 +327,30 @@ class Keys(Base):
     def public(self):
         # return a dict that maps key ids to *public* key objects
         return {
-            ssl_key["keyid"]: SSlibKey.from_securesystemslib_key(key_dict=ssl_key)
-            for attr_name, ssl_keys in vars(self).items()
+            public_key.keyid: public_key
+            for attr_name, public_keys in vars(self).items()
             if attr_name in TOP_LEVEL_ROLE_NAMES
-            for ssl_key in ssl_keys
+            for public_key in public_keys
         }
 
     def roles(self):
         # return a dict that maps role names to key ids and key thresholds
         roles_map = dict()
         for role_name in TOP_LEVEL_ROLE_NAMES:
-            ssl_keys = getattr(self, role_name)
+            public_keys = getattr(self, role_name)
             role_keys = None
-            if ssl_keys:
-                unique_key_ids = list(set(ssl_key["keyid"] for ssl_key in ssl_keys))
+            if public_keys:
+                unique_key_ids = list({key.keyid for key in public_keys})
                 role_keys = Role(
                     keyids=unique_key_ids, threshold=self.thresholds[role_name]
                 )
             roles_map[role_name] = role_keys
         return roles_map
+
+    def find_public_key(self, key_name: str) -> pathlib.Path | None:
+        """Return the path to the public key file, if it exists in the keystore."""
+        public_key_path = self.public_key_path(key_name=key_name)
+        return public_key_path if public_key_path.exists() else None
 
     @classmethod
     def find_private_key(
@@ -416,10 +497,7 @@ class Roles(Base):
     def add_public_key(self, role_name: str, public_key_path: pathlib.Path | str):
         """Import a public key from file and add it to the specified role."""
         # based on python-tuf basic_repo.py
-        ssl_key = import_ed25519_publickey_from_file(filepath=str(public_key_path))
-        self.root.signed.add_key(
-            role=role_name, key=SSlibKey.from_securesystemslib_key(ssl_key)
-        )
+        self.root.signed.add_key(role=role_name, key=read_public_key(public_key_path))
 
     def set_signature_threshold(self, role_name: str, threshold: int):
         self.root.signed.roles[role_name].threshold = threshold
@@ -429,26 +507,26 @@ class Roles(Base):
         if hasattr(role, "signed"):
             role.signed.expires = in_(days)
 
-    def sign_role(self, role_name: str, private_key_path: pathlib.Path | str):
+    def sign_role(
+        self,
+        role_name: str,
+        private_key_path: pathlib.Path | str,
+        public_key_path: pathlib.Path | str | None = None,
+    ):
         """
         Sign role using specified private key.
 
         We sign off on the role.signed part, and the signature is added to
         the role.signatures list.
+
+        The signature carries the key id from public_key_path, if specified,
+        otherwise the default key id derived from the private key.
         """
         # based on python-tuf basic_repo.py
-        try:
-            # assume unencrypted
-            ssl_key = import_ed25519_privatekey_from_file(
-                filepath=str(private_key_path), prompt=False
-            )
-        except CryptoError as e:
-            # possibly encrypted: try to import with password
-            logger.debug(f"private key import attempt without password failed: {e}")
-            ssl_key = import_ed25519_privatekey_from_file(
-                filepath=str(private_key_path), prompt=True
-            )
-        signer = SSlibSigner(ssl_key)
+        public_key = None
+        if public_key_path is not None:
+            public_key = read_public_key(public_key_path)
+        signer = load_signer(private_key_path=private_key_path, public_key=public_key)
         getattr(self, role_name).sign(signer, append=True)
 
     def file_path(self, role_name: str, version: int | None = None):
@@ -696,9 +774,7 @@ class Repository:
         self.revoked_key_names = []
         # Load old public key from file to obtain its key_id
         public_key_path = self.keys.public_key_path(key_name=old_key_name)
-        old_key_id = import_ed25519_publickey_from_file(filepath=str(public_key_path))[
-            "keyid"
-        ]
+        old_key_id = read_public_key(public_key_path).keyid
         # Get new key name from public key path
         new_public_key_path = pathlib.Path(new_public_key_path)  # force path
         # A key may be used for multiple roles, so we check the key id for
@@ -950,6 +1026,7 @@ class Repository:
                 self.roles.sign_role(
                     role_name=role_name,
                     private_key_path=private_key_path,
+                    public_key_path=self.keys.find_public_key(key_name=key_name),
                 )
                 signature_count += 1
                 if key_name in self.revoked_key_names:
