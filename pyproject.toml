@@ -39,9 +39,19 @@ classifiers = [
 # Core production dependencies for runtime
 # ///////////////////////////////////////////////////////////////
 
-# 0.0.1 reserves the name and ships no update logic: no runtime dependency yet.
-# python-tuf comes in with the port of tufup.
-dependencies = []
+# Same runtime dependencies as tufup 0.9.0, still on python-tuf 4 (see #7).
+# bsdiff4 is relaxed from tufup's 1.2.* pin: 1.2 ships no wheel for Python 3.13+.
+dependencies = [
+    "bsdiff4>=1.2,<2",
+    "packaging>=21.3",
+    "requests>=2.19.1",
+    "securesystemslib[crypto,pynacl]>=0.26,<0.32",
+    "setuptools>=65.5.1",
+    "tuf==4.0.*",
+]
+
+[project.scripts]
+eztuf = "eztuf:main"
 
 # ///////////////////////////////////////////////////////////////
 # 🛠️ OPTIONAL DEPENDENCIES

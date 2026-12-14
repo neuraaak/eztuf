@@ -253,6 +253,8 @@ site/
 *.crt
 credentials/
 keys/
+# Test keystore from tufup: throwaway keys the test suite signs with
+!tests/data/keystore/**
 
 # =============================================================================
 # ADDITIONAL PATTERNS
