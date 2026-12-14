@@ -12,6 +12,9 @@ from eztuf.repo.migrate import migrate_keys
 
 logger = logging.getLogger(__name__)
 
+_DONE = "Done."
+_PUBLISHING = "Publishing changes..."
+
 HELP = {
     "version": "show version and exit",
     "common_key_dirs": "Directories to search for private and/or public keys.",
@@ -280,7 +283,7 @@ def _cmd_init(options: argparse.Namespace):
     # create directories, keys, and root metadata file
     _print_info("Initializing repository...")
     repository.initialize()
-    _print_info("Done.")
+    _print_info(_DONE)
 
 
 def _cmd_keys(options: argparse.Namespace):
@@ -314,9 +317,9 @@ def _cmd_keys(options: argparse.Namespace):
             encrypted=options.encrypted,
         )
     if options.subcommand in ["add", "replace"]:
-        _print_info("Publishing changes...")
+        _print_info(_PUBLISHING)
         repository.publish_changes(private_key_dirs=options.key_dirs)
-    _print_info("Done.")
+    _print_info(_DONE)
 
 
 def _cmd_targets(options: argparse.Namespace):
@@ -334,9 +337,9 @@ def _cmd_targets(options: argparse.Namespace):
     elif options.subcommand == "remove-latest":
         _print_info("Removing latest bundle...")
         repository.remove_latest_bundle()
-    _print_info("Publishing changes...")
+    _print_info(_PUBLISHING)
     repository.publish_changes(private_key_dirs=options.key_dirs)
-    _print_info("Done.")
+    _print_info(_DONE)
 
 
 def _cmd_sign(options: argparse.Namespace):
@@ -352,7 +355,7 @@ def _cmd_sign(options: argparse.Namespace):
         repository.refresh_expiration_date(role_name=options.role_name, days=days)
         # also update version and expiration date for dependent roles, and sign
         # modified roles
-        _print_info("Publishing changes...")
+        _print_info(_PUBLISHING)
         repository.publish_changes(private_key_dirs=options.key_dirs)
     else:
         # sign without changing the signed metadata (for threshold signing)
@@ -361,7 +364,7 @@ def _cmd_sign(options: argparse.Namespace):
             role_name=options.role_name,
             private_key_dirs=options.key_dirs,
         )
-    _print_info("Done.")
+    _print_info(_DONE)
 
 
 def _cmd_migrate_keys(options: argparse.Namespace):
@@ -371,4 +374,4 @@ def _cmd_migrate_keys(options: argparse.Namespace):
         source_dir=options.source_dir, target_dir=options.target_dir
     )
     _print_info(f"{len(converted)} key file(s) written to {options.target_dir}.")
-    _print_info("Done.")
+    _print_info(_DONE)

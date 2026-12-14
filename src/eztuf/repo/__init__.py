@@ -11,6 +11,7 @@ import tarfile
 from collections.abc import Iterable
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
+from importlib.machinery import ModuleSpec
 from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -81,19 +82,11 @@ def in_(days: float) -> datetime:
     return datetime.now(UTC).replace(microsecond=0) + timedelta(days=days)
 
 
-def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
-    """
-    Read a module attribute, e.g. "my_app.__version__", without importing the
-    module if possible.
+_NOT_FOUND = object()
 
-    Same lookup as ``setuptools.config.expand.read_attr``, which tufup used: the
-    module is searched in root_dir (default: cwd), then on sys.path, and its
-    source is parsed for a literal assignment to the attribute. The module is
-    imported only when that fails.
-    """
-    module_name, _, attr_name = attr_desc.rpartition(".")
-    module_name = module_name or "__init__"
-    root_dir = pathlib.Path.cwd() if root_dir is None else root_dir
+
+def _find_module_spec(module_name: str, root_dir: pathlib.Path) -> ModuleSpec:
+    """Find a module in root_dir, or else on sys.path."""
     path_start = root_dir.joinpath(*module_name.split("."))
     candidates = [
         path_start.with_name(path_start.name + ".py"),
@@ -106,21 +99,47 @@ def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
     spec = spec or importlib.util.find_spec(module_name)
     if spec is None:
         raise ModuleNotFoundError(module_name)
-    # static lookup
+    return spec
+
+
+def _find_literal_assignment(source_path: pathlib.Path, name: str) -> Any:
+    """
+    Return the literal value assigned to name at the top level of a module
+    source, or _NOT_FOUND if there is none or the value is not a literal.
+    """
+    tree = ast.parse(source_path.read_bytes())
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign):
+            targets, value = statement.targets, statement.value
+        elif isinstance(statement, ast.AnnAssign) and statement.value:
+            targets, value = [statement.target], statement.value
+        else:
+            continue
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
+            try:
+                return ast.literal_eval(value)
+            except (ValueError, TypeError, SyntaxError):
+                return _NOT_FOUND  # not a literal: fall back to import
+    return _NOT_FOUND
+
+
+def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
+    """
+    Read a module attribute, e.g. "my_app.__version__", without importing the
+    module if possible.
+
+    Same lookup as ``setuptools.config.expand.read_attr``, which tufup used: the
+    module is searched in root_dir (default: cwd), then on sys.path, and its
+    source is parsed for a literal assignment to the attribute. The module is
+    imported only when that fails.
+    """
+    module_name, _, attr_name = attr_desc.rpartition(".")
+    module_name = module_name or "__init__"
+    spec = _find_module_spec(module_name, root_dir or pathlib.Path.cwd())
     if spec.origin and spec.origin.endswith(".py"):
-        tree = ast.parse(pathlib.Path(spec.origin).read_bytes())
-        for statement in tree.body:
-            if isinstance(statement, ast.Assign):
-                targets, value = statement.targets, statement.value
-            elif isinstance(statement, ast.AnnAssign) and statement.value:
-                targets, value = [statement.target], statement.value
-            else:
-                continue
-            if any(isinstance(t, ast.Name) and t.id == attr_name for t in targets):
-                try:
-                    return ast.literal_eval(value)
-                except (ValueError, TypeError, SyntaxError):
-                    break  # not a literal: fall back to import
+        value = _find_literal_assignment(pathlib.Path(spec.origin), attr_name)
+        if value is not _NOT_FOUND:
+            return value
     # import the module
     module = sys.modules.get(module_name)
     if module is None:
@@ -177,6 +196,10 @@ def make_gztar_archive(
 RolesDict = dict[str, Any]
 
 
+_ROOT_METADATA = "root metadata"
+_TARGETS_METADATA = "targets metadata"
+
+
 def _require[T](value: T | None, name: str) -> T:
     """Return value, or raise if it has not been loaded yet."""
     if value is None:
@@ -189,8 +212,13 @@ DEFAULT_KEYS_DIR_NAME = "keystore"
 DEFAULT_META_DIR_NAME = "metadata"
 DEFAULT_TARGETS_DIR_NAME = "targets"
 DEFAULT_KEY_MAP: RolesDict = {key: [key] for key in TOP_LEVEL_ROLE_NAMES}
-DEFAULT_EXPIRATION_DAYS = RolesDict(root=365, targets=7, snapshot=7, timestamp=1)
-DEFAULT_THRESHOLDS = RolesDict(root=1, targets=1, snapshot=1, timestamp=1)
+DEFAULT_EXPIRATION_DAYS: RolesDict = {
+    "root": 365,
+    "targets": 7,
+    "snapshot": 7,
+    "timestamp": 1,
+}
+DEFAULT_THRESHOLDS: RolesDict = {"root": 1, "targets": 1, "snapshot": 1, "timestamp": 1}
 SUFFIX_JSON = ".json"
 SUFFIX_PUB = ".pub"
 FILENAME_ROOT = Root.type + SUFFIX_JSON
@@ -540,13 +568,13 @@ class Roles(Base):
             # todo: handle creation of patch metadata here?
             # todo: should we verify that custom is a dict?
             target_file_info.unrecognized_fields["custom"] = custom
-        targets = _require(self.targets, "targets metadata")
+        targets = _require(self.targets, _TARGETS_METADATA)
         targets.signed.targets[url_path] = target_file_info
 
     def remove_target(self, local_path: pathlib.Path | str) -> bool:
         local_path = pathlib.Path(local_path)
         removed = False
-        targets_dict = _require(self.targets, "targets metadata").signed.targets
+        targets_dict = _require(self.targets, _TARGETS_METADATA).signed.targets
         for target_url in targets_dict:
             # assume target filenames only occur once
             if target_url.endswith(local_path.name):
@@ -559,11 +587,11 @@ class Roles(Base):
     def add_public_key(self, role_name: str, public_key_path: pathlib.Path | str):
         """Import a public key from file and add it to the specified role."""
         # based on python-tuf basic_repo.py
-        root = _require(self.root, "root metadata")
+        root = _require(self.root, _ROOT_METADATA)
         root.signed.add_key(role=role_name, key=read_public_key(public_key_path))
 
     def set_signature_threshold(self, role_name: str, threshold: int):
-        _require(self.root, "root metadata").signed.roles[
+        _require(self.root, _ROOT_METADATA).signed.roles[
             role_name
         ].threshold = threshold
 
@@ -855,7 +883,7 @@ class Repository:
             try:
                 # remove old key_id from roles dict, if found, and remove key
                 # from keys dict if it is no longer used by any roles
-                root = _require(self._loaded_roles.root, "root metadata")
+                root = _require(self._loaded_roles.root, _ROOT_METADATA)
                 root.signed.revoke_key(role=role_name, keyid=old_key_id)
                 # move old key name from key_map to revoked_key_map
                 self.key_map[role_name].remove(old_key_name)
@@ -1053,7 +1081,7 @@ class Repository:
                         role_name="targets", version=None
                     ).exists():
                         targets = _require(
-                            self._loaded_roles.targets, "targets metadata"
+                            self._loaded_roles.targets, _TARGETS_METADATA
                         )
                         targets.signed.version += 1
                 elif role_name == "targets":
@@ -1072,7 +1100,7 @@ class Repository:
             else:
                 logger.info(f"No changes detected for {role_name}.")
                 # Check if signature count meets threshold
-                root = _require(self._loaded_roles.root, "root metadata")
+                root = _require(self._loaded_roles.root, _ROOT_METADATA)
                 threshold = root.signed.roles[role_name].threshold
                 if len(role.signatures) < threshold:
                     logger.info(f"{role_name} threshold not met. Trying to sign...")

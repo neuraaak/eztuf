@@ -273,8 +273,8 @@ class Client(tuf.ngclient.Updater):
             new_patches = {
                 target_meta: target_file
                 for target_meta, target_file in all_new_targets.items()
-                # i.e. version <= latest archive version
-                if target_meta.is_patch and not new_archive_meta < target_meta
+                if target_meta.is_patch
+                and _is_up_to(target_meta.version, new_archive_meta.version)
             }
             # determine size of patch update and archive update
             total_patch_size = sum(
@@ -324,6 +324,32 @@ class Client(tuf.ngclient.Updater):
             self.downloaded_target_files[target_meta] = pathlib.Path(local_path_str)
         return len(self.downloaded_target_files) == len(new_targets)
 
+    def _prepare_new_archive(self) -> pathlib.Path:
+        """
+        Check the downloaded full archive, or reconstruct it from the downloaded
+        patches, and return its path.
+        """
+        new_archive_local_path = self.new_archive_local_path
+        if new_archive_local_path is None:
+            raise ValueError("no new archive selected: call check_for_updates")
+        # either patch the current archive (if we have patches) or use new full archive
+        if next(iter(self.downloaded_target_files.keys())).is_archive:
+            # full archive is available
+            if len(self.downloaded_target_files) != 1:
+                raise ValueError("there should be only one downloaded *archive*")
+            if not new_archive_local_path.exists():
+                raise FileNotFoundError("the new archive file does not exist")
+        else:
+            # reconstruct full archive from patch(es)
+            if not all(target.is_patch for target in self.downloaded_target_files):
+                raise ValueError("all downloaded targets must be patches")
+            Patcher.patch_and_verify(
+                src_path=self.current_archive_local_path,
+                dst_path=new_archive_local_path,
+                patch_targets=self.downloaded_target_files,
+            )
+        return new_archive_local_path
+
     def _apply_updates(
         self,
         install: Callable,
@@ -336,26 +362,8 @@ class Client(tuf.ngclient.Updater):
         Note this has a side-effect: if self.extract_dir is not specified,
         an extract_dir is created in a platform-specific temporary location.
         """
-        # either patch the current archive (if we have patches) or use new full archive
-        new_archive_local_path = self.new_archive_local_path
         try:
-            if new_archive_local_path is None:
-                raise ValueError("no new archive selected: call check_for_updates")
-            if next(iter(self.downloaded_target_files.keys())).is_archive:
-                # full archive is available
-                if len(self.downloaded_target_files) != 1:
-                    raise ValueError("there should be only one downloaded *archive*")
-                if not new_archive_local_path.exists():
-                    raise FileNotFoundError("the new archive file does not exist")
-            else:
-                # reconstruct full archive from patch(es)
-                if not all(target.is_patch for target in self.downloaded_target_files):
-                    raise ValueError("all downloaded targets must be patches")
-                Patcher.patch_and_verify(
-                    src_path=self.current_archive_local_path,
-                    dst_path=new_archive_local_path,
-                    patch_targets=self.downloaded_target_files,
-                )
+            new_archive_local_path = self._prepare_new_archive()
         except Exception as e:
             # rename all failed targets in order to skip them (patches) or retry
             # them (archive) on the next run
@@ -488,6 +496,13 @@ def _is_allowed_release(version: Version | None, prereleases: str) -> bool:
     if version is None:
         return False
     return not version.pre or version.pre[0] in prereleases
+
+
+def _is_up_to(version: Version | None, latest: Version | None) -> bool:
+    """True if version <= latest (both versions are known to be valid here)."""
+    if version is None or latest is None:
+        raise TypeError("invalid version")
+    return version <= latest
 
 
 def _no_progress(bytes_new: int) -> None:

@@ -16,6 +16,7 @@ CURRENT_PLATFORM = platform.system()
 ON_WINDOWS = CURRENT_PLATFORM == "Windows"
 ON_MAC = CURRENT_PLATFORM == "Darwin"
 PLATFORM_SUPPORTED = ON_WINDOWS or ON_MAC
+_UNSUPPORTED_PLATFORM = "This platform is not supported."
 
 
 def install_update(
@@ -55,7 +56,7 @@ def install_update(
     elif ON_MAC:
         _install_update = _install_update_mac
     else:
-        raise RuntimeError("This platform is not supported.")
+        raise RuntimeError(_UNSUPPORTED_PLATFORM)
     return _install_update(
         src_dir=src_dir,
         dst_dir=dst_dir,
@@ -106,7 +107,7 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
     calling process exits.
     """
     if sys.platform != "win32":
-        raise RuntimeError("This platform is not supported.")
+        raise RuntimeError(_UNSUPPORTED_PLATFORM)
     from ctypes import windll
 
     # https://docs.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecutew
@@ -124,6 +125,24 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
             f"failed to run batch script as admin (ShellExecuteW returned {result})"
         )
     return success
+
+
+def _robocopy_options(
+    purge_dst_dir: bool,
+    exclude_from_purge: list[pathlib.Path | str] | None,
+    robocopy_options_override: list[str] | None,
+) -> list[str]:
+    """Collect the robocopy options for _install_update_win."""
+    if robocopy_options_override is not None:
+        # empty list [] simply clears all options
+        return robocopy_options_override
+    robocopy_options: list[str] = list(WIN_ROBOCOPY_OVERWRITE)
+    if purge_dst_dir:
+        robocopy_options.append(WIN_ROBOCOPY_PURGE)
+        if exclude_from_purge:
+            robocopy_options.append(WIN_ROBOCOPY_EXCLUDE_FROM_PURGE)
+            robocopy_options.extend(str(path) for path in exclude_from_purge)
+    return robocopy_options
 
 
 def _install_update_win(
@@ -180,18 +199,13 @@ def _install_update_win(
     """
     if batch_template_extra_kwargs is None:
         batch_template_extra_kwargs = {}
-    # collect robocopy options
-    if robocopy_options_override is None:
-        robocopy_options: list[str] = list(WIN_ROBOCOPY_OVERWRITE)
-        if purge_dst_dir:
-            robocopy_options.append(WIN_ROBOCOPY_PURGE)
-            if exclude_from_purge:
-                robocopy_options.append(WIN_ROBOCOPY_EXCLUDE_FROM_PURGE)
-                robocopy_options.extend(str(path) for path in exclude_from_purge)
-    else:
-        # empty list [] simply clears all options
-        robocopy_options = robocopy_options_override
-    options_str = " ".join(robocopy_options)
+    options_str = " ".join(
+        _robocopy_options(
+            purge_dst_dir=purge_dst_dir,
+            exclude_from_purge=exclude_from_purge,
+            robocopy_options_override=robocopy_options_override,
+        )
+    )
     # handle batch file output logging
     log_lines = ""
     if log_file_name:
@@ -228,7 +242,7 @@ def _install_update_win(
         # using the process_creation_flags argument
         if process_creation_flags is None:
             if sys.platform != "win32":
-                raise RuntimeError("This platform is not supported.")
+                raise RuntimeError(_UNSUPPORTED_PLATFORM)
             process_creation_flags = subprocess.CREATE_NEW_CONSOLE
         else:
             logger.debug("using custom process creation flags")

@@ -45,9 +45,7 @@ class InputTests(unittest.TestCase):
         text_inputs = iter(["", new_item])
         # we use iterators to simulate sequences of user inputs
         with (
-            patch.object(
-                eztuf._utils, "input_bool", lambda *_, **__: next(bool_inputs)
-            ),
+            patch.object(eztuf._utils, "input_bool", Mock(side_effect=bool_inputs)),
             patch.object(
                 eztuf._utils,
                 "input_text",
