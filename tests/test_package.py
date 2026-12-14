@@ -1,8 +1,11 @@
 """Smoke tests for the eztuf package."""
 
 import re
+from unittest import TestCase
 
 import pytest
+import tuf
+from packaging.version import Version
 
 import eztuf
 
@@ -20,3 +23,10 @@ def test_version_matches_pyproject() -> None:
     root = pathlib.Path(__file__).resolve().parents[1]
     data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     assert data["project"]["version"] == eztuf.__version__
+
+
+# Ported from tufup 0.9.0 (tests/test_package.py)
+class PackageTests(TestCase):
+    def test_tuf_version(self):
+        # quick & dirty regression test for issue 44
+        self.assertGreaterEqual(Version(tuf.__version__), Version("2"))

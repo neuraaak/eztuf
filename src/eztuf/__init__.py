@@ -6,13 +6,47 @@
 """eztuf: automated application updates built on python-tuf.
 
 Fork of tufup (https://github.com/dennisvang/tufup) by Dennis,
-updated to track recent python-tuf releases.
-
-Version 0.0.1 reserves the package name. It ships no update logic yet.
+updated to track recent python-tuf releases. This module is ported from
+tufup 0.9.0 (MIT License, Copyright (c) 2022 Dennis).
 """
 
-from __future__ import annotations
+import logging
+import sys
 
-from ._version import __version__
+from eztuf._version import __version__
+from eztuf.repo import cli
 
-__all__ = ["__version__"]
+__all__ = ["__version__", "main"]
+
+logger = logging.getLogger(__name__)
+
+
+def main(args=None):
+    # show version before anything else
+    print(f"eztuf {__version__}")
+
+    # default to --help
+    if args is None:
+        args = sys.argv[1:] or ["--help"]
+
+    # parse command line arguments
+    options = cli.get_parser().parse_args(args=args)
+
+    # exit if version is requested (printed above)
+    if options.version:
+        return
+
+    # cli debugging
+    if options.debug:
+        logging.basicConfig(level=logging.DEBUG, stream=sys.stdout, force=True)
+
+    # process command
+    try:
+        options.func(options)
+    except Exception:  # noqa
+        logger.exception(f"Failed to process command: {args}")
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    main()
