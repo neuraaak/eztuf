@@ -127,8 +127,8 @@ class ModuleTests(TempDirTestCase):
             self.assertIsInstance(archive, TargetMeta)
             self.assertEqual(exists, mock_input_no.called)
             self.assertTrue(archive.path.exists())
-            self.assertTrue(app_name in str(archive.path))
-            self.assertTrue(version in str(archive.path))
+            self.assertIn(app_name, str(archive.path))
+            self.assertIn(version, str(archive.path))
 
     def test_public_key_file_keeps_key_id(self):
         # a key id that differs from the default one (e.g. a legacy tufup key)
@@ -780,10 +780,7 @@ class RepositoryTests(TempDirTestCase):
             repo.initialize()
         self.assertIn("no private keys found", str(context.exception).lower())
         # test fix
-        try:
-            repo.initialize(extra_key_dirs=[private_key_dir])
-        except Exception as e:
-            self.fail(msg=f"unexpected exception: {e}")
+        repo.initialize(extra_key_dirs=[private_key_dir])
 
     def test_refresh_expiration_date(self):
         repo = Repository(

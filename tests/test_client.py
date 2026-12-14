@@ -520,11 +520,8 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         fetcher = AuthUrllib3Fetcher()
         fetcher.chunk_size = chunk_size
         # _chunks should work even if attach_progress_hook was not called
-        try:
-            for __ in fetcher._chunks(response=mock_response):
-                pass
-        except Exception as e:
-            self.fail(msg=f"_chunks raised an unexpected exception: {e}")
+        for __ in fetcher._chunks(response=mock_response):
+            pass
 
     def test__chunks_with_progress_hook(self):
         chunk_size = 10
