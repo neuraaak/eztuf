@@ -45,7 +45,7 @@ def remove_path(path: pathlib.Path | str) -> bool:
             path.unlink()
             utils_logger.debug(f"Removed file {path}")
     except Exception as e:
-        utils_logger.error(f"Failed to remove {path}: {e}")
+        utils_logger.exception(f"Failed to remove {path}: {e}")
         return False
     return True
 

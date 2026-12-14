@@ -148,17 +148,43 @@ class TargetMeta:
             return NotImplemented
         return vars(self) == vars(other)
 
+    def _versions(self, other) -> tuple[Version, Version]:
+        if self.version is None or other.version is None:
+            raise TypeError(f"cannot compare {self} and {other}: invalid version")
+        return self.version, other.version
+
     def __lt__(self, other):
         """
         This makes the object sortable, based on the *version* property,
         without having to specify an explicit sorting key. Note this
         disregards app name, platform, and suffixes.
+
+        The other ordering methods follow the same rule. They are written out
+        rather than derived with functools.total_ordering, because __eq__
+        compares every attribute and not only the version.
         """
         if type(other) is not type(self):
             return NotImplemented
-        if self.version is None or other.version is None:
-            raise TypeError(f"cannot compare {self} and {other}: invalid version")
-        return self.version < other.version
+        mine, theirs = self._versions(other)
+        return mine < theirs
+
+    def __le__(self, other):
+        if type(other) is not type(self):
+            return NotImplemented
+        mine, theirs = self._versions(other)
+        return mine <= theirs
+
+    def __gt__(self, other):
+        if type(other) is not type(self):
+            return NotImplemented
+        mine, theirs = self._versions(other)
+        return mine > theirs
+
+    def __ge__(self, other):
+        if type(other) is not type(self):
+            return NotImplemented
+        mine, theirs = self._versions(other)
+        return mine >= theirs
 
     @property
     def filename(self):
@@ -253,7 +279,7 @@ class Patcher:
         )
         for key in ["tar_size", "tar_hash"]:
             if result[key] != expected[key]:
-                raise Exception(f"verification failed: {key} mismatch")
+                raise ValueError(f"verification failed: {key} mismatch")
 
     @classmethod
     def diff_and_hash(

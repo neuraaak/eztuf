@@ -1019,7 +1019,7 @@ class Repository:
             else:
                 logger.warning(f"Private key not found: {key_name}")
         if not signature_count:
-            raise Exception(f"No private keys found for {role_name}.")
+            raise LookupError(f"No private keys found for {role_name}.")
         # save changes to disk
         self._loaded_roles.persist_role(role_name=role_name)
         return signature_count
