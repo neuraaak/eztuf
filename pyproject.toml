@@ -133,10 +133,10 @@ mike = { git = "https://github.com/squidfunk/mike.git" }
 # ///////////////////////////////////////////////////////////////
 
 [tool.poe.tasks]
-lint = "ruff check src tests"
-lint-fix = "ruff check --fix src tests"
-format = "ruff format src tests"
-format-check = "ruff format --check src tests"
+lint = "ruff check src tests examples"
+lint-fix = "ruff check --fix src tests examples"
+format = "ruff format src tests examples"
+format-check = "ruff format --check src tests examples"
 security = { help = "Run Bandit and audit locked dependencies", sequence = [
     "bandit -c pyproject.toml -r src",
     "pip-audit",
