@@ -418,7 +418,7 @@ class Client(tuf.ngclient.Updater):
                     file_path.with_suffix(file_path.suffix + SUFFIX_FAILED)
                 )
                 logger.debug(f"update failed: target renamed to {renamed_path}")
-            logger.error(f"update aborted: {e}")
+            logger.exception(f"update aborted: {e}")
             return
         # extract archive to temporary directory
         if self.extract_dir is None:

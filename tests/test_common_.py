@@ -81,10 +81,7 @@ class TargetMetaTests(TempDirTestCase):
 
     def test_hashable(self):
         obj = TargetMeta()
-        try:
-            obj.__hash__()
-        except Exception as e:
-            self.fail(f"__hash__ failed unexpectedly: {e}")
+        obj.__hash__()
         expected_obj_hashable = (
             ("target_path_str", "None-None.tar.gz"),
             ("path", pathlib.Path("None-None.tar.gz")),
