@@ -14,6 +14,7 @@ import logging
 import os
 import pathlib
 import shutil
+import tarfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -399,6 +400,71 @@ class ClientTests(TempDirTestCase):
             mock_install.assert_not_called()
             target_paths = pathlib.Path(client.target_dir).iterdir()
             self.assertTrue(any(path.suffix == SUFFIX_FAILED for path in target_paths))
+
+    def test_extraction_isolated_between_attempts_and_clients(self):
+        archive = self.temp_dir_path / "update.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            data = b"verified update"
+            info = tarfile.TarInfo("app.txt")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        for parent in (None, self.temp_dir_path / "custom"):
+            with self.subTest(parent=parent):
+                client = Client(**self.client_kwargs, extract_dir=parent)
+                install = Mock()
+                with (
+                    patch("tempfile.tempdir", str(self.temp_dir_path)),
+                    patch.object(client, "_prepare_new_archive", return_value=archive),
+                    patch("builtins.input", return_value="n"),
+                ):
+                    client._apply_updates(install=install, skip_confirmation=False)
+                    install.assert_not_called()
+                    previous = client.extract_dir
+                    (previous / "stale.txt").write_text("unrelated file")
+                    client._apply_updates(install=install, skip_confirmation=True)
+                current = install.call_args.kwargs["src_dir"]
+                self.assertNotEqual(previous, current)
+                self.assertEqual(["app.txt"], [p.name for p in current.iterdir()])
+                self.assertEqual(b"verified update", (current / "app.txt").read_bytes())
+                self.assertTrue(current.exists())  # async installer still needs it
+                if parent is not None:
+                    self.assertEqual(parent, current.parent)
+                other = Client(**self.client_kwargs, extract_dir=parent)
+                with (
+                    patch("tempfile.tempdir", str(self.temp_dir_path)),
+                    patch.object(other, "_prepare_new_archive", return_value=archive),
+                ):
+                    other._apply_updates(install=install, skip_confirmation=True)
+                self.assertNotIn(other.extract_dir, (previous, current))
+                self.assertFalse((other.extract_dir / "stale.txt").exists())
+
+    def test_download_retry_uses_only_current_selection(self):
+        client = Client(**self.client_kwargs)
+        old = TargetMeta(name="example_app", version="2", is_archive=False)
+        new = TargetMeta(name="example_app", version="3")
+        client.new_targets = {old: Mock()}
+        with patch.object(client, "find_cached_target", return_value="old.patch"):
+            self.assertTrue(client._download_updates(progress_hook=None))
+        client.new_targets = {new: Mock()}
+        with patch.object(client, "find_cached_target", return_value="new.tar.gz"):
+            self.assertTrue(client._download_updates(progress_hook=None))
+        self.assertEqual(
+            {new: pathlib.Path("new.tar.gz")}, client.downloaded_target_files
+        )
+
+    def test_failed_refresh_clears_previous_update(self):
+        client = self.get_refreshed_client()
+        with patch.object(client, "refresh"):
+            self.assertIsNotNone(client.check_for_updates())
+        client.downloaded_target_files = {Mock(): pathlib.Path("old.patch")}
+        with patch.object(
+            client, "refresh", side_effect=tuf.api.exceptions.DownloadError("offline")
+        ):
+            self.assertIsNone(client.check_for_updates())
+        self.assertFalse(client.updates_available)
+        self.assertEqual({}, client.downloaded_target_files)
+        self.assertIsNone(client.new_archive_info)
+        self.assertIsNone(client.new_archive_local_path)
 
     def test_version_comparison(self):
         # verify assumed version hierarchy

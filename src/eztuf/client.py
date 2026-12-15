@@ -103,6 +103,10 @@ class Client(tuf.ngclient.Updater):
         is read from `root.json` in `metadata_dir`, which the application must
         put there before the first update.
 
+        `extract_dir`, when provided, is the parent for a fresh extraction
+        directory per installation attempt. `self.extract_dir` then points to
+        that directory, which is passed to the installer as `src_dir`.
+
         Note that python-tuf replaces `metadata_dir/root.json` with a link to
         `metadata_dir/root_history/<version>.root.json` on initialization.
         """
@@ -117,6 +121,7 @@ class Client(tuf.ngclient.Updater):
         )
         self.app_install_dir = app_install_dir
         self.extract_dir = extract_dir
+        self._extract_dir_parent = extract_dir
         self.refresh_required = refresh_required
         self.current_archive = TargetMeta(name=app_name, version=current_version)
         self.current_archive_local_path = target_dir / self.current_archive.path
@@ -240,6 +245,10 @@ class Client(tuf.ngclient.Updater):
         yet the user wants to treat them as non-required, they can specify
         `ignore_required=True`.
         """
+        self.new_targets = {}
+        self.new_archive_info = None
+        self.new_archive_local_path = None
+        self.downloaded_target_files = {}
         # invalid pre-release specifiers are ignored, with a warning
         pre_map = {"a": "abrc", "b": "brc", "rc": "rc"}
         prereleases = pre_map.get(pre or "", "")
@@ -355,6 +364,7 @@ class Client(tuf.ngclient.Updater):
 
     def _download_updates(self, progress_hook: Callable | None) -> bool:
         # download the new targets selected in check_for_updates
+        self.downloaded_target_files = {}
         new_targets = self.new_targets or {}
         for target_meta, target_file in new_targets.items():
             # check if the target file has already been downloaded
@@ -405,8 +415,8 @@ class Client(tuf.ngclient.Updater):
         """
         kwargs are passed on to the 'install' callable
 
-        Note this has a side-effect: if self.extract_dir is not specified,
-        an extract_dir is created in a platform-specific temporary location.
+        Each attempt uses a fresh directory, kept available for asynchronous
+        installers. A supplied extract_dir is used as its parent directory.
         """
         try:
             new_archive_local_path = self._prepare_new_archive()
@@ -421,10 +431,12 @@ class Client(tuf.ngclient.Updater):
             logger.exception(f"update aborted: {e}")
             return
         # extract archive to temporary directory
-        if self.extract_dir is None:
-            self.extract_dir = DEFAULT_EXTRACT_DIR
-            self.extract_dir.mkdir(exist_ok=True)
-            logger.debug(f"default extract dir created: {self.extract_dir}")
+        if self._extract_dir_parent is not None:
+            self._extract_dir_parent.mkdir(parents=True, exist_ok=True)
+        # Do not use TemporaryDirectory: the Windows installer runs after exit.
+        self.extract_dir = pathlib.Path(
+            tempfile.mkdtemp(prefix="eztuf-", dir=self._extract_dir_parent)
+        )
         # extract
         shutil.unpack_archive(
             filename=new_archive_local_path, extract_dir=self.extract_dir
