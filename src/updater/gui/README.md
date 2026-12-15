@@ -11,8 +11,8 @@ From the repository root, with Rust 1.85+ and a graphical desktop:
 
 ```sh
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo
-cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme dark --accent '#6C63FF'
-cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme light --accent '#009978'
+cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme dark --accent "#6C63FF"
+cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme light --accent "#009978"
 ```
 
 The `--demo` flag is required. Invalid arguments are rejected before creating a
@@ -22,9 +22,10 @@ CLI and library do not acquire a graphics dependency or require a display.
 - `--theme light|dark|system`: default `system`. System mode follows the theme
   reported by the native backend, including theme-change notifications where
   available. egui falls back to dark when no system preference is reported.
-- `--accent '#RRGGBB'`: RGB hex, default `#6C63FF`. Quote the leading `#` in the
-  shell. The accent colors the logo, progress bar, step markers, primary button
-  and interactive outlines. Button text switches between black and white for
+- `--accent "#RRGGBB"`: RGB hex, default `#6C63FF`. Use double quotes so the
+  command also works in Windows Command Prompt (`cmd.exe`), where single quotes
+  are passed literally. The accent colors the logo, progress bar, step markers,
+  primary button and interactive outlines. Button text switches between black and white for
   contrast. Invalid colors are rejected.
 - The window lets you select all three theme modes, choose a color preset, or
   edit the hex color. Invalid edits display a hint and keep the last valid accent.
@@ -37,6 +38,9 @@ integration can pass branding and theme preferences from the host application.
 The interface currently uses French copy. Translation is future work.
 
 ## Validate
+
+Windows debug builds keep the console available for argument and startup errors.
+Release builds use the Windows GUI subsystem to avoid opening a console window.
 
 ```sh
 cargo fmt --manifest-path src/updater/gui/Cargo.toml --check

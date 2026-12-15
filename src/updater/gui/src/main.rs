@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
-#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+#![cfg_attr(
+    all(target_os = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
 
 use eframe::egui;
 use eztuf_updater_gui::{Options, Preview};
@@ -8,7 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args == ["--help"] {
         println!(
-            "Usage: eztuf-updater-gui --demo [--theme light|dark|system] [--accent '#RRGGBB']"
+            "Usage: eztuf-updater-gui --demo [--theme light|dark|system] [--accent \"#RRGGBB\"]"
         );
         return Ok(());
     }

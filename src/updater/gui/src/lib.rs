@@ -78,7 +78,7 @@ impl Preview {
                         ui.painter().circle_stroke(
                             rect.center(),
                             13.0,
-                            Stroke::new(1.5, ui.visuals().text_color()),
+                            Stroke::new(1.5_f32, ui.visuals().text_color()),
                         );
                     }
                     if response.on_hover_text(accent.hex()).clicked() {
@@ -235,9 +235,9 @@ impl eframe::App for Preview {
                 Color32::from_rgb(170, 45, 45)
             };
             style.visuals.selection.bg_fill = accent;
-            style.visuals.selection.stroke = Stroke::new(1.0, self.accent.foreground());
-            style.visuals.widgets.active.bg_stroke = Stroke::new(1.5, accent);
-            style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, accent);
+            style.visuals.selection.stroke = Stroke::new(1.0_f32, self.accent.foreground());
+            style.visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, accent);
+            style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, accent);
         });
         let dark = ctx.style().visuals.dark_mode;
         let background = if dark {
@@ -294,7 +294,7 @@ fn card(dark: bool) -> egui::Frame {
             Color32::WHITE
         })
         .stroke(Stroke::new(
-            1.0,
+            1.0_f32,
             if dark {
                 Color32::from_rgb(43, 48, 60)
             } else {
@@ -314,7 +314,7 @@ fn secondary(dark: bool) -> Color32 {
 }
 
 fn emblem(ui: &egui::Ui, center: egui::Pos2, phase: Phase) {
-    let stroke = Stroke::new(2.2, ui.visuals().text_color());
+    let stroke = Stroke::new(2.2_f32, ui.visuals().text_color());
     let points = match phase {
         Phase::Success => vec![
             center + egui::vec2(-11.0, 0.0),
