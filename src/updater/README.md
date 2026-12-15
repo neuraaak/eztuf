@@ -3,7 +3,8 @@
 This experimental component starts the standalone, cross-platform installer for
 Eztuf. It is isolated from `src/eztuf`: Python does not import it, compile it,
 or launch it. Existing Python installers, including robocopy on Windows, retain
-their current behavior. No Rust executable is bundled with the Python package.
+their current behavior. Release packages carry the Rust executables as resources;
+the Python client does not invoke them yet.
 
 ## Layout and responsibilities
 
@@ -53,10 +54,66 @@ cargo build --manifest-path src/updater/Cargo.toml --locked --release
 
 The binary is `src/updater/target/release/eztuf-updater` (`.exe` on Windows). Build
 separately for each OS and CPU architecture; Rust does not make one universal
-binary for all platforms. Only Linux has been executed locally for this initial
-PR. `cargo check --all-targets` also passes for Windows x86_64 GNU and macOS
-ARM64; these are compile checks, not native execution or linked builds. Native
-Windows and macOS validation is still required. CI integration is deferred.
+binary for all platforms. The publication workflow checks and builds Windows
+x86_64 MSVC and Linux x86_64 GNU binaries as described below. macOS ARM64 has
+only had a compile check, not a linked build or native execution.
+
+## Collect release binaries locally
+
+Run the same script on Windows and Linux with Python 3.10+ and Rust installed:
+
+```sh
+python .scripts/build/build_updater.py
+```
+
+It builds both the CLI and the GUI with `--locked --release`, using the Rust
+compiler's host target. Outputs and SHA-256 sidecars go to
+`bin/<target>/`, for example:
+
+```text
+bin/x86_64-pc-windows-msvc/eztuf-updater.exe
+bin/x86_64-pc-windows-msvc/eztuf-updater-gui.exe
+bin/x86_64-unknown-linux-gnu/eztuf-updater
+bin/x86_64-unknown-linux-gnu/eztuf-updater-gui
+```
+
+Use `--component cli` or `--component gui` to build just one component. Cargo
+intermediates are kept in `build/updater/`. Both output directories are ignored
+by Git. Existing outputs are replaced for the selected components only after
+all selected Cargo builds succeed. Outputs from earlier runs remain if a build
+fails; check the script's exit status before distributing artifacts.
+
+`--target <triple>` selects another Rust target, but does not install its
+standard library, linker, sysroot or native graphics dependencies. A Windows
+compiler alone cannot link a Linux GUI. For local Linux builds from Windows,
+run the script inside a Linux environment such as WSL, with Linux Rust and
+Python installed. On Debian/Ubuntu, the GUI build prerequisites include:
+
+```sh
+sudo apt-get install build-essential pkg-config libx11-dev libxi-dev libxcursor-dev libxrandr-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+python3 .scripts/build/build_updater.py
+```
+
+Linux executables still require compatible system libraries on the destination
+machine. Build on the oldest supported Linux distribution and test on the
+intended systems; these are not fully static binaries.
+
+The publication workflow builds x86_64 Windows and Linux executables on native
+Windows and Ubuntu 22.04 runners. It collects them into `bin/` before building
+the wheel and source distribution. Both archives include all targets; the wheel
+installs them under `eztuf/bin/<target>/`, allowing an application built on Linux
+to bundle the Windows executable. The binaries are resources, not Python native
+extensions; the wheel remains installable across platforms.
+
+Only `bin/.gitignore` is tracked. Hatchling explicitly includes generated binary
+resources despite Git exclusions and excludes the placeholder. The release gate
+checks both archives for the four executables, SHA-256 sidecars and Linux
+executable permissions. Local Python builds include whichever targets have been
+generated; release verification rejects incomplete packages. The source archive
+also carries the binaries so rebuilding a wheel from it retains them.
+
+ARM64 and macOS binaries are not included yet. The Python client does not select
+or launch these resources yet, and the GUI remains a demo.
 
 ## Try it on disposable directories
 

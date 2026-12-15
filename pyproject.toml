@@ -174,11 +174,17 @@ default_item_type = "ref"
 # Package discovery and inclusion/exclusion patterns
 # ///////////////////////////////////////////////////////////////
 
+[tool.hatch.build]
+artifacts = ["/bin/**", "!/bin/.gitignore"]
+
 [tool.hatch.build.targets.wheel]
-packages = ["src/eztuf"]
+only-include = ["src/eztuf", "bin"]
+exclude = ["/bin/.gitignore"]
+sources = { "src" = "", "bin" = "eztuf/bin" }
 
 [tool.hatch.build.targets.sdist]
 exclude = [
+    "/bin/.gitignore",
     "src/updater", # standalone Rust component, built and distributed separately
     ".shared-session",
     ".remember",

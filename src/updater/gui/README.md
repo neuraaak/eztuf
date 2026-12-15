@@ -39,6 +39,10 @@ The interface currently uses French copy. Translation is future work.
 
 ## Validate
 
+To collect release binaries for distribution, use the shared
+[local build script](../README.md#collect-release-binaries-locally). Pass
+`--component gui` to build only this prototype.
+
 Windows debug builds keep the console available for argument and startup errors.
 Release builds use the Windows GUI subsystem to avoid opening a console window.
 
