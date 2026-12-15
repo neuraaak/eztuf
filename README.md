@@ -76,7 +76,7 @@ uv run poe check
 ```
 
 The experimental standalone Rust installer lives in
-[updater/](https://github.com/neuraaak/eztuf/tree/main/updater). It has its own
+[src/updater/](https://github.com/neuraaak/eztuf/tree/main/src/updater). It has its own
 build and tests and is not yet connected to the Python client.
 
 ## 📄 License

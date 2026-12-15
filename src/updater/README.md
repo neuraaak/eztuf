@@ -42,13 +42,13 @@ for example shipped with the application.
 Requires Rust 1.85+ (edition 2024). Run from the repository root:
 
 ```sh
-cargo fmt --manifest-path updater/Cargo.toml --check
-cargo clippy --manifest-path updater/Cargo.toml --locked --all-targets -- -D warnings
-cargo test --manifest-path updater/Cargo.toml --locked
-cargo build --manifest-path updater/Cargo.toml --locked --release
+cargo fmt --manifest-path src/updater/Cargo.toml --check
+cargo clippy --manifest-path src/updater/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path src/updater/Cargo.toml --locked
+cargo build --manifest-path src/updater/Cargo.toml --locked --release
 ```
 
-The binary is `updater/target/release/eztuf-updater` (`.exe` on Windows). Build
+The binary is `src/updater/target/release/eztuf-updater` (`.exe` on Windows). Build
 separately for each OS and CPU architecture; Rust does not make one universal
 binary for all platforms. Only Linux has been executed locally for this initial
 PR. `cargo check --all-targets` also passes for Windows x86_64 GNU and macOS
@@ -62,7 +62,7 @@ the CLI validates the directory trees and prints the number of files to copy
 without changing either tree:
 
 ```sh
-cargo run --manifest-path updater/Cargo.toml -- /path/to/verified-staging /path/to/disposable-app
+cargo run --manifest-path src/updater/Cargo.toml -- /path/to/verified-staging /path/to/disposable-app
 ```
 
 To install, stop the application first, then provide an explicit flag and a
@@ -70,7 +70,7 @@ backup path that does not exist. Its parent must exist on the destination's
 filesystem, because originals are moved into backup with filesystem renames:
 
 ```sh
-cargo run --manifest-path updater/Cargo.toml -- /path/to/verified-staging /path/to/disposable-app --apply --backup /path/to/new-backup
+cargo run --manifest-path src/updater/Cargo.toml -- /path/to/verified-staging /path/to/disposable-app --apply --backup /path/to/new-backup
 ```
 
 Paths with spaces must be quoted in the invoking shell. The CLI accepts OS-native
