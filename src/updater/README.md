@@ -11,8 +11,11 @@ their current behavior. No Rust executable is bundled with the Python package.
   and rollback on returned errors. No runtime crate dependencies.
 - `src/main.rs`: a small CLI to exercise the engine independently of Python.
 - `tests/`: filesystem and CLI tests, including injected failures and rollback.
+- `gui/`: optional egui desktop prototype, with its own build and lockfile. See
+  [GUI preview](gui/README.md) for light/dark/system themes and accent options.
 
-The library and CLI share one Cargo package for now. A future GUI can consume
+The library and CLI share one Cargo package; the GUI is a separate package.
+The GUI currently simulates updates. Its future integration can consume
 `InstallPlan` and its progress callbacks without importing Python or duplicating
 the installation engine. Rust components have their own experimental version;
 this PR does not change the Python package's version.
@@ -100,14 +103,16 @@ for the Python install hook.
 - Rollback covers returned errors, not crashes, forced termination, panics or
   power loss. There is no persistent journal, directory lock or protection against
   concurrent changes. The caller must exclusively control the involved trees.
-- No GUI, process waiting, restart, privilege elevation or automatic fallback is
-  implemented yet. In particular, do not launch this against a running application.
+- The optional GUI is demo-only. Process waiting, restart, privilege elevation
+  and automatic fallback are not implemented yet. In particular, do not launch
+  the installer CLI against a running application.
 
 ## Next increments
 
 1. Add native process-lifetime handling and a durable recovery journal, then
    exercise installation and failures on Windows, macOS and Linux.
-2. Add the optional GUI (for example egui), keeping it outside the engine.
+2. Connect the optional egui prototype to real progress events, keeping it outside
+   the engine.
 3. Define a versioned process protocol for Python, including status and recovery
    results, and opt-in backend selection. Robocopy can remain the Windows
    fallback; use it only before mutation or after confirmed complete rollback.
