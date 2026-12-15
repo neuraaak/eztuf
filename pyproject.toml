@@ -179,6 +179,7 @@ packages = ["src/eztuf"]
 
 [tool.hatch.build.targets.sdist]
 exclude = [
+    "updater", # standalone Rust component, built and distributed separately
     ".shared-session",
     ".remember",
     ".claude",
