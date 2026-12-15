@@ -162,7 +162,7 @@ impl InstallPlan {
                         let target = self.destination.join(relative);
                         if !target.exists() {
                             fs::create_dir(&target)?;
-                            journal.push(Undo::Directory(target));
+                            journal.push(Undo::Directory(relative.clone()));
                         }
                     }
                     Entry::File(relative) => {
@@ -173,17 +173,14 @@ impl InstallPlan {
                         })?;
                         let target = self.destination.join(relative);
                         if target.exists() {
-                            let backup = backup_dir.join(relative);
+                            let backup = backup_dir.join("originals").join(relative);
                             if let Some(parent) = backup.parent() {
                                 fs::create_dir_all(parent)?;
                             }
                             fs::rename(&target, &backup)?;
-                            journal.push(Undo::Restore {
-                                target: target.clone(),
-                                backup,
-                            });
+                            journal.push(Undo::Restore(relative.clone()));
                         } else {
-                            journal.push(Undo::File(target.clone()));
+                            journal.push(Undo::File(relative.clone()));
                         }
                         // create_new avoids overwriting a link/file inserted at this path.
                         let mut output = fs::OpenOptions::new()
@@ -208,7 +205,7 @@ impl InstallPlan {
             }),
             Err(cause) => Err(InstallError {
                 cause,
-                rollback_errors: rollback(journal),
+                rollback_errors: rollback(journal, &self.destination, &backup_dir),
             }),
         }
     }
@@ -217,17 +214,22 @@ impl InstallPlan {
 enum Undo {
     File(PathBuf),
     Directory(PathBuf),
-    Restore { target: PathBuf, backup: PathBuf },
+    Restore(PathBuf),
 }
 
-fn rollback(journal: Vec<Undo>) -> Vec<io::Error> {
+fn rollback(journal: Vec<Undo>, destination: &Path, backup_dir: &Path) -> Vec<io::Error> {
     let mut errors = Vec::new();
     for undo in journal.into_iter().rev() {
         let result = match undo {
-            Undo::File(path) => remove_file(&path),
-            Undo::Directory(path) => fs::remove_dir(path),
-            Undo::Restore { target, backup } => {
-                remove_file(&target).and_then(|()| fs::rename(backup, target))
+            Undo::File(relative) => retire_file(
+                &destination.join(&relative),
+                &backup_dir.join("discarded").join(&relative),
+            ),
+            Undo::Directory(relative) => fs::remove_dir(destination.join(relative)),
+            Undo::Restore(relative) => {
+                let target = destination.join(&relative);
+                retire_file(&target, &backup_dir.join("discarded").join(&relative))
+                    .and_then(|()| fs::rename(backup_dir.join("originals").join(relative), target))
             }
         };
         if let Err(error) = result {
@@ -237,24 +239,24 @@ fn rollback(journal: Vec<Undo>) -> Vec<io::Error> {
     errors
 }
 
-fn remove_file(path: &Path) -> io::Result<()> {
-    #[cfg(windows)]
-    if let Ok(metadata) = fs::symlink_metadata(path) {
-        let mut permissions = metadata.permissions();
-        if permissions.readonly() {
-            permissions.set_readonly(false);
-            fs::set_permissions(path, permissions)?;
+fn retire_file(path: &Path, discarded: &Path) -> io::Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() => {
+            if let Some(parent) = discarded.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            // Renaming works for read-only files without relaxing their permissions.
+            fs::rename(path, discarded)
         }
-    }
-    match fs::remove_file(path) {
+        Ok(_) => Err(invalid("rollback target is no longer a regular file")),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        result => result,
+        Err(error) => Err(error),
     }
 }
 
 fn scan(root: &Path, relative: &Path, entries: &mut Vec<Entry>) -> io::Result<()> {
     let mut children = fs::read_dir(root.join(relative))?.collect::<io::Result<Vec<_>>>()?;
-    children.sort_by_key(|child| child.file_name());
+    children.sort_by_key(fs::DirEntry::file_name);
     for child in children {
         let path = relative.join(child.file_name());
         let kind = child.file_type()?;

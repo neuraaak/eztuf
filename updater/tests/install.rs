@@ -67,7 +67,10 @@ fn overlay_preserves_unrelated_files_and_backs_up_originals() {
         fs::read_to_string(f.destination.join("app")).unwrap(),
         "new"
     );
-    assert_eq!(fs::read_to_string(f.backup.join("app")).unwrap(), "old");
+    assert_eq!(
+        fs::read_to_string(f.backup.join("originals/app")).unwrap(),
+        "old"
+    );
     assert_eq!(
         fs::read_to_string(f.destination.join("nested/data")).unwrap(),
         "data"
@@ -235,7 +238,10 @@ fn rollback_reports_failure_and_still_restores_other_files() {
         fs::read_to_string(f.destination.join("a")).unwrap(),
         "old a"
     );
-    assert_eq!(fs::read_to_string(f.backup.join("b")).unwrap(), "old b");
+    assert_eq!(
+        fs::read_to_string(f.backup.join("originals/b")).unwrap(),
+        "old b"
+    );
 }
 
 #[test]
@@ -253,4 +259,72 @@ fn replacing_hard_link_does_not_change_other_link() {
         fs::read_to_string(f.destination.join("other-link")).unwrap(),
         "old"
     );
+}
+
+#[test]
+fn rollback_handles_readonly_new_and_replacement_files() {
+    let f = Fixture::new();
+    put(&f.source, "a", "new");
+    put(&f.source, "b", "created");
+    put(&f.source, "z", "last");
+    put(&f.destination, "a", "original");
+    let mut original_permissions = Vec::new();
+    for name in ["a", "b"] {
+        let path = f.source.join(name);
+        let mut permissions = fs::metadata(&path).unwrap().permissions();
+        original_permissions.push((path.clone(), permissions.clone()));
+        permissions.set_readonly(true);
+        fs::set_permissions(&path, permissions).unwrap();
+    }
+    let error = f
+        .plan()
+        .apply(&f.backup, |p| {
+            if p.completed_files == 2 {
+                assert!(
+                    fs::metadata(f.destination.join("a"))
+                        .unwrap()
+                        .permissions()
+                        .readonly()
+                );
+                assert!(
+                    fs::metadata(f.destination.join("b"))
+                        .unwrap()
+                        .permissions()
+                        .readonly()
+                );
+                Err(io::Error::other("cancelled"))
+            } else {
+                Ok(())
+            }
+        })
+        .unwrap_err();
+    assert!(error.rollback_errors.is_empty());
+    assert_eq!(
+        fs::read_to_string(f.destination.join("a")).unwrap(),
+        "original"
+    );
+    assert!(!f.destination.join("b").exists());
+    assert!(
+        !fs::metadata(f.destination.join("a"))
+            .unwrap()
+            .permissions()
+            .readonly()
+    );
+    for name in ["a", "b"] {
+        let path = f.source.join(name);
+        assert!(fs::metadata(&path).unwrap().permissions().readonly());
+    }
+    for name in ["a", "b"] {
+        let discarded = f.backup.join("discarded").join(name);
+        assert!(fs::metadata(&discarded).unwrap().permissions().readonly());
+    }
+    // Restore only the original permissions of these test fixtures for cleanup.
+    for (path, permissions) in original_permissions {
+        fs::set_permissions(&path, permissions.clone()).unwrap();
+        fs::set_permissions(
+            f.backup.join("discarded").join(path.file_name().unwrap()),
+            permissions,
+        )
+        .unwrap();
+    }
 }

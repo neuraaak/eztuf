@@ -92,6 +92,9 @@ for the Python install hook.
   are recorded in an in-memory undo journal. An I/O error or callback cancellation
   triggers rollback in reverse order. Remaining rollback operations are attempted
   even if one fails; `InstallError.rollback_errors` reports incomplete recovery.
+- Backups use `originals/` for replaced files and `discarded/` for files moved out
+  of the destination during rollback. Read-only files are renamed without
+  relaxing their permissions. Both namespaces mirror the relative source paths.
 - Backups are retained after success or failure for inspection/recovery. The
   source tree is not consumed. Cleanup is the caller's responsibility.
 - Rollback covers returned errors, not crashes, forced termination, panics or

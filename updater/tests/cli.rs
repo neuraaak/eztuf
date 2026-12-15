@@ -44,5 +44,8 @@ fn preview_is_read_only_and_apply_is_explicit() {
         String::from_utf8_lossy(&applied.stderr)
     );
     assert_eq!(fs::read_to_string(destination.join("app")).unwrap(), "new");
-    assert_eq!(fs::read_to_string(backup.join("app")).unwrap(), "old");
+    assert_eq!(
+        fs::read_to_string(backup.join("originals/app")).unwrap(),
+        "old"
+    );
 }
