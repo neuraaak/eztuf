@@ -23,6 +23,15 @@ source docstrings.
       docstring_style: google
       docstring_section_style: table
 
+## 🔍 eztuf.updater
+
+::: eztuf.updater
+    options:
+      show_source: false
+      show_root_heading: true
+      show_root_full_path: false
+      docstring_style: google
+
 ## 🔍 eztuf.repo
 
 ::: eztuf.repo

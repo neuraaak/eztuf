@@ -20,6 +20,7 @@ import sys
 # Local imports
 from eztuf._version import __version__
 from eztuf.repo import _cli
+from eztuf.updater import get_updater_path
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -63,7 +64,7 @@ def main(args=None):
 # PUBLIC API
 # ///////////////////////////////////////////////////////////////
 
-__all__ = ["__version__", "main"]
+__all__ = ["__version__", "get_updater_path", "main"]
 
 
 # ///////////////////////////////////////////////////////////////

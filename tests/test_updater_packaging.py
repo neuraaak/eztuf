@@ -63,7 +63,10 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
         shutil.copy2(ROOT / name, tmp_path / name)
     package = tmp_path / "src/eztuf"
     package.mkdir(parents=True)
-    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "__init__.py").write_text(
+        "from .updater import get_updater_path\n", encoding="utf-8"
+    )
+    shutil.copy2(ROOT / "src/eztuf/updater.py", package / "updater.py")
     binary_dir = tmp_path / "bin"
     binary_dir.mkdir()
     shutil.copy2(ROOT / "bin/.gitignore", binary_dir / ".gitignore")
@@ -79,6 +82,23 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
     sdist = next((tmp_path / "dist").glob("*.tar.gz"))
     verifier.verify(wheel)
     verifier.verify(sdist)
+
+    installed = tmp_path / "installed"
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(installed)
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; from eztuf import get_updater_path; "
+            "targets = ['x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu']; "
+            "paths = [get_updater_path(target, gui=gui) "
+            "for target in targets for gui in [False, True]]; "
+            "assert all(path.is_file() and Path.cwd() in path.parents for path in paths)",
+        ],
+        cwd=installed,
+        check=True,
+    )
 
     unpacked = tmp_path / "unpacked"
     unpacked.mkdir()

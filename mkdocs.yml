@@ -86,6 +86,7 @@ nav:
       - Auto-Generated:
           - api/reference/index.md
           - Client: api/reference/client.md
+          - Updater binaries: api/reference/updater.md
           - Repository: api/reference/repository.md
           - Keys & Roles: api/reference/keys-roles.md
           - Targets & Patches: api/reference/common.md

@@ -112,8 +112,16 @@ executable permissions. Local Python builds include whichever targets have been
 generated; release verification rejects incomplete packages. The source archive
 also carries the binaries so rebuilding a wheel from it retains them.
 
-ARM64 and macOS binaries are not included yet. The Python client does not select
-or launch these resources yet, and the GUI remains a demo.
+Use `from eztuf import get_updater_path` to locate an installed resource. Omit
+`target` to detect the current host, or pass `target="x86_64-pc-windows-msvc"`
+or `target="x86_64-unknown-linux-gnu"` when bundling an application for that
+platform. Pass `gui=True` for the GUI demo; the default selects the installation
+CLI. The API returns a path without copying or executing the binary. In an
+editable source checkout, build and install a wheel first: root `bin/` is mapped
+to the installed package only during packaging.
+
+ARM64 and macOS binaries are not included yet. The Python client does not launch
+these resources yet, and the GUI remains a demo.
 
 ## Try it on disposable directories
 
