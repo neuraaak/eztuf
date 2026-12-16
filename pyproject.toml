@@ -14,7 +14,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eztuf"
-version = "0.2.0"
+version = "0.2.1"
 description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
 readme = "README.md"
 requires-python = ">=3.13"
