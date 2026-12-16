@@ -1,0 +1,108 @@
+name: 05 · Build updater
+
+# Build and verify the distributions before merging or tagging a release.
+# Artifacts belong to the caller's run and can be published without rebuilding.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  native-binaries:
+    name: Updater (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: Install Linux graphics build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libx11-dev libxi-dev libxcursor-dev libxrandr-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt
+      - name: Check CLI formatting
+        run: cargo fmt --manifest-path src/updater/Cargo.toml --check
+      - name: Check GUI formatting
+        run: cargo fmt --manifest-path src/updater/gui/Cargo.toml --check
+      - name: Lint CLI
+        run: cargo clippy --manifest-path src/updater/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Lint GUI
+        run: cargo clippy --manifest-path src/updater/gui/Cargo.toml --locked --all-targets -- -D warnings
+      - name: Test CLI
+        run: cargo test --manifest-path src/updater/Cargo.toml --locked
+      - name: Test GUI
+        run: cargo test --manifest-path src/updater/gui/Cargo.toml --locked
+      - name: Build release binaries
+        run: uv run --no-project --python 3.13 python .scripts/build/build_updater.py --target ${{ matrix.target }}
+      # A tar archive preserves Linux executable bits across artifact transfers.
+      - name: Archive binaries
+        run: tar -cf build/updater-${{ matrix.target }}.tar -C bin ${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: updater-${{ matrix.target }}
+          path: build/updater-${{ matrix.target }}.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  package:
+    name: Build & verify distributions
+    needs: native-binaries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group dev
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: updater-*
+          path: build/updater-artifacts/
+          merge-multiple: true
+
+      - name: Collect native binaries
+        run: |
+          for archive in build/updater-artifacts/*.tar; do
+            tar -xf "$archive" -C bin
+          done
+
+      - name: Build package
+        run: uv run --frozen --no-build poe build
+
+      - name: Test binary packaging and source rebuild
+        run: uv run --frozen --no-build --with 'hatchling>=1.27,<2' pytest --no-cov tests/test_build_updater.py tests/test_updater_packaging.py
+
+      - name: Verify package metadata
+        run: uv run --frozen --no-build twine check dist/*
+
+      - name: Verify package contents
+        run: python .scripts/build/verify_updater_package.py dist/*.whl dist/*.tar.gz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1

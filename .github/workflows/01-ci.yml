@@ -5,6 +5,7 @@ name: 01 · CI
 # feed, so it can turn red without the code changing). Runs on PRs, and as the
 # release gate via workflow_call from 02-tag-sync (no bare `push` trigger → one
 # CI run per change, no double runs).
+# Rust and distribution builds run through 05 and feed the required CI result.
 #
 # No `paths:` filter: the fleet pipeline reads the same in every repo, and a
 # filtered trigger would hide a break the moment a check grows past src/tests.
@@ -28,6 +29,10 @@ jobs:
   install-deps:
     name: Install & cache deps
     uses: ./.github/workflows/00-install-deps.yml
+
+  build-distributions:
+    name: Updater distributions
+    uses: ./.github/workflows/05-build-updater.yml
 
   quality:
     name: Lint & format
@@ -118,3 +123,26 @@ jobs:
             coverage.xml
             htmlcov/
           retention-days: 7
+
+  result:
+    name: CI result
+    if: always()
+    needs: [quality, type-check, test, build-distributions]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require all blocking checks to succeed
+        env:
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          results = json.loads(os.environ["CHECK_RESULTS"])
+          failed = [name for name, check in results.items() if check["result"] != "success"]
+          if failed:
+              raise SystemExit("Blocking checks did not succeed: " + ", ".join(failed))
+          print("All blocking checks passed")
+          PY

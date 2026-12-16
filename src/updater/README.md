@@ -54,7 +54,7 @@ cargo build --manifest-path src/updater/Cargo.toml --locked --release
 
 The binary is `src/updater/target/release/eztuf-updater` (`.exe` on Windows). Build
 separately for each OS and CPU architecture; Rust does not make one universal
-binary for all platforms. The publication workflow checks and builds Windows
+binary for all platforms. The reusable build workflow checks and builds Windows
 x86_64 MSVC and Linux x86_64 GNU binaries as described below. macOS ARM64 has
 only had a compile check, not a linked build or native execution.
 
@@ -98,8 +98,10 @@ Linux executables still require compatible system libraries on the destination
 machine. Build on the oldest supported Linux distribution and test on the
 intended systems; these are not fully static binaries.
 
-The publication workflow builds x86_64 Windows and Linux executables on native
-Windows and Ubuntu 22.04 runners. It collects them into `bin/` before building
+The reusable `05-build-updater.yml` workflow builds x86_64 Windows and Linux
+executables on native Windows and Ubuntu 22.04 runners. It is called by
+`01-ci.yml` for pull requests and the main release gate, and collects the
+executables into `bin/` before building
 the wheel and source distribution. Both archives include all targets; the wheel
 installs them under `eztuf/bin/<target>/`, allowing an application built on Linux
 to bundle the Windows executable. The binaries are resources, not Python native
@@ -111,6 +113,9 @@ checks both archives for the four executables, SHA-256 sidecars and Linux
 executable permissions. Local Python builds include whichever targets have been
 generated; release verification rejects incomplete packages. The source archive
 also carries the binaries so rebuilding a wheel from it retains them.
+
+The publication workflow reuses the verified distributions from the same run;
+it does not rebuild them. Standalone publication runs invoke 05 themselves.
 
 Use `from eztuf import get_updater_path` to locate an installed resource. Omit
 `target` to detect the current host, or pass `target="x86_64-pc-windows-msvc"`
