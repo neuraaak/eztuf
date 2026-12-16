@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "verify_updater_package", ROOT / ".scripts/build/verify_updater_package.py"
 )
-assert SPEC is not None and SPEC.loader is not None
+assert SPEC is not None
+assert SPEC.loader is not None
 verifier = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(verifier)
 
@@ -112,3 +113,42 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
         check=True,
     )
     verifier.verify(next((source / "dist").glob("*.whl")))
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux release binary smoke test")
+def test_installed_native_binaries_start_from_release_wheel(tmp_path):
+    native = ROOT / "bin/x86_64-unknown-linux-gnu"
+    wheels = sorted((ROOT / "dist").glob("*.whl"))
+    if not wheels or not (native / "eztuf-updater-gui").is_file():
+        pytest.skip("Build native binaries and a wheel before this release check")
+    installed = tmp_path / "installed"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "--no-index",
+            "--no-deps",
+            "--target",
+            str(installed),
+            str(wheels[0]),
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; import os, subprocess; "
+            "from eztuf import get_updater_path; "
+            "paths = [get_updater_path(gui=gui) for gui in [False, True]]; "
+            "assert all(path.is_relative_to(Path.cwd()) for path in paths); "
+            "assert all(os.access(path, os.X_OK) for path in paths); "
+            "[subprocess.run([str(path), '--help'], check=True, "
+            "capture_output=True, timeout=30) for path in paths]",
+        ],
+        cwd=installed,
+        check=True,
+    )
