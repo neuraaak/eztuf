@@ -1,64 +1,122 @@
-# Desktop prototype
+# Desktop installer
 
-An optional egui/eframe application, built independently of both the installation
-engine and Python. This first interface is a **demo only**: it simulates progress,
-success and failure without downloading, copying or installing any files. It does
-not depend on the installer crate or launch the Python client.
+The optional egui/eframe application has two mutually exclusive modes: real
+installation through a versioned request from Python, and a filesystem-free demo.
+It depends on the Rust installation library in `../`, never on Python. The CLI
+and engine still build independently of the GUI and its graphics dependencies.
 
-## Preview
+## Use from the Python client
 
-From the repository root, with Rust 1.85+ and a graphical desktop:
+Install a wheel that contains the native executables, then call this on the
+application's main thread after `check_for_updates()`:
+
+```python
+client.download_and_apply_update(
+    gui=True,
+    gui_theme="system",
+    gui_accent="#6C63FF",
+    # Optional: show a restart button after successful installation.
+    restart_command=[str(app_executable)],
+)
+```
+
+Python downloads/verifies targets with TUF, reconstructs patches and extracts a
+fresh private staging directory. It copies the bundled GUI executable into a
+private job directory outside the installation tree, so Windows can replace the
+application's own bundled updater. The native window validates the request and
+shows the real application name and versions. Clicking **Installer la mise à
+jour** accepts the handoff; closing before confirmation keeps Python running.
+`skip_confirmation=True` accepts automatically, without terminal input.
+
+After acceptance, Python raises `SystemExit(0)`. Rust waits for both the private
+stdin lifetime gate to close and that exact parent process to terminate before
+copying. The pipe remains open through Python's `atexit` callbacks, even when
+`SystemExit` is caught. If shutdown does not complete within 60 seconds, the GUI
+shows an error without installing. Do not invoke this synchronous handoff from a
+background thread: `SystemExit` would only exit that thread. It is not a request
+to forcibly terminate a running process.
+
+A worker thread applies the verified staging tree through `InstallPlan`; the GUI
+uses actual file-count progress and the real installation result. The window
+cannot close while the worker is active. Returned installation errors trigger
+core rollback, with incomplete recovery explicitly reported in the details.
+Real errors offer **Fermer**, not an unsafe automatic retry. On success, an
+explicit `restart_command` argument list enables **Relancer l’application**;
+without one, the window offers **Fermer**. Restart uses no shell.
+
+`gui_fallback=True` keeps the historical Python/robocopy installer as a fallback
+when the GUI cannot start. A fallback is also used for unsupported legacy options
+such as purge/elevation. It still asks for confirmation unless skipped. There is
+no fallback after GUI acceptance or an installation failure. Set
+`gui_fallback=False` to require Rust and fail before handoff instead.
+
+The Rust installer is an overlay: no purge, elevation, symlink-containing bundles
+or package-manager integration. Source/destination must be under the caller's
+exclusive control, and the backup must be a new directory on the destination
+filesystem. The default backup is a unique sibling of the application directory;
+pass `backup_dir=...` when a different location on that filesystem is needed.
+Staging, backups and the private job directory are retained for recovery and
+caller-managed cleanup. Crash/power-loss recovery is not implemented.
+
+## Appearance and demo
 
 ```sh
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme dark --accent "#6C63FF"
-cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme light --accent "#009978"
 ```
 
-The `--demo` flag is required. Invalid arguments are rejected before creating a
-window. The GUI has its own Cargo manifest and lockfile, so the existing headless
-CLI and library do not acquire a graphics dependency or require a display.
+- `--theme light|dark|system`: default `system`, following the native backend's
+  theme notifications where available. egui falls back to dark when no system
+  preference is reported.
+- `--accent "#RRGGBB"`: default `#6C63FF`, coloring branding, progress, step markers
+  and controls. Button text switches between black and white for contrast.
+- Both modes allow live theme selection, color presets and validated hex editing.
+  Settings are in-memory only. Invalid edits keep the previous valid accent.
+- Only `--demo` simulates progress/success/error/retry without touching app files.
+  The real mode never shows the simulation button or advances a demo timer.
 
-- `--theme light|dark|system`: default `system`. System mode follows the theme
-  reported by the native backend, including theme-change notifications where
-  available. egui falls back to dark when no system preference is reported.
-- `--accent "#RRGGBB"`: RGB hex, default `#6C63FF`. Use double quotes so the
-  command also works in Windows Command Prompt (`cmd.exe`), where single quotes
-  are passed literally. The accent colors the logo, progress bar, step markers,
-  primary button and interactive outlines. Button text switches between black and white for
-  contrast. Invalid colors are rejected.
-- The window lets you select all three theme modes, choose a color preset, or
-  edit the hex color. Invalid edits display a hint and keep the last valid accent.
-  Settings are in-memory only; the prototype does not persist preferences.
+## Process protocol v1
 
-Use **Lancer la démo** to run a twelve-second simulation, **Rejouer la démo** to
-repeat it, and **Simuler une erreur** to view the error state and retry. The
-appearance controls are included for reviewing this prototype; the eventual
-integration can pass branding and theme preferences from the host application.
-The interface currently uses French copy. Translation is future work.
+Python invokes the copied GUI as `--install /private/job/request.json`, with an
+open stdin pipe and optional theme/accent arguments. The UTF-8 JSON object has
+`protocol: 1`, absolute `source`, `destination`, `backup`, `parent_pid`, `app_name`,
+`current_version`, `new_version`, and optional `restart` (argv list) / `auto_start`.
+Unknown fields or versions, overlapping paths and an existing backup are rejected
+before readiness. The request must come from the trusted application; Rust does
+not implement TUF or independently establish trust in that staging tree.
 
-## Validate
+The GUI atomically replaces `state.json` in the same private directory with
+`protocol`, `state` and `message`. States are `ready`, `accepted`, `completed` and
+`failed`. `gui.log` captures diagnostics. Python waits for acceptance before
+exiting; Rust cannot copy while Python owns the lifetime gate. Completion/error
+state and backups remain available after the window closes. Copy these files
+only into a directory controlled by the updater owner; do not expose the request
+as a public IPC endpoint.
 
-To collect release binaries for distribution, use the shared
-[local build script](../README.md#collect-release-binaries-locally). Pass
-`--component gui` to build only this prototype.
+## Build and validate
 
-Windows debug builds keep the console available for argument and startup errors.
-Release builds use the Windows GUI subsystem to avoid opening a console window.
+Rust 1.85+ is required. Build separately per OS/architecture:
 
 ```sh
 cargo fmt --manifest-path src/updater/gui/Cargo.toml --check
 cargo clippy --manifest-path src/updater/gui/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path src/updater/gui/Cargo.toml --locked
 cargo build --manifest-path src/updater/gui/Cargo.toml --locked
+python .scripts/build/build_updater.py --component gui
 ```
 
-The GUI needs the usual native graphics libraries for the target platform. On
-Linux, use an X11 or Wayland desktop with OpenGL/EGL and the XKB runtime libraries.
-Build a separate executable for each OS/architecture. Native execution has been
-checked on the Cloud Linux desktop; Windows and macOS GUI execution is pending.
+Windows release builds hide the console; debug builds keep terminal diagnostics.
+Linux needs X11/Wayland, OpenGL/EGL and XKB runtime libraries. Real client handoff
+has been exercised on the Cloud Linux desktop. Windows compile checks pass;
+native desktop validation remains required on Windows. The existing CI builds
+and tests both native Windows MSVC and GNU/Linux targets.
 
-The next implementation step is a process protocol and event bridge to the
-installation engine. No real update, rollback, shutdown or restart is performed
-by this GUI. Its progress and error messages must not be interpreted as the
-result of a real installation.
+The opt-in Python integration test exercises the actual client, signed fixture
+metadata/cached targets, parent-process gate and Rust installation on a desktop:
+
+```sh
+EZTUF_GUI_E2E_BINARY=/absolute/path/to/eztuf-updater-gui uv run pytest --no-cov tests/test_updater_gui_e2e.py
+```
+
+The test uses disposable application files and terminates its own GUI process
+when finished. It is skipped in ordinary headless test runs.

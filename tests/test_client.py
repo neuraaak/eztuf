@@ -229,6 +229,31 @@ class ClientTests(TempDirTestCase):
         self.assertTrue(mock_apply.called)
         self.assertIn(mock_install, mock_apply.call_args.kwargs.values())
 
+    def test_gui_receives_verified_extraction_and_version_metadata(self):
+        client = self.get_refreshed_client()
+        with patch.object(client, "refresh"):
+            client.check_for_updates(patch=False)
+        archive = TEST_REPO_DIR / "targets" / client.new_archive_local_path.name
+        shutil.copy2(archive, client.new_archive_local_path)
+        with (
+            patch("eztuf.client.install_gui_update") as gui,
+            patch(
+                "builtins.input", side_effect=AssertionError("terminal confirmation")
+            ),
+        ):
+            client.download_and_apply_update(
+                gui=True, gui_theme="dark", gui_accent="#009978", gui_fallback=False
+            )
+        call = gui.call_args.kwargs
+        self.assertTrue(any(call["src_dir"].iterdir()))
+        self.assertEqual(call["dst_dir"], self.app_install_dir)
+        self.assertEqual(call["current_version"], "1.0")
+        self.assertEqual(call["new_version"], "2.0")
+        self.assertEqual(call["theme"], "dark")
+        self.assertEqual(call["accent"], "#009978")
+        self.assertFalse(call["auto_start"])
+        self.assertIsNone(call["fallback"])
+
     def test_check_for_updates(self):
         client = self.get_refreshed_client()
         with patch.object(client, "refresh", Mock()):

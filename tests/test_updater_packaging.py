@@ -5,6 +5,7 @@ import importlib.util
 import shutil
 import subprocess
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -119,7 +120,8 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux release binary smoke test")
 def test_installed_native_binaries_start_from_release_wheel(tmp_path):
     native = ROOT / "bin/x86_64-unknown-linux-gnu"
-    wheels = sorted((ROOT / "dist").glob("*.whl"))
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    wheels = sorted((ROOT / "dist").glob(f"eztuf-{version}-*.whl"))
     if not wheels or not (native / "eztuf-updater-gui").is_file():
         pytest.skip("Build native binaries and a wheel before this release check")
     installed = tmp_path / "installed"

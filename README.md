@@ -77,8 +77,9 @@ uv run poe check
 
 The experimental standalone Rust installer lives in
 [src/updater/](https://github.com/neuraaak/eztuf/tree/main/src/updater). It has its own
-build and tests and is not yet connected to the Python client. An optional
-[desktop preview](https://github.com/neuraaak/eztuf/tree/main/src/updater/gui)
+build and tests. Select it from the Python client with
+`client.download_and_apply_update(gui=True)`. An optional
+[desktop installer](https://github.com/neuraaak/eztuf/tree/main/src/updater/gui)
 provides light/dark/system themes and a configurable accent color.
 
 ## 📄 License

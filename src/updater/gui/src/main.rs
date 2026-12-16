@@ -11,7 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args == ["--help"] {
         println!(
-            "Usage: eztuf-updater-gui --demo [--theme light|dark|system] [--accent \"#RRGGBB\"]"
+            "Usage: eztuf-updater-gui (--demo | --install REQUEST) [--theme light|dark|system] [--accent \"#RRGGBB\"]"
         );
         return Ok(());
     }
@@ -26,7 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     eframe::run_native(
         "eztuf — Mise à jour",
         native,
-        Box::new(move |cc| Ok(Box::new(Preview::new(cc, options)))),
+        Box::new(move |cc| Ok(Box::new(Preview::new(cc, options)?))),
     )?;
     Ok(())
 }

@@ -12,11 +12,12 @@ the Python client does not invoke them yet.
   and rollback on returned errors. No runtime crate dependencies.
 - `src/main.rs`: a small CLI to exercise the engine independently of Python.
 - `tests/`: filesystem and CLI tests, including injected failures and rollback.
-- `gui/`: optional egui desktop prototype, with its own build and lockfile. See
-  [GUI preview](gui/README.md) for light/dark/system themes and accent options.
+- `gui/`: optional egui desktop installer, with its own build and lockfile. See
+  [GUI installer](gui/README.md) for light/dark/system themes and accent options.
 
 The library and CLI share one Cargo package; the GUI is a separate package.
-The GUI currently simulates updates. Its future integration can consume
+The GUI uses real progress through the installation library and retains a
+separate demo mode. Both interfaces consume
 `InstallPlan` and its progress callbacks without importing Python or duplicating
 the installation engine. Rust components have their own experimental version;
 this PR does not change the Python package's version.
@@ -29,11 +30,11 @@ Python / python-tuf                 Standalone Rust process
 verify signed metadata
  download and verify targets
  reconstruct patches and extract
-                              -->  wait for application shutdown (future)
+                              -->  wait for application shutdown
                                    install verified, extracted files
-                                   display progress in GUI (future)
+                                   display real progress in GUI
                                    restore originals on installation error
-                                   restart application (future)
+                                   offer explicit application restart
 ```
 
 Rust does not download files or reimplement TUF. The application must keep the
@@ -120,13 +121,14 @@ it does not rebuild them. Standalone publication runs invoke 05 themselves.
 Use `from eztuf import get_updater_path` to locate an installed resource. Omit
 `target` to detect the current host, or pass `target="x86_64-pc-windows-msvc"`
 or `target="x86_64-unknown-linux-gnu"` when bundling an application for that
-platform. Pass `gui=True` for the GUI demo; the default selects the installation
+platform. Pass `gui=True` for the GUI executable; the default selects the installation
 CLI. The API returns a path without copying or executing the binary. In an
 editable source checkout, build and install a wheel first: root `bin/` is mapped
 to the installed package only during packaging.
 
-ARM64 and macOS binaries are not included yet. The Python client does not launch
-these resources yet, and the GUI remains a demo.
+ARM64 and macOS binaries are not included yet. The Python client keeps its
+historical installer by default. Opt in with `download_and_apply_update(gui=True)` to
+hand verified, extracted files to the native GUI after confirmation.
 
 ## Try it on disposable directories
 
@@ -173,19 +175,15 @@ for the Python install hook.
 - Rollback covers returned errors, not crashes, forced termination, panics or
   power loss. There is no persistent journal, directory lock or protection against
   concurrent changes. The caller must exclusively control the involved trees.
-- The optional GUI is demo-only. Process waiting, restart, privilege elevation
-  and automatic fallback are not implemented yet. In particular, do not launch
-  the installer CLI against a running application.
+- The optional GUI waits for its Python parent and supports an explicit restart
+  command. Its startup-only fallback preserves the historical installer.
+  Elevation is not implemented in Rust; the standalone CLI still requires the
+  application to be stopped manually.
 
 ## Next increments
 
-1. Add native process-lifetime handling and a durable recovery journal, then
-   exercise installation and failures on Windows, macOS and Linux.
-2. Connect the optional egui prototype to real progress events, keeping it outside
-   the engine.
-3. Define a versioned process protocol for Python, including status and recovery
-   results, and opt-in backend selection. Robocopy can remain the Windows
-   fallback; use it only before mutation or after confirmed complete rollback.
-4. Package/sign platform binaries and define OS-specific handling for bundles,
-   links, permissions and restart. OS package-manager installations need their
-   own integration and must not be overwritten blindly.
+1. Add a persistent crash-recovery journal and recovery UI.
+2. Expand native desktop coverage and add Rust elevation support.
+3. Define cleanup/retention policies for completed staging, job and backup trees.
+4. Sign platform binaries and extend handling for bundles, links and OS package
+   managers. Such installations need their own integration.

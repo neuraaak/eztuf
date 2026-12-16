@@ -115,3 +115,26 @@ fn system_theme_tracks_backend_changes_and_explicit_theme_overrides_them() {
         },
     );
 }
+
+#[test]
+fn install_mode_is_explicit_and_mutually_exclusive_with_demo() {
+    let parsed = options(&["--install", "request.json", "--theme", "dark"]).unwrap();
+    assert_eq!(
+        parsed.request.unwrap(),
+        std::path::PathBuf::from("request.json")
+    );
+    assert!(options(&["--demo", "--install", "request.json"]).is_err());
+    assert!(options(&["--install"]).is_err());
+}
+
+#[test]
+fn real_progress_does_not_depend_on_the_demo_clock() {
+    use eztuf_updater_gui::UpdateState;
+    let mut state = UpdateState::default();
+    state.installed(1, 4);
+    assert_eq!(state.progress(), 0.25);
+    assert_eq!(state.phase, Phase::Running);
+    state.succeed();
+    assert_eq!(state.progress(), 1.0);
+    assert_eq!(state.phase, Phase::Success);
+}

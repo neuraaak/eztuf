@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use eframe::egui::{Color32, ThemePreference};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -80,6 +82,7 @@ impl Accent {
 pub struct Options {
     pub theme: ThemeMode,
     pub accent: Accent,
+    pub request: Option<PathBuf>,
 }
 
 impl Options {
@@ -92,6 +95,11 @@ impl Options {
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--demo" if !demo => demo = true,
+                "--install" if options.request.is_none() => {
+                    options.request = Some(PathBuf::from(
+                        args.next().ok_or("Demande d’installation manquante.")?,
+                    ));
+                }
                 "--theme" if !theme_set => {
                     options.theme = match args.next().as_deref() {
                         Some("light") => ThemeMode::Light,
@@ -109,8 +117,8 @@ impl Options {
                 _ => return Err(format!("Argument inconnu ou répété : {arg}")),
             }
         }
-        if !demo {
-            return Err("Ce prototype exige --demo et ne réalise aucune installation.".into());
+        if demo == options.request.is_some() {
+            return Err("Choisir --demo ou --install REQUEST, exclusivement.".into());
         }
         Ok(options)
     }

@@ -1,11 +1,15 @@
-//! Optional desktop prototype. The demo has no filesystem or installer access.
+//! Native installer window and a separate, filesystem-free demo mode.
 #![forbid(unsafe_code)]
+
+pub mod installation;
 
 mod config;
 mod model;
 
 pub use config::{Accent, Options, ThemeMode};
-pub use model::{Demo, Phase};
+pub use model::{Demo, Phase, UpdateState};
+
+use installation::{Event, Installation};
 
 use std::time::{Duration, Instant};
 
@@ -17,17 +21,101 @@ pub struct Preview {
     accent_input: String,
     demo: Demo,
     last_tick: Instant,
+    installation: Option<Installation>,
+    error: Option<String>,
 }
 
 impl Preview {
-    pub fn new(cc: &eframe::CreationContext<'_>, options: Options) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, options: Options) -> std::io::Result<Self> {
+        let installation = options
+            .request
+            .as_deref()
+            .map(Installation::load)
+            .transpose()?;
         cc.egui_ctx.set_theme(options.theme.preference());
-        Self {
+        if let Some(installation) = &installation {
+            installation.ready()?;
+        }
+        Ok(Self {
             theme: options.theme,
             accent: options.accent,
             accent_input: options.accent.hex(),
             demo: Demo::default(),
             last_tick: Instant::now(),
+            installation,
+            error: None,
+        })
+    }
+
+    fn start(&mut self, ctx: &egui::Context) {
+        self.demo.start();
+        self.last_tick = Instant::now();
+        if let Some(installation) = &mut self.installation {
+            self.demo.waiting = true;
+            let repaint = ctx.clone();
+            if let Err(error) = installation.start(move || repaint.request_repaint()) {
+                self.demo.phase = Phase::Error;
+                self.error = Some(error.to_string());
+            }
+        }
+        ctx.request_repaint();
+    }
+
+    fn poll_installation(&mut self, ctx: &egui::Context) {
+        let Some(installation) = &mut self.installation else {
+            return;
+        };
+        if installation.request.auto_start && self.demo.phase == Phase::Ready {
+            installation.request.auto_start = false;
+            self.start(ctx);
+        }
+        if let Some(installation) = &mut self.installation {
+            for event in installation.poll() {
+                match event {
+                    Event::Waiting => self.demo.waiting = true,
+                    Event::Progress { completed, total } => self.demo.installed(completed, total),
+                    Event::Success => self.demo.succeed(),
+                    Event::Warning(message) => self.error = Some(message),
+                    Event::Failure(message) => {
+                        self.demo.phase = Phase::Error;
+                        self.error = Some(message);
+                    }
+                }
+            }
+        }
+    }
+
+    fn real_button_label(&self) -> &'static str {
+        match self.demo.phase {
+            Phase::Ready => "Installer la mise à jour",
+            Phase::Running => "Mise à jour en cours…",
+            Phase::Success
+                if self
+                    .installation
+                    .as_ref()
+                    .is_some_and(|job| !job.request.restart.is_empty()) =>
+            {
+                "Relancer l’application"
+            }
+            _ => "Fermer",
+        }
+    }
+
+    fn primary_action(&mut self, ctx: &egui::Context) {
+        if self.installation.is_some() && self.demo.phase != Phase::Ready {
+            if self.demo.phase == Phase::Success {
+                if let Some(installation) = &self.installation {
+                    if let Err(error) = installation.restart() {
+                        self.error = Some(format!(
+                            "La mise à jour est installée, mais le redémarrage a échoué : {error}"
+                        ));
+                        return;
+                    }
+                }
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else {
+            self.start(ctx);
         }
     }
 
@@ -111,13 +199,29 @@ impl Preview {
         card(dark).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Application exemple").strong().size(14.0));
+                ui.label(
+                    RichText::new(
+                        self.installation
+                            .as_ref()
+                            .map_or("Application exemple", |job| job.request.app_name.as_str()),
+                    )
+                    .strong()
+                    .size(14.0),
+                );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(
-                        RichText::new("1.0.0  >  1.1.0")
-                            .monospace()
-                            .small()
-                            .color(secondary(ui.visuals().dark_mode)),
+                        RichText::new(self.installation.as_ref().map_or_else(
+                            || "1.0.0  >  1.1.0".into(),
+                            |job| {
+                                format!(
+                                    "{}  >  {}",
+                                    job.request.current_version, job.request.new_version
+                                )
+                            },
+                        ))
+                        .monospace()
+                        .small()
+                        .color(secondary(ui.visuals().dark_mode)),
                     );
                 });
             });
@@ -127,6 +231,7 @@ impl Preview {
                 ui.label(
                     RichText::new(match self.demo.phase {
                         Phase::Ready => "Prête à être installée",
+                        Phase::Running if self.demo.waiting => "Fermeture de l’application…",
                         Phase::Running => match self.demo.stage() {
                             0 => "Préparation de la mise à jour…",
                             1 => "Installation des nouveaux fichiers…",
@@ -172,7 +277,7 @@ impl Preview {
                 }
             });
             ui.add_space(20.0);
-            if self.demo.phase == Phase::Error {
+            if self.demo.phase == Phase::Error && self.installation.is_none() {
                 ui.label(
                     RichText::new("L’erreur est simulée. Aucun fichier n’a été modifié.")
                         .color(ui.visuals().error_fg_color)
@@ -180,13 +285,26 @@ impl Preview {
                 );
                 ui.add_space(8.0);
             }
+            if let Some(error) = &self.error {
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    "Une erreur est survenue. Consultez les détails avant de relancer.",
+                );
+                ui.collapsing("Détails", |ui| {
+                    ui.label(error);
+                });
+            }
             let running = self.demo.phase == Phase::Running;
             let button = egui::Button::new(
-                RichText::new(match self.demo.phase {
-                    Phase::Ready => "Lancer la démo",
-                    Phase::Running => "Mise à jour en cours…",
-                    Phase::Success => "Rejouer la démo",
-                    Phase::Error => "Réessayer",
+                RichText::new(if self.installation.is_some() {
+                    self.real_button_label()
+                } else {
+                    match self.demo.phase {
+                        Phase::Ready => "Lancer la démo",
+                        Phase::Running => "Mise à jour en cours…",
+                        Phase::Success => "Rejouer la démo",
+                        Phase::Error => "Réessayer",
+                    }
                 })
                 .strong()
                 .color(self.accent.foreground()),
@@ -200,8 +318,7 @@ impl Preview {
                 })
                 .inner;
             if clicked {
-                self.demo.start();
-                self.last_tick = Instant::now();
+                self.primary_action(ui.ctx());
             }
         });
     }
@@ -210,8 +327,17 @@ impl Preview {
 impl eframe::App for Preview {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let now = Instant::now();
-        self.demo
-            .advance(now.saturating_duration_since(self.last_tick));
+        if self.installation.is_none() {
+            self.demo
+                .advance(now.saturating_duration_since(self.last_tick));
+        } else {
+            self.poll_installation(ctx);
+            if self.demo.phase == Phase::Running
+                && ctx.input(|input| input.viewport().close_requested())
+            {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            }
+        }
         self.last_tick = now;
         if self.demo.phase == Phase::Running {
             ctx.request_repaint_after(Duration::from_millis(33));
@@ -260,9 +386,9 @@ impl eframe::App for Preview {
                 );
                 ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
-                        header(ui, self.accent);
+                        header(ui, self.accent, self.installation.is_none());
                         ui.add_space(25.0);
-                        hero(ui, &self.demo, accent, dark);
+                        hero(ui, &self.demo, accent, dark, self.installation.is_some());
                         ui.add_space(23.0);
                         self.update_card(ui, dark);
                         ui.add_space(5.0);
@@ -270,12 +396,18 @@ impl eframe::App for Preview {
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new("Démo · Aucun fichier modifié")
-                                    .small()
-                                    .color(secondary(ui.visuals().dark_mode)),
+                                RichText::new(if self.installation.is_some() {
+                                    "Installation sécurisée · Sauvegarde des originaux"
+                                } else {
+                                    "Démo · Aucun fichier modifié"
+                                })
+                                .small()
+                                .color(secondary(ui.visuals().dark_mode)),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.small_button("Simuler une erreur").clicked() {
+                                if self.installation.is_none()
+                                    && ui.small_button("Simuler une erreur").clicked()
+                                {
                                     self.demo.fail();
                                 }
                             });
@@ -347,7 +479,7 @@ fn emblem(ui: &egui::Ui, center: egui::Pos2, phase: Phase) {
     ui.painter().add(egui::Shape::line(points, stroke));
 }
 
-fn header(ui: &mut egui::Ui, accent: Accent) {
+fn header(ui: &mut egui::Ui, accent: Accent, demo: bool) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(35.0), egui::Sense::hover());
         ui.painter()
@@ -362,7 +494,7 @@ fn header(ui: &mut egui::Ui, accent: Accent) {
         ui.label(RichText::new("eztuf").strong().size(22.0));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.label(
-                RichText::new("APERÇU")
+                RichText::new(if demo { "APERÇU" } else { "MISE À JOUR" })
                     .small()
                     .color(secondary(ui.visuals().dark_mode)),
             );
@@ -370,7 +502,7 @@ fn header(ui: &mut egui::Ui, accent: Accent) {
     });
 }
 
-fn hero(ui: &mut egui::Ui, demo: &Demo, accent: Color32, dark: bool) {
+fn hero(ui: &mut egui::Ui, demo: &Demo, accent: Color32, dark: bool, real: bool) {
     ui.vertical_centered(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(56.0), egui::Sense::hover());
         ui.painter().circle_filled(
@@ -396,6 +528,7 @@ fn hero(ui: &mut egui::Ui, demo: &Demo, accent: Color32, dark: bool) {
                 Phase::Ready => "Une expérience simple, du début à la fin.",
                 Phase::Running => "Encore un instant, on s’occupe de tout.",
                 Phase::Success => "Tout est prêt pour la suite.",
+                Phase::Error if real => "L’installation n’a pas abouti. Consultez les détails.",
                 Phase::Error => "Ce scénario permet de prévisualiser une erreur.",
             })
             .size(13.0)
