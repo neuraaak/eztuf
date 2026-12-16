@@ -14,7 +14,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eztuf"
-version = "0.1.1"
+version = "0.2.0"
 description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -174,11 +174,18 @@ default_item_type = "ref"
 # Package discovery and inclusion/exclusion patterns
 # ///////////////////////////////////////////////////////////////
 
+[tool.hatch.build]
+artifacts = ["/bin/**", "!/bin/.gitignore"]
+
 [tool.hatch.build.targets.wheel]
-packages = ["src/eztuf"]
+only-include = ["src/eztuf", "bin"]
+exclude = ["/bin/.gitignore"]
+sources = { "src" = "", "bin" = "eztuf/bin" }
 
 [tool.hatch.build.targets.sdist]
 exclude = [
+    "/bin/.gitignore",
+    "src/updater", # standalone Rust component, built and distributed separately
     ".shared-session",
     ".remember",
     ".claude",

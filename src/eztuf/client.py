@@ -22,6 +22,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
+from functools import partial
 from typing import Any
 from urllib import parse
 
@@ -37,6 +38,7 @@ from urllib3.util import parse_url
 # Local imports
 from eztuf._utils.platform_specific import install_update
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
+from eztuf.updater import install_gui_update
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -179,12 +181,25 @@ class Client(tuf.ngclient.Updater):
         skip_confirmation: bool = False,
         install: Callable | None = None,
         progress_hook: Callable | None = None,
+        gui: bool = False,
+        gui_theme: str = "system",
+        gui_accent: str = "#6C63FF",
+        gui_fallback: bool = True,
+        restart_command: list[str] | None = None,
         **kwargs,
     ):
         """
         Download and apply available updates.
 
         Note that `check_for_updates` must be called first.
+
+        Set `gui=True` for the standalone Rust installer. Python still verifies
+        and extracts targets first; the GUI confirms installation and waits for
+        this process to exit before copying. Call from the main thread. The
+        historical installer remains the default and is a startup-only fallback
+        unless `gui_fallback=False`. `skip_confirmation=True` starts the GUI
+        installation automatically. `restart_command` is an explicit argv list,
+        offered after success. Theme and accent are passed through to the GUI.
 
         This downloads the files found by `check_for_updates`, applies any
         patches, and extracts the resulting archive to the `extract_dir`. At
@@ -209,13 +224,33 @@ class Client(tuf.ngclient.Updater):
             installed in its own separate directory, otherwise this will
             cause unrelated files and folders to be deleted.
         """
-        if install is None:
+        if gui and install is not None:
+            raise ValueError(
+                "gui=True and a custom install callable are mutually exclusive"
+            )
+        if gui:
+            install = partial(
+                install_gui_update,
+                theme=gui_theme,
+                accent=gui_accent,
+                app_name=self.current_archive.name or "Application",
+                current_version=str(self.current_archive.version),
+                new_version=str(
+                    TargetMeta(target_path=self.new_archive_local_path).version
+                )
+                if self.new_archive_local_path
+                else "",
+                auto_start=skip_confirmation,
+                restart_command=restart_command,
+                fallback=install_update if gui_fallback else None,
+            )
+        elif install is None:
             install = install_update
         if self.updates_available and self._download_updates(
             progress_hook=progress_hook
         ):
             self._apply_updates(
-                install=install, skip_confirmation=skip_confirmation, **kwargs
+                install=install, skip_confirmation=skip_confirmation or gui, **kwargs
             )
 
     def check_for_updates(

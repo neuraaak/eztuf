@@ -38,6 +38,23 @@ uv run poe check
 It runs, in order: format check, lint, type check (pyright then ty), import
 contracts (import-linter, see [Architecture](architecture.md)) and tests.
 
+On pull requests, `01-ci.yml` also calls the reusable `05-build-updater.yml`
+workflow. It checks and builds the Windows and Linux Rust binaries, assembles
+the wheel and source archive, and verifies their embedded resources. Its `dist`
+artifact contains the distributions that passed these checks.
+
+Set **CI result** as a required status check in the repository's GitHub rules.
+It requires lint, typing, Python tests and distribution builds to succeed, and
+reports failure when a blocking job fails or is skipped. Security scanning
+remains separate from this required check.
+
+On main, `02-tag-sync.yml` runs the same CI before creating a release tag.
+`03-publish.yml` then validates the version and tag and publishes the existing
+`dist` artifact from that run, without rebuilding. It does not reuse artifacts
+from an earlier pull request run. A standalone call or manual dispatch of 03
+builds through 05 and runs the quality gate before any publication; manual
+dispatch defaults to preview mode.
+
 ### 4. Build the documentation
 
 ```bash

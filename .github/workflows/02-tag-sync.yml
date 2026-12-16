@@ -106,7 +106,7 @@ jobs:
           echo "- **Tag**: ${{ steps.gate.outputs.tag_name }}" >> "$GITHUB_STEP_SUMMARY"
 
   # Publish is irreversible → runs before docs. Not called on `skip` (already
-  # published); on `preview` it builds + packages only (no upload).
+  # published); on `preview` it verifies the distributions without uploading.
   publish:
     name: Publish (PyPI)
     needs: tag-sync
@@ -118,6 +118,7 @@ jobs:
     with:
       version: ${{ needs.tag-sync.outputs.version }}
       tag_action: ${{ needs.tag-sync.outputs.tag_action }}
+      reuse-artifacts: true
 
   docs:
     name: Docs
