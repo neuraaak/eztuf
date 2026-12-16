@@ -131,29 +131,7 @@ def install_gui_update(
             legacy_options,
         )
         return
-    if not source.is_dir() or not destination.is_dir():
-        raise ValueError("Source and destination must be existing directories")
-    if (
-        source == destination
-        or source in destination.parents
-        or destination in source.parents
-    ):
-        raise ValueError("Source and destination must not overlap")
-    backup = (
-        Path(backup_dir).resolve()
-        if backup_dir
-        else destination.parent
-        / (f".{destination.name}-eztuf-backup-{uuid.uuid4().hex}")
-    )
-    if backup.exists() or any(
-        backup == root or backup in root.parents or root in backup.parents
-        for root in (source, destination)
-    ):
-        raise ValueError(
-            "Backup must be a new path separate from source and destination"
-        )
-    if destination.stat().st_dev != backup.parent.stat().st_dev:
-        raise ValueError("Backup must be on the destination filesystem")
+    backup = _prepare_backup(source, destination, backup_dir)
     try:
         binary = get_updater_path(gui=True)
         job = Path(tempfile.mkdtemp(prefix="eztuf-install-"))
@@ -183,6 +161,33 @@ def install_gui_update(
         _active_gui = process
         atexit.register(_release_gate, process)
         raise SystemExit(0)
+
+
+def _prepare_backup(source, destination, backup_dir):
+    if not source.is_dir() or not destination.is_dir():
+        raise ValueError("Source and destination must be existing directories")
+    if (
+        source == destination
+        or source in destination.parents
+        or destination in source.parents
+    ):
+        raise ValueError("Source and destination must not overlap")
+    backup = (
+        Path(backup_dir).resolve()
+        if backup_dir
+        else destination.parent
+        / (f".{destination.name}-eztuf-backup-{uuid.uuid4().hex}")
+    )
+    if backup.exists() or any(
+        backup == root or backup in root.parents or root in backup.parents
+        for root in (source, destination)
+    ):
+        raise ValueError(
+            "Backup must be a new path separate from source and destination"
+        )
+    if destination.stat().st_dev != backup.parent.stat().st_dev:
+        raise ValueError("Backup must be on the destination filesystem")
+    return backup
 
 
 class GuiStartupError(RuntimeError):

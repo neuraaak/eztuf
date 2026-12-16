@@ -195,6 +195,20 @@ impl Preview {
         ui.ctx().set_theme(self.theme.preference());
     }
 
+    fn progress_label(&self) -> &'static str {
+        match self.demo.phase {
+            Phase::Ready => "Prête à être installée",
+            Phase::Running if self.demo.waiting => "Fermeture de l’application…",
+            Phase::Running => match self.demo.stage() {
+                0 => "Préparation de la mise à jour…",
+                1 => "Installation des nouveaux fichiers…",
+                _ => "Dernières vérifications…",
+            },
+            Phase::Success => "Mise à jour terminée",
+            Phase::Error => "Installation interrompue",
+        }
+    }
+
     fn update_card(&mut self, ui: &mut egui::Ui, dark: bool) {
         card(dark).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -228,20 +242,7 @@ impl Preview {
             ui.add_space(16.0);
             let progress = self.demo.progress();
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(match self.demo.phase {
-                        Phase::Ready => "Prête à être installée",
-                        Phase::Running if self.demo.waiting => "Fermeture de l’application…",
-                        Phase::Running => match self.demo.stage() {
-                            0 => "Préparation de la mise à jour…",
-                            1 => "Installation des nouveaux fichiers…",
-                            _ => "Dernières vérifications…",
-                        },
-                        Phase::Success => "Mise à jour terminée",
-                        Phase::Error => "Installation interrompue",
-                    })
-                    .size(13.0),
-                );
+                ui.label(RichText::new(self.progress_label()).size(13.0));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(
                         RichText::new(format!("{:.0} %", progress * 100.0))

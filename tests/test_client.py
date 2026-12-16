@@ -247,10 +247,10 @@ class ClientTests(TempDirTestCase):
         call = gui.call_args.kwargs
         self.assertTrue(any(call["src_dir"].iterdir()))
         self.assertEqual(call["dst_dir"], self.app_install_dir)
-        self.assertEqual(call["current_version"], "1.0")
-        self.assertEqual(call["new_version"], "2.0")
-        self.assertEqual(call["theme"], "dark")
-        self.assertEqual(call["accent"], "#009978")
+        self.assertEqual("1.0", call["current_version"])
+        self.assertEqual("2.0", call["new_version"])
+        self.assertEqual("dark", call["theme"])
+        self.assertEqual("#009978", call["accent"])
         self.assertFalse(call["auto_start"])
         self.assertIsNone(call["fallback"])
 
