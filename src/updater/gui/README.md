@@ -70,8 +70,12 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme 
   preference is reported.
 - `--accent "#RRGGBB"`: default `#6C63FF`, coloring branding, progress, step markers
   and controls. Button text switches between black and white for contrast.
-- Both modes allow live theme selection, color presets and validated hex editing.
-  Settings are in-memory only. Invalid edits keep the previous valid accent.
+- The real installation window shows only the progress card (application name,
+  versions, status, progress bar, steps and action button), sized to fit it.
+  Theme and accent come from the command line.
+- `--demo` keeps the full showcase: branding, headline, live theme selection,
+  color presets and validated hex editing (in-memory only; invalid edits keep
+  the previous valid accent).
 - Only `--demo` simulates progress/success/error/retry without touching app files.
   The real mode never shows the simulation button or advances a demo timer.
 

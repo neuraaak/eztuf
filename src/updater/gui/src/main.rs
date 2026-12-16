@@ -17,10 +17,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let options = Options::parse(args)
         .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
-    let native = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+    // The real installer shows only the progress card and fits its height to it;
+    // the demo keeps the full showcase window.
+    let viewport = if options.request.is_some() {
+        egui::ViewportBuilder::default()
+            .with_inner_size([500.0, 280.0])
+            .with_resizable(false)
+    } else {
+        egui::ViewportBuilder::default()
             .with_inner_size([570.0, 680.0])
-            .with_min_inner_size([460.0, 620.0]),
+            .with_min_inner_size([460.0, 620.0])
+    };
+    let native = eframe::NativeOptions {
+        viewport,
         ..Default::default()
     };
     eframe::run_native(
