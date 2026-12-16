@@ -209,8 +209,8 @@ impl Preview {
         }
     }
 
-    fn update_card(&mut self, ui: &mut egui::Ui, dark: bool) {
-        card(dark).show(ui, |ui| {
+    fn update_card(&mut self, ui: &mut egui::Ui, dark: bool) -> egui::Response {
+        let shown = card(dark).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(
@@ -322,6 +322,27 @@ impl Preview {
                 self.primary_action(ui.ctx());
             }
         });
+        shown.response
+    }
+}
+
+impl Preview {
+    /// Real installation: only the progress card, with the window fitted to it.
+    fn compact(&mut self, ctx: &egui::Context, background: Color32, dark: bool) {
+        let margin = 12;
+        let height = egui::CentralPanel::default()
+            .frame(
+                egui::Frame::new()
+                    .fill(background)
+                    .inner_margin(egui::Margin::same(margin)),
+            )
+            .show(ctx, |ui| self.update_card(ui, dark).rect.height())
+            .inner;
+        let wanted = (height + 2.0 * f32::from(margin)).ceil();
+        let size = ctx.screen_rect().size();
+        if (size.y - wanted).abs() > 1.0 {
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(size.x, wanted)));
+        }
     }
 }
 
@@ -372,6 +393,10 @@ impl eframe::App for Preview {
         } else {
             Color32::from_rgb(246, 247, 251)
         };
+        if self.installation.is_some() {
+            self.compact(ctx, background, dark);
+            return;
+        }
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
@@ -387,9 +412,9 @@ impl eframe::App for Preview {
                 );
                 ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                     egui::ScrollArea::vertical().show(ui, |ui| {
-                        header(ui, self.accent, self.installation.is_none());
+                        header(ui, self.accent);
                         ui.add_space(25.0);
-                        hero(ui, &self.demo, accent, dark, self.installation.is_some());
+                        hero(ui, &self.demo, accent, dark);
                         ui.add_space(23.0);
                         self.update_card(ui, dark);
                         ui.add_space(5.0);
@@ -397,18 +422,12 @@ impl eframe::App for Preview {
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new(if self.installation.is_some() {
-                                    "Installation sécurisée · Sauvegarde des originaux"
-                                } else {
-                                    "Démo · Aucun fichier modifié"
-                                })
-                                .small()
-                                .color(secondary(ui.visuals().dark_mode)),
+                                RichText::new("Démo · Aucun fichier modifié")
+                                    .small()
+                                    .color(secondary(ui.visuals().dark_mode)),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if self.installation.is_none()
-                                    && ui.small_button("Simuler une erreur").clicked()
-                                {
+                                if ui.small_button("Simuler une erreur").clicked() {
                                     self.demo.fail();
                                 }
                             });
@@ -480,7 +499,7 @@ fn emblem(ui: &egui::Ui, center: egui::Pos2, phase: Phase) {
     ui.painter().add(egui::Shape::line(points, stroke));
 }
 
-fn header(ui: &mut egui::Ui, accent: Accent, demo: bool) {
+fn header(ui: &mut egui::Ui, accent: Accent) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(35.0), egui::Sense::hover());
         ui.painter()
@@ -495,7 +514,7 @@ fn header(ui: &mut egui::Ui, accent: Accent, demo: bool) {
         ui.label(RichText::new("eztuf").strong().size(22.0));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.label(
-                RichText::new(if demo { "APERÇU" } else { "MISE À JOUR" })
+                RichText::new("APERÇU")
                     .small()
                     .color(secondary(ui.visuals().dark_mode)),
             );
@@ -503,7 +522,7 @@ fn header(ui: &mut egui::Ui, accent: Accent, demo: bool) {
     });
 }
 
-fn hero(ui: &mut egui::Ui, demo: &Demo, accent: Color32, dark: bool, real: bool) {
+fn hero(ui: &mut egui::Ui, demo: &Demo, accent: Color32, dark: bool) {
     ui.vertical_centered(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(56.0), egui::Sense::hover());
         ui.painter().circle_filled(
@@ -529,7 +548,6 @@ fn hero(ui: &mut egui::Ui, demo: &Demo, accent: Color32, dark: bool, real: bool)
                 Phase::Ready => "Une expérience simple, du début à la fin.",
                 Phase::Running => "Encore un instant, on s’occupe de tout.",
                 Phase::Success => "Tout est prêt pour la suite.",
-                Phase::Error if real => "L’installation n’a pas abouti. Consultez les détails.",
                 Phase::Error => "Ce scénario permet de prévisualiser une erreur.",
             })
             .size(13.0)
