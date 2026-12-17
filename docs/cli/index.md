@@ -6,7 +6,7 @@ run it from the folder where `eztuf init` was run. `python -m eztuf` works
 too.
 
 ```text
-eztuf [-h] [-v] {init,targets,keys,sign,migrate-keys} ...
+eztuf [-h] [-v] {docs,init,targets,keys,sign,migrate-keys} ...
 ```
 
 | Option            | Description                  |
@@ -16,6 +16,13 @@ eztuf [-h] [-v] {init,targets,keys,sign,migrate-keys} ...
 
 Every command that signs takes `key_dirs`: one or more directories searched
 recursively for private keys.
+
+## docs
+
+`eztuf docs` opens `https://neuraaak.github.io/eztuf/<version>/`, using the
+installed package version. If no browser is available, it prints the same URL.
+The matching docs must already be published; there is no fallback to `latest`
+or `unreleased`. This command does not require repository configuration.
 
 ## ⚙️ init
 

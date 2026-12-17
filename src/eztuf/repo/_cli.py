@@ -10,14 +10,18 @@
 import argparse
 import json
 import logging
+import sys
+import webbrowser
 from typing import override
 
 # Third-party imports
 import packaging.version
 from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
 
-# Local imports
 from eztuf._utils import input_bool, input_list, input_numeric, input_text, log_print
+
+# Local imports
+from eztuf._version import __version__
 from eztuf.repo import Repository
 from eztuf.repo.migrate import migrate_keys
 
@@ -113,6 +117,12 @@ def get_parser() -> argparse.ArgumentParser:
     # add debug option
     debug_parser = argparse.ArgumentParser(add_help=False)
     debug_parser.add_argument("-d", "--debug", action="store_true", required=False)
+    subparser_docs = subparsers.add_parser(
+        "docs",
+        parents=[debug_parser],
+        help="Open docs for the installed package version.",
+    )
+    subparser_docs.set_defaults(func=_cmd_docs)
     # init
     subparser_init = subparsers.add_parser("init", parents=[debug_parser])
     subparser_init.set_defaults(func=_cmd_init)
@@ -286,6 +296,17 @@ def _get_config_from_user(**kwargs) -> dict:
     kwargs["encrypted_keys"] = new_encrypted_keys
     kwargs["thresholds"] = thresholds
     return kwargs
+
+
+def _cmd_docs(_options: argparse.Namespace) -> None:
+    """Open documentation for the installed eztuf version in the default browser."""
+    url = f"https://neuraaak.github.io/eztuf/{__version__}/"
+    try:
+        opened = webbrowser.open(url, new=2)
+    except (OSError, RuntimeError, webbrowser.Error) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        raise SystemExit(1) from error
+    print(f"Opened documentation: {url}" if opened else url)
 
 
 def _cmd_init(options: argparse.Namespace):
