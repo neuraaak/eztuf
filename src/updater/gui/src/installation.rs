@@ -7,7 +7,9 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use eztuf_updater::InstallPlan;
+use eztuf_updater::{InstallError, InstallPlan};
+
+use crate::model::FailureKind;
 use serde::Deserialize;
 use serde_json::json;
 use sysinfo::{Pid, ProcessStatus, ProcessesToUpdate, System};
@@ -75,9 +77,16 @@ impl Request {
 #[derive(Debug)]
 pub enum Event {
     Waiting,
-    Progress { completed: usize, total: usize },
+    Progress {
+        completed: usize,
+        total: usize,
+    },
     Success,
-    Failure(String),
+    Failure {
+        kind: FailureKind,
+        message: String,
+    },
+    /// Installation succeeded; a non-blocking problem worth logging only.
     Warning(String),
 }
 
@@ -139,7 +148,7 @@ impl Installation {
             loop {
                 match receiver.try_recv() {
                     Ok(event) => {
-                        if matches!(event, Event::Success | Event::Failure(_)) {
+                        if matches!(event, Event::Success | Event::Failure { .. }) {
                             self.finished = true;
                         }
                         pending.push(event);
@@ -148,7 +157,10 @@ impl Installation {
                     Err(mpsc::TryRecvError::Disconnected) => {
                         if !self.finished {
                             self.finished = true;
-                            pending.push(Event::Failure("Le processus d’installation s’est interrompu. Vérifiez la sauvegarde avant de relancer.".into()));
+                            pending.push(Event::Failure {
+                                kind: FailureKind::NeedsRecovery,
+                                message: "Le processus d’installation s’est interrompu.".into(),
+                            });
                         }
                         break;
                     }
@@ -176,7 +188,17 @@ fn run_worker(request: Request, directory: &Path, sender: Sender<Event>, repaint
     };
     send(Event::Waiting);
     let result = wait_for_parent(request.parent_pid, io::stdin(), Duration::from_secs(60))
-        .and_then(|()| execute(&request, send));
+        .map_err(|error| (FailureKind::NotStarted, error.to_string()))
+        .and_then(|()| {
+            execute(&request, send).map_err(|error| {
+                let kind = if error.rollback_errors.is_empty() {
+                    FailureKind::Restored
+                } else {
+                    FailureKind::NeedsRecovery
+                };
+                (kind, error.to_string())
+            })
+        });
     match result {
         Ok(()) => match write_status(directory, "completed", "") {
             Ok(()) => send(Event::Success),
@@ -187,10 +209,10 @@ fn run_worker(request: Request, directory: &Path, sender: Sender<Event>, repaint
                 )));
             }
         },
-        Err(error) => {
+        Err((kind, error)) => {
             let message = format!("{error}\nSauvegarde : {}", request.backup.display());
             let _ = write_status(directory, "failed", &message);
-            send(Event::Failure(message));
+            send(Event::Failure { kind, message });
         }
     }
 }
@@ -245,7 +267,8 @@ pub fn wait_for_parent(
 }
 
 /// Apply only after process shutdown. Caller owns the verified staging tree.
-pub fn execute(request: &Request, notify: impl Fn(Event)) -> io::Result<()> {
+/// An error with no `rollback_errors` left every original file in place.
+pub fn execute(request: &Request, notify: impl Fn(Event)) -> Result<(), InstallError> {
     let plan = InstallPlan::new(&request.source, &request.destination)?;
     plan.apply(&request.backup, |progress| {
         notify(Event::Progress {
@@ -253,12 +276,6 @@ pub fn execute(request: &Request, notify: impl Fn(Event)) -> io::Result<()> {
             total: progress.total_files,
         });
         Ok(())
-    })
-    .map_err(|error| {
-        io::Error::other(format!(
-            "{error}; restauration incomplète : {}",
-            !error.rollback_errors.is_empty()
-        ))
     })?;
     Ok(())
 }

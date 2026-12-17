@@ -34,7 +34,7 @@ verify signed metadata
                                    install verified, extracted files
                                    display real progress in GUI
                                    restore originals on installation error
-                                   offer explicit application restart
+                                   restart the application automatically
 ```
 
 Rust does not download files or reimplement TUF. The application must keep the
@@ -175,8 +175,8 @@ for the Python install hook.
 - Rollback covers returned errors, not crashes, forced termination, panics or
   power loss. There is no persistent journal, directory lock or protection against
   concurrent changes. The caller must exclusively control the involved trees.
-- The optional GUI waits for its Python parent and supports an explicit restart
-  command. Its startup-only fallback preserves the historical installer.
+- The optional GUI waits for its Python parent and runs an explicit restart
+  command automatically after success. Its startup-only fallback preserves the historical installer.
   Elevation is not implemented in Rust; the standalone CLI still requires the
   application to be stopped manually.
 

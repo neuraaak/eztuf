@@ -100,7 +100,8 @@ def install_gui_update(
     Call on the application's main thread. After GUI confirmation, this exits
     Python; Rust waits for the stdin lifetime gate AND process termination before
     applying files. Cancellation leaves the application running. Appearance is
-    passed to the GUI; restart is offered only for an explicit argument vector.
+    passed to the GUI; an explicit argument vector restarts the application
+    automatically after success.
 
     ``fallback`` is called only if the GUI cannot start, before acceptance or any
     installation writes. Unsupported legacy options also use this path. There is

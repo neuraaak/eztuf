@@ -199,7 +199,7 @@ class Client(tuf.ngclient.Updater):
         historical installer remains the default and is a startup-only fallback
         unless `gui_fallback=False`. `skip_confirmation=True` starts the GUI
         installation automatically. `restart_command` is an explicit argv list,
-        offered after success. Theme and accent are passed through to the GUI.
+        run automatically shortly after success. Theme and accent are passed through to the GUI.
 
         This downloads the files found by `check_for_updates`, applies any
         patches, and extracts the resulting archive to the `extract_dir`. At
