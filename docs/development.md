@@ -49,11 +49,15 @@ reports failure when a blocking job fails or is skipped. Security scanning
 remains separate from this required check.
 
 On main, `02-tag-sync.yml` runs the same CI before creating a release tag.
-`03-publish.yml` then validates the version and tag and publishes the existing
-`dist` artifact from that run, without rebuilding. It does not reuse artifacts
-from an earlier pull request run. A standalone call or manual dispatch of 03
-builds through 05 and runs the quality gate before any publication; manual
-dispatch defaults to preview mode.
+It dispatches `03-publish.yml` as a separate run on that tag, with the expected
+version and commit SHA. Every 03 run calls 05 to build native updater
+distributions, runs the quality gate, validates the version, tag and commit,
+and verifies the same-run `dist` artifact before publishing it with OIDC and
+PEP 740 attestations. No artifact is reused from a previous workflow run.
+Manual dispatch defaults to preview mode. Release docs run after successful
+publication; the no-new-version path deploys the `unreleased` docs snapshot.
+See the [workflow guide](https://github.com/neuraaak/eztuf/blob/main/.github/workflows/README.md)
+for asynchronous dispatch, Trusted Publishing setup and recovery.
 
 ### 4. Build the documentation
 
