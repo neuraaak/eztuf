@@ -1,7 +1,10 @@
 use std::time::Duration;
 
 use eframe::egui::{Color32, ThemePreference};
-use eztuf_updater_gui::{Accent, Demo, Options, Phase, ThemeMode};
+use eztuf_updater_gui::{
+    Accent, DEMO_FILES, FailureKind, Options, Phase, RESTART_DELAY, Scenario, Simulation, Stage,
+    ThemeMode, UpdateState,
+};
 
 fn options(args: &[&str]) -> Result<Options, String> {
     Options::parse(args.iter().map(|arg| (*arg).to_owned()))
@@ -57,35 +60,66 @@ fn prototype_requires_explicit_demo_and_rejects_bad_options() {
 }
 
 #[test]
-fn simulation_is_idle_until_started_and_finishes_at_one_hundred_percent() {
-    let mut demo = Demo::default();
-    demo.advance(Duration::from_secs(30));
-    assert_eq!(demo.phase, Phase::Ready);
-    assert_eq!(demo.progress(), 0.0);
-    demo.start();
-    demo.advance(Duration::from_secs(6));
-    assert_eq!(demo.phase, Phase::Running);
-    assert_eq!(demo.progress(), 0.5);
-    assert_eq!(demo.stage(), 1);
-    demo.advance(Duration::from_secs(60));
-    assert_eq!(demo.phase, Phase::Success);
-    assert_eq!(demo.progress(), 1.0);
-    assert_eq!(demo.stage(), 2);
+fn simulation_is_idle_until_started_and_walks_the_real_steps() {
+    let mut state = UpdateState::default();
+    let mut simulation = Simulation::new(Scenario::Success);
+    simulation.advance(&mut state, Duration::from_secs(30));
+    assert_eq!(state.phase, Phase::Ready);
+    simulation.start(&mut state);
+    assert_eq!(state.stage(), Stage::Closing);
+    simulation.advance(&mut state, Duration::from_millis(4000));
+    assert_eq!(state.phase, Phase::Running);
+    assert_eq!(state.stage(), Stage::Installing);
+    assert_eq!(state.files, Some((24, DEMO_FILES)));
+    simulation.advance(&mut state, Duration::from_secs(60));
+    assert_eq!(state.phase, Phase::Success);
+    assert_eq!(state.progress(), 1.0);
+    assert_eq!(state.restart_in(), Some(RESTART_DELAY));
 }
 
 #[test]
-fn simulated_error_stops_progress_and_retry_resets_it() {
-    let mut demo = Demo::default();
-    demo.start();
-    demo.advance(Duration::from_secs(4));
-    demo.fail();
-    let progress = demo.progress();
-    demo.advance(Duration::from_secs(30));
-    assert_eq!(demo.phase, Phase::Error);
-    assert_eq!(demo.progress(), progress);
-    demo.start();
-    assert_eq!(demo.phase, Phase::Running);
-    assert_eq!(demo.progress(), 0.0);
+fn simulated_error_keeps_files_intact_and_no_restart_skips_the_countdown() {
+    let mut state = UpdateState::default();
+    let mut simulation = Simulation::new(Scenario::Error);
+    simulation.start(&mut state);
+    simulation.advance(&mut state, Duration::from_secs(60));
+    assert_eq!(state.phase, Phase::Error);
+    assert_eq!(state.failure, Some(FailureKind::Restored));
+    assert_eq!(state.restart_in(), None);
+
+    let mut state = UpdateState::default();
+    let mut simulation = Simulation::new(Scenario::NoRestart);
+    simulation.start(&mut state);
+    simulation.advance(&mut state, Duration::from_secs(60));
+    assert_eq!(state.phase, Phase::Success);
+    assert_eq!(state.restart_in(), None);
+    assert!(!state.tick(Duration::from_secs(10)));
+}
+
+#[test]
+fn restart_fires_once_when_the_countdown_expires_unless_cancelled() {
+    let mut state = UpdateState::default();
+    state.succeed(true);
+    assert!(!state.tick(Duration::from_secs(1)));
+    assert!(state.restart_progress() > 0.0);
+    assert!(state.tick(Duration::from_secs(5)));
+    assert!(!state.tick(Duration::from_secs(5)));
+
+    state.succeed(true);
+    state.cancel_restart();
+    assert!(!state.tick(Duration::from_secs(10)));
+}
+
+#[test]
+fn scenario_is_demo_only() {
+    assert_eq!(
+        options(&["--demo", "--scenario", "error"])
+            .unwrap()
+            .scenario,
+        Scenario::Error
+    );
+    assert!(options(&["--install", "r.json", "--scenario", "error"]).is_err());
+    assert!(options(&["--demo", "--scenario", "boom"]).is_err());
 }
 
 #[test]
@@ -128,13 +162,15 @@ fn install_mode_is_explicit_and_mutually_exclusive_with_demo() {
 }
 
 #[test]
-fn real_progress_does_not_depend_on_the_demo_clock() {
-    use eztuf_updater_gui::UpdateState;
+fn real_progress_comes_from_file_counts() {
     let mut state = UpdateState::default();
+    state.start();
+    assert!(state.waiting);
     state.installed(1, 4);
     assert_eq!(state.progress(), 0.25);
     assert_eq!(state.phase, Phase::Running);
-    state.succeed();
+    assert_eq!(state.stage(), Stage::Installing);
+    state.succeed(false);
     assert_eq!(state.progress(), 1.0);
     assert_eq!(state.phase, Phase::Success);
 }

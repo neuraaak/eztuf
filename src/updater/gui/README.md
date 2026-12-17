@@ -15,7 +15,7 @@ client.download_and_apply_update(
     gui=True,
     gui_theme="system",
     gui_accent="#6C63FF",
-    # Optional: show a restart button after successful installation.
+    # Optional: restart the application automatically after installation.
     restart_command=[str(app_executable)],
 )
 ```
@@ -24,8 +24,10 @@ Python downloads/verifies targets with TUF, reconstructs patches and extracts a
 fresh private staging directory. It copies the bundled GUI executable into a
 private job directory outside the installation tree, so Windows can replace the
 application's own bundled updater. The native window validates the request and
-shows the real application name and versions. Clicking **Installer la mise à
-jour** accepts the handoff; closing before confirmation keeps Python running.
+shows the real application name and versions. Clicking **Installer et
+redémarrer** (or **Installer** without a restart command) accepts the handoff;
+**Plus tard**, Escape or closing the window before confirmation keeps Python
+running.
 `skip_confirmation=True` accepts automatically, without terminal input.
 
 After acceptance, Python raises `SystemExit(0)`. Rust waits for both the private
@@ -40,9 +42,14 @@ A worker thread applies the verified staging tree through `InstallPlan`; the GUI
 uses actual file-count progress and the real installation result. The window
 cannot close while the worker is active. Returned installation errors trigger
 core rollback, with incomplete recovery explicitly reported in the details.
-Real errors offer **Fermer**, not an unsafe automatic retry. On success, an
-explicit `restart_command` argument list enables **Relancer l’application**;
-without one, the window offers **Fermer**. Restart uses no shell.
+Real errors offer **Fermer**, not an unsafe automatic retry; when the copy
+failed and every original was restored, they offer **Rouvrir l’application**
+instead (the previous version), plus **Copier les détails**. On success, an
+explicit `restart_command` argument list restarts the application after a
+3-second countdown and closes the window, without any button; closing the
+window during the countdown skips the restart. If the restart cannot be
+spawned, the window stays open with the error. Without a restart command, the
+window offers **Fermer**. Restart uses no shell.
 
 `gui_fallback=True` keeps the historical Python/robocopy installer as a fallback
 when the GUI cannot start. A fallback is also used for unsupported legacy options
@@ -63,21 +70,22 @@ caller-managed cleanup. Crash/power-loss recovery is not implemented.
 ```sh
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme dark --accent "#6C63FF"
+cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenario error
 ```
 
 - `--theme light|dark|system`: default `system`, following the native backend's
   theme notifications where available. egui falls back to dark when no system
   preference is reported.
-- `--accent "#RRGGBB"`: default `#6C63FF`, coloring branding, progress, step markers
-  and controls. Button text switches between black and white for contrast.
-- The real installation window shows only the progress card (application name,
-  versions, status, progress bar, steps and action button), sized to fit it.
-  Theme and accent come from the command line.
-- `--demo` keeps the full showcase: branding, headline, live theme selection,
-  color presets and validated hex editing (in-memory only; invalid edits keep
-  the previous valid accent).
-- Only `--demo` simulates progress/success/error/retry without touching app files.
-  The real mode never shows the simulation button or advances a demo timer.
+- `--accent "#RRGGBB"`: default `#6C63FF`, coloring the application badge,
+  progress and the primary button. Button text switches between black and white for contrast.
+- `--demo` plays the real installation window (same layout, texts and
+  countdown) with simulated progress, without touching files or restarting
+  anything. `--scenario success|no-restart|error` picks the outcome (default
+  `success`).
+- The window is a single compact surface fitted to its content: application
+  badge, name and versions, a status headline with one plain sentence, then a
+  bar split into the three real steps (closing the application, installing with
+  file-count progress, restarting). Errors add collapsible technical details.
 
 ## Process protocol v1
 

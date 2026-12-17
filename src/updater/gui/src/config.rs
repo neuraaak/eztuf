@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use eframe::egui::{Color32, ThemePreference};
 
+use crate::model::Scenario;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ThemeMode {
     Light,
@@ -83,6 +85,8 @@ pub struct Options {
     pub theme: ThemeMode,
     pub accent: Accent,
     pub request: Option<PathBuf>,
+    /// Demo only: which outcome the simulation plays.
+    pub scenario: Scenario,
 }
 
 impl Options {
@@ -92,6 +96,7 @@ impl Options {
         let mut demo = false;
         let mut theme_set = false;
         let mut accent_set = false;
+        let mut scenario_set = false;
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--demo" if !demo => demo = true,
@@ -114,11 +119,23 @@ impl Options {
                         Accent::parse(&args.next().ok_or("Couleur manquante après --accent.")?)?;
                     accent_set = true;
                 }
+                "--scenario" if !scenario_set => {
+                    options.scenario = match args.next().as_deref() {
+                        Some("success") => Scenario::Success,
+                        Some("no-restart") => Scenario::NoRestart,
+                        Some("error") => Scenario::Error,
+                        _ => return Err("--scenario attend success, no-restart ou error.".into()),
+                    };
+                    scenario_set = true;
+                }
                 _ => return Err(format!("Argument inconnu ou répété : {arg}")),
             }
         }
         if demo == options.request.is_some() {
             return Err("Choisir --demo ou --install REQUEST, exclusivement.".into());
+        }
+        if scenario_set && !demo {
+            return Err("--scenario n’est disponible qu’avec --demo.".into());
         }
         Ok(options)
     }

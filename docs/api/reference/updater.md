@@ -21,7 +21,7 @@ For application packaging, pass the **application's target**, even if it differs
 from the build machine. Copy the returned file into the application bundle;
 selection does not execute it or change the client's existing installation
 backend by itself. To install through the GUI, use the client integration below.
-`--demo` remains a separate simulation mode.
+`--demo` plays the same window with simulated progress, without touching files.
 
 The function returns a path inside an ordinary unpacked wheel installation.
 It raises `ValueError` for unsupported targets or hosts and `FileNotFoundError`
@@ -46,7 +46,10 @@ Python verifies/extracts the update first. The GUI confirms the operation, then
 Python exits and Rust waits for process termination before copying. Closing the
 window before confirmation keeps the application running. Set
 `skip_confirmation=True` to accept automatically. The GUI shows actual progress,
-errors and rollback results. Restart is offered only for an explicit argv list.
+errors and rollback results. With an explicit argv list, the application
+restarts automatically 3 seconds after a successful installation; closing the
+window during that countdown skips the restart. Without one, the window offers
+**Fermer**.
 
 The historical installer remains the default. `gui_fallback=True` permits it
 only when the GUI cannot start or a legacy-only option is requested, before
