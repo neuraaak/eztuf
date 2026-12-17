@@ -22,7 +22,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../repository/">
+        <link rel="next" href="../updater/">
       
       
         
@@ -930,6 +930,8 @@
       
         
       
+        
+      
     
     
     
@@ -1133,6 +1135,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../updater/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Updater binaries
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1733,6 +1762,8 @@
       
         
       
+        
+      
     
     
     
@@ -1766,6 +1797,11 @@
 
 <h1 id="client">Client<a class="headerlink" href="#client" title="Anchor link to this section">&para;</a></h1>
 <p>Update client: checks for updates, downloads them through python-tuf and installs them.</p>
+<p>The optional Rust GUI is selected with <code>download_and_apply_update(gui=True)</code>.
+Python still downloads and verifies targets with TUF. The native window confirms
+installation and waits for this Python process to finish before changing files.
+See <a href="../updater/#install-with-the-native-gui">GUI handoff</a> for appearance, restart
+and fallback options. The historical installer remains the default.</p>
 <h2 id="api">🔍 API<a class="headerlink" href="#api" title="Anchor link to this section">&para;</a></h2>
 
 
@@ -1819,6 +1855,9 @@ modified by anything that can write there.</p>
 <p>If <code>bootstrap</code> is <code>None</code> (the default, as in tufup), the trusted root
 is read from <code>root.json</code> in <code>metadata_dir</code>, which the application must
 put there before the first update.</p>
+<p><code>extract_dir</code>, when provided, is the parent for a fresh extraction
+directory per installation attempt. <code>self.extract_dir</code> then points to
+that directory, which is passed to the installer as <code>src_dir</code>.</p>
 <p>Note that python-tuf replaces <code>metadata_dir/root.json</code> with a link to
 <code>metadata_dir/root_history/&lt;version&gt;.root.json</code> on initialization.</p>
 
@@ -1926,14 +1965,26 @@ put there before the first update.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">skip_confirmation</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">install</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">progress_hook</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">gui</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">gui_theme</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"system"</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">gui_accent</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"#6C63FF"</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">gui_fallback</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">restart_command</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Download and apply available updates.</p>
 <p>Note that <code>check_for_updates</code> must be called first.</p>
+<p>Set <code>gui=True</code> for the standalone Rust installer. Python still verifies
+and extracts targets first; the GUI confirms installation and waits for
+this process to exit before copying. Call from the main thread. The
+historical installer remains the default and is a startup-only fallback
+unless <code>gui_fallback=False</code>. <code>skip_confirmation=True</code> starts the GUI
+installation automatically. <code>restart_command</code> is an explicit argv list,
+run automatically shortly after success. Theme and accent are passed through to the GUI.</p>
 <p>This downloads the files found by <code>check_for_updates</code>, applies any
 patches, and extracts the resulting archive to the <code>extract_dir</code>. At
 that point, the update is ready to be installed (i.e. moved into
@@ -2180,13 +2231,13 @@ downloaded chunk.</p>
         
         
           
-          <a href="../repository/" class="md-footer__link md-footer__link--next" aria-label="Next: Repository">
+          <a href="../updater/" class="md-footer__link md-footer__link--next" aria-label="Next: Updater binaries">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Repository
+                Updater binaries
               </div>
             </div>
             <div class="md-footer__button md-icon">

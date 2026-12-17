@@ -923,6 +923,8 @@
       
         
       
+        
+      
     
     
     
@@ -991,6 +993,33 @@
     
   
   Client
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/reference/updater/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Updater binaries
 
     
   </span>
@@ -1699,6 +1728,20 @@ for pull requests are in
 </span></code></pre></div>
 <p>It runs, in order: format check, lint, type check (pyright then ty), import
 contracts (import-linter, see <a href="../architecture/">Architecture</a>) and tests.</p>
+<p>On pull requests, <code>01-ci.yml</code> also calls the reusable <code>05-build-updater.yml</code>
+workflow. It checks and builds the Windows and Linux Rust binaries, assembles
+the wheel and source archive, and verifies their embedded resources. Its <code>dist</code>
+artifact contains the distributions that passed these checks.</p>
+<p>Set <strong>CI result</strong> as a required status check in the repository's GitHub rules.
+It requires lint, typing, Python tests and distribution builds to succeed, and
+reports failure when a blocking job fails or is skipped. Security scanning
+remains separate from this required check.</p>
+<p>On main, <code>02-tag-sync.yml</code> runs the same CI before creating a release tag.
+<code>03-publish.yml</code> then validates the version and tag and publishes the existing
+<code>dist</code> artifact from that run, without rebuilding. It does not reuse artifacts
+from an earlier pull request run. A standalone call or manual dispatch of 03
+builds through 05 and runs the quality gate before any publication; manual
+dispatch defaults to preview mode.</p>
 <h3 id="4-build-the-documentation">4. Build the documentation<a class="headerlink" href="#4-build-the-documentation" title="Anchor link to this section">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>poe<span class="w"> </span>docs-build<span class="w">   </span><span class="c1"># strict build, fails on any warning</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>poe<span class="w"> </span>docs<span class="w">         </span><span class="c1"># local preview server</span>
