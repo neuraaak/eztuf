@@ -2,9 +2,11 @@
 
 import hashlib
 import importlib.util
+import json
 import shutil
 import subprocess
 import sys
+import tarfile
 import tomllib
 import zipfile
 from pathlib import Path
@@ -19,6 +21,25 @@ assert SPEC is not None
 assert SPEC.loader is not None
 verifier = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(verifier)
+
+
+BUILD_SPEC = importlib.util.spec_from_file_location(
+    "hatch_build", ROOT / "hatch_build.py"
+)
+assert BUILD_SPEC is not None
+assert BUILD_SPEC.loader is not None
+build_hook = importlib.util.module_from_spec(BUILD_SPEC)
+BUILD_SPEC.loader.exec_module(build_hook)
+
+
+def sboms():
+    for relative in build_hook.NATIVE_CRATES:
+        bom = build_hook.cargo_sbom(ROOT / relative)
+        name = bom["metadata"]["component"]["name"]
+        yield (
+            f"{name}.cdx.json",
+            (json.dumps(bom, sort_keys=True, indent=2) + "\n").encode(),
+        )
 
 
 def resources():
@@ -36,6 +57,8 @@ def resources():
 def test_release_wheel_verification(tmp_path, problem):
     wheel = tmp_path / "eztuf.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
+        for name, content in sboms():
+            archive.writestr(f"eztuf-0.0.0.dist-info/sboms/{name}", content)
         for resource, content, mode in resources():
             linux_binary = "linux" in resource and not resource.endswith(".sha256")
             if linux_binary:
@@ -65,7 +88,14 @@ def test_release_wheel_verification(tmp_path, problem):
 )
 def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
     pytest.importorskip("hatchling")
-    for name in ["pyproject.toml", "README.md", "LICENSE", ".gitignore"]:
+    for name in [
+        "pyproject.toml",
+        "README.md",
+        "LICENSE",
+        ".gitignore",
+        "hatch_build.py",
+        "rust-toolchain.toml",
+    ]:
         shutil.copy2(ROOT / name, tmp_path / name)
     package = tmp_path / "src/eztuf"
     package.mkdir(parents=True)
@@ -73,6 +103,21 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
         "from .updater import get_updater_path\n", encoding="utf-8"
     )
     shutil.copy2(ROOT / "src/eztuf/updater.py", package / "updater.py")
+    for crate in ("src/updater", "src/updater/gui"):
+        destination = tmp_path / crate
+        destination.mkdir(parents=True, exist_ok=True)
+        for name in ("Cargo.toml", "Cargo.lock", "README.md"):
+            shutil.copy2(ROOT / crate / name, destination / name)
+        shutil.copytree(ROOT / crate / "src", destination / "src")
+    for name in (
+        "tests/data/keystore/fixture",
+        ".github/workflows/test.yml",
+        ".scripts/unwanted.py",
+        "uv.lock",
+    ):
+        unwanted = tmp_path / name
+        unwanted.parent.mkdir(parents=True, exist_ok=True)
+        unwanted.write_text("must not ship", encoding="utf-8")
     binary_dir = tmp_path / "bin"
     binary_dir.mkdir()
     shutil.copy2(ROOT / "bin/.gitignore", binary_dir / ".gitignore")
@@ -88,10 +133,36 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
     sdist = next((tmp_path / "dist").glob("*.tar.gz"))
     verifier.verify(wheel)
     verifier.verify(sdist)
+    with tarfile.open(sdist) as archive:
+        members = {
+            entry.name.partition("/")[2]
+            for entry in archive.getmembers()
+            if entry.isfile()
+        }
+    assert not any(
+        name.startswith(("tests/", ".github/", ".scripts/")) or name == "uv.lock"
+        for name in members
+    )
+    with zipfile.ZipFile(wheel) as archive:
+        embedded = {
+            entry.filename.rsplit("/", 1)[-1]: archive.read(entry)
+            for entry in archive.infolist()
+            if ".dist-info/sboms/" in entry.filename
+        }
+        record = archive.read(
+            next(
+                name
+                for name in archive.namelist()
+                if name.endswith(".dist-info/RECORD")
+            )
+        ).decode()
+    assert embedded == dict(sboms())
+    assert all(f"/sboms/{name}" in record for name in embedded)
 
     installed = tmp_path / "installed"
     with zipfile.ZipFile(wheel) as archive:
-        archive.extractall(installed)
+        # ZipFile contains only the wheel built by this test.
+        archive.extractall(installed)  # noqa: S202
     subprocess.run(
         [
             sys.executable,
@@ -159,3 +230,30 @@ def test_installed_native_binaries_start_from_release_wheel(tmp_path):
         cwd=installed,
         check=True,
     )
+
+
+def test_sbom_inventory_matches_cargo_locks():
+    for relative in build_hook.NATIVE_CRATES:
+        bom = build_hook.cargo_sbom(ROOT / relative)
+        packages = tomllib.loads((ROOT / relative / "Cargo.lock").read_text())[
+            "package"
+        ]
+        expected = {(package["name"], package["version"]) for package in packages}
+        actual = {
+            (component["name"], component["version"]) for component in bom["components"]
+        }
+        root = bom["metadata"]["component"]
+        actual.add((root["name"], root["version"]))
+        assert expected == actual
+    verifier.verify_sboms(dict(sboms()))
+
+
+def test_missing_or_damaged_sbom_is_rejected():
+    with pytest.raises(ValueError, match="Missing native SBOM"):
+        verifier.verify_sboms({})
+    content = dict(sboms())
+    bom = json.loads(content["eztuf-updater.cdx.json"])
+    bom["dependencies"] = []
+    content["eztuf-updater.cdx.json"] = json.dumps(bom).encode()
+    with pytest.raises(ValueError, match="Incomplete native SBOM"):
+        verifier.verify_sboms(content)
