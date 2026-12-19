@@ -84,10 +84,23 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --no-build --group dev
+      # Advisory scans are intentionally outside CI result and test dependencies.
+      # Keep the scans independent so an advisory in one lockfile cannot hide
+      # the other lockfile or the Python scan. Installation failures remain red.
+      - name: Configure Rust
+        run: rustup show active-toolchain
+      - run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Verify CLI dependency advisories
+        if: ${{ !cancelled() }}
+        run: cargo audit --file src/updater/Cargo.lock
+      - name: Verify GUI dependency advisories
+        if: ${{ !cancelled() }}
+        run: cargo audit --file src/updater/gui/Cargo.lock
       # `poe security` chains bandit (SAST of the package's own code) and
       # pip-audit (CVEs in the locked dependencies). No advisory is ignored
       # here — if one ever has to be, document impact and exit condition.
-      - run: uv run --frozen --no-build poe security
+      - if: ${{ !cancelled() }}
+        run: uv run --frozen --no-build poe security
 
   # OS x Python matrix on Ubuntu and Windows (Windows runs the batch-script
   # installer tests). macOS (macos-15) is still left out (#23); add it to `os`
