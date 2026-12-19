@@ -54,6 +54,19 @@ GitHub executes the workflow definition stored at the selected ref. Old tags
 retain their old pipeline; this architecture applies to tags containing this
 change. Never move an old release tag to retrofit its workflow.
 
+The local build and token-upload wrapper scripts have been retired. For local
+package inspection use `uv run poe build` and `uv run twine check dist/*`.
+A local build without the native binaries is not a release artifact; only
+`05-build-updater.yml` assembles and verifies the supported binary set.
+Production publishing always uses the gated OIDC workflow, including recovery:
+
+```sh
+gh workflow run 03-publish.yml --repo neuraaak/eztuf --ref vX.Y.Z -f tag_action=create
+```
+
+This command publishes to PyPI; use it only to recover an approved release.
+For build-only validation, dispatch `03` with `tag_action=preview` instead.
+
 ## Trusted Publishing and attestations
 
 The sole publisher for new releases and recovery is:
@@ -61,6 +74,9 @@ The sole publisher for new releases and recovery is:
 | Owner | Repository | Workflow | Environment |
 | --- | --- | --- | --- |
 | neuraaak | eztuf | `03-publish.yml` | `pypi` |
+
+The public PyPI provenance for both 0.4.0 distributions confirms this publisher
+and includes PEP 740 attestations (checked 2026-12-19).
 
 Keep this publisher registered in PyPI. The publisher for `02-tag-sync.yml`
 is unused by the new pipeline; retain it if recovery of older releases still
@@ -92,6 +108,24 @@ The upload job publishes those same distributions without rebuilding them.
 No cross-run artifact reuse or caller-controlled quality-gate bypass is used.
 `01` still calls `05` as a required pre-merge/release check, so the separate
 publication run deliberately repeats the native build.
+
+## Dependency maintenance and local hooks
+
+Dependabot updates the Python `uv.lock`, GitHub Actions, and both Cargo
+lockfiles weekly. Cargo updates are grouped per crate. The native build and
+security jobs use the compiler and components pinned in `rust-toolchain.toml`;
+update that file deliberately when upgrading the build toolchain.
+
+The security job runs cargo-audit 0.23.0 on each Rust lockfile and the existing
+Python scan. Each scan still runs if another scan fails. Security findings
+remain visible as a failed security job, while the test matrix and required
+`CI result` do not depend on that job. No advisory is suppressed.
+
+Read-only checkouts do not persist credentials. Tag creation retains them,
+and the docs job retains them only for create/skip, never preview.
+Pre-commit runs pyright, ty and Rust formatting alongside existing fast
+checks; Python tests and Rust clippy/tests run in CI. The 85% coverage gate
+lives only in `poe test-ci`; local test subsets and docs reports are ungated.
 
 ## Zensical documentation
 

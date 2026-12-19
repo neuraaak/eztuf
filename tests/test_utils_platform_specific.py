@@ -19,6 +19,8 @@ from getpass import getuser
 from time import sleep
 from unittest.mock import patch
 
+import pytest
+
 # Local imports
 import eztuf._utils.platform_specific as ps
 from eztuf._utils.platform_specific import (
@@ -79,6 +81,7 @@ def batch_file_exists():
 # ///////////////////////////////////////////////////////////////
 
 
+@pytest.mark.integration
 class UtilsTests(TempDirTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -349,3 +352,59 @@ class BatchSafetyTests(unittest.TestCase):
             self.assertIn('robocopy "source & files" "destination files"', script)
             self.assertIn('/xf "keep file"', script)
             self.assertIn('"destination files', script)
+
+
+class MacInstallerTests(TempDirTestCase):
+    def test_copy_and_purge_without_launching_an_application(self):
+        for purge in (False, True):
+            with self.subTest(purge=purge):
+                source = self.temp_dir_path / f"source-{purge}"
+                destination = self.temp_dir_path / f"destination-{purge}"
+                (source / "nested").mkdir(parents=True)
+                (source / "nested" / "new.txt").write_text("new content")
+                destination.mkdir()
+                stale = destination / "stale"
+                stale.mkdir()
+                (stale / "old.txt").write_text("stale content")
+                keep = destination / "keep.txt"
+                keep.write_text("user settings")
+                with (
+                    patch.object(ps.subprocess, "Popen") as start,
+                    patch.object(
+                        ps.sys, "exit", side_effect=SystemExit(0)
+                    ) as exit_process,
+                    self.assertRaises(SystemExit) as exited,
+                ):
+                    ps._install_update_mac(source, destination, purge, [str(keep)])
+                self.assertEqual(0, exited.exception.code)
+                exit_process.assert_called_once_with(0)
+                start.assert_called_once_with([sys.executable])
+                self.assertEqual(
+                    "new content", (destination / "nested" / "new.txt").read_text()
+                )
+                self.assertEqual("user settings", keep.read_text())
+                self.assertEqual(not purge, stale.exists())
+                self.assertEqual([], list(source.iterdir()))
+
+    def test_symlink_option_is_forwarded_without_restarting(self):
+        with (
+            patch.object(ps.shutil, "copytree") as copy,
+            patch.object(pathlib.Path, "iterdir", return_value=iter([])),
+            patch.object(ps.subprocess, "Popen"),
+            self.assertRaises(SystemExit),
+        ):
+            ps._install_update_mac("source", "destination", False, None, symlinks=True)
+        copy.assert_called_once_with(
+            "source", "destination", dirs_exist_ok=True, symlinks=True
+        )
+
+    def test_copy_failure_does_not_restart_or_exit(self):
+        with (
+            patch.object(ps.shutil, "copytree", side_effect=OSError("disk full")),
+            patch.object(ps.subprocess, "Popen") as start,
+            patch.object(ps.sys, "exit") as exit_process,
+            self.assertRaisesRegex(OSError, "disk full"),
+        ):
+            ps._install_update_mac("source", "destination", False, None)
+        start.assert_not_called()
+        exit_process.assert_not_called()

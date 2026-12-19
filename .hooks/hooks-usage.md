@@ -1,64 +1,43 @@
 # Git Hooks
 
-Pre-commit checks are managed by the **[pre-commit](https://pre-commit.com/)** library
-via `.pre-commit-config.yaml` at the project root.
+Local hooks use [pre-commit](https://pre-commit.com/) and the repository's
+`.pre-commit-config.yaml`.
 
-## Setup (run once per clone)
+## Setup
 
-```bash
-# 1. Disable the legacy .hooks/ mechanism if previously enabled
-git config --unset core.hooksPath
+Install uv and rustup first; `rust-toolchain.toml` selects the exact Rust
+compiler, rustfmt and clippy. If `core.hooksPath` points to the legacy `.hooks/`
+directory, unset that local Git setting before installing pre-commit.
 
-# 2. Install the pre-commit library (already in dev deps)
-uv sync                # ensures the project venv is up to date
+```sh
+uv sync --locked --group dev
 uv run pre-commit install
 ```
 
-`pre-commit install` writes `.git/hooks/pre-commit` and `.git/hooks/pre-push`
-automatically — no manual `git config` required.
+This installs `.git/hooks/pre-commit`. It does not install a pre-push hook.
 
-## What runs on each commit
+## Checks
 
-Defined in `.pre-commit-config.yaml`, mirroring `uv run poe check`:
+- Merge conflict markers and YAML/TOML syntax.
+- Ruff formatting and lint fixes.
+- Pyright and ty type checks.
+- Import-linter layer contracts.
+- Version synchronization when `pyproject.toml` changes.
+- `cargo fmt --check` for both Rust manifests when updater or toolchain files change.
 
-| Step         | Tool                | Action                                                      |
-| ------------ | ------------------- | ----------------------------------------------------------- |
-| File hygiene | pre-commit-hooks    | trailing whitespace, YAML/TOML validity, merge conflicts…   |
-| 1            | `ruff-format`       | auto-format code                                            |
-| 2            | `ruff check`        | lint with auto-fix (`--exit-non-zero-on-fix`)               |
-| 3            | `ty check`          | type checking                                               |
-| 4            | `update_version.py` | sync `_version.py` ← `pyproject.toml` (on pyproject change) |
+Hooks are fast local checks. Run `uv run poe check` for Python tests and the
+Rust clippy/test commands from [CONTRIBUTING.md](../CONTRIBUTING.md) before
+submitting changes to the updater. CI enforces those additional checks.
 
-## Workflow when a hook modifies files
-
-When ruff or `sync-version` modifies files, pre-commit **aborts the commit**
-so you can review the changes:
-
-```bash
-# review what was auto-fixed
-git diff
-
-# re-stage and recommit
-git add -u
-git commit
-```
+When a hook changes a file, review the diff, stage the corrected file and
+commit again.
 
 ## Run manually
 
-```bash
-# all files
-pre-commit run --all-files
-
-# specific hook
-pre-commit run ruff --all-files
-pre-commit run ty --all-files
-
-# skip hooks for a one-off commit (use sparingly)
-git commit --no-verify
-```
-
-## Update hook versions
-
-```bash
-pre-commit autoupdate
+```sh
+uv run pre-commit run --all-files
+uv run pre-commit run pyright --all-files
+uv run pre-commit run ty --all-files
+uv run pre-commit run cargo-fmt-cli --all-files
+uv run pre-commit run cargo-fmt-gui --all-files
 ```

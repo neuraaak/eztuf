@@ -43,6 +43,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
@@ -60,6 +62,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
@@ -79,15 +83,30 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --no-build --group dev
+      # Advisory scans are intentionally outside CI result and test dependencies.
+      # Keep the scans independent so an advisory in one lockfile cannot hide
+      # the other lockfile or the Python scan. Installation failures remain red.
+      - name: Configure Rust
+        run: rustup show active-toolchain
+      - run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Verify CLI dependency advisories
+        if: ${{ !cancelled() }}
+        run: cargo audit --file src/updater/Cargo.lock
+      - name: Verify GUI dependency advisories
+        if: ${{ !cancelled() }}
+        run: cargo audit --file src/updater/gui/Cargo.lock
       # `poe security` chains bandit (SAST of the package's own code) and
       # pip-audit (CVEs in the locked dependencies). No advisory is ignored
       # here — if one ever has to be, document impact and exit condition.
-      - run: uv run --frozen --no-build poe security
+      - if: ${{ !cancelled() }}
+        run: uv run --frozen --no-build poe security
 
   # OS x Python matrix on Ubuntu and Windows (Windows runs the batch-script
   # installer tests). macOS (macos-15) is still left out (#23); add it to `os`
@@ -107,13 +126,15 @@ jobs:
         python: ["3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - run: uv sync --frozen --no-build --group dev
-      # `poe test-ci` carries the coverage threshold, which is deliberately
-      # not in addopts: a partial local run must not exit with code 1.
+      # `poe test-ci` is the single source of the 85% coverage threshold.
+      # Local subsets and documentation reports collect coverage without a gate.
       - run: uv run --frozen --no-build poe test-ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

@@ -427,6 +427,25 @@ class ClientTests(TempDirTestCase):
                 else:
                     self.assertEqual(downloaded_path, str(local_path))
 
+    def test_prepare_archive_validation_failures(self):
+        client = Client(**self.client_kwargs)
+        with self.assertRaisesRegex(ValueError, "no new archive selected"):
+            client._prepare_new_archive()
+        archive = self.temp_dir_path / "missing.tar.gz"
+        client.new_archive_local_path = archive
+        first = TargetMeta(name="example_app", version="2.0")
+        second = TargetMeta(name="example_app", version="3.0")
+        client.downloaded_target_files = {first: archive, second: archive}
+        with self.assertRaisesRegex(ValueError, "only one downloaded"):
+            client._prepare_new_archive()
+        client.downloaded_target_files = {first: archive}
+        with self.assertRaisesRegex(FileNotFoundError, "does not exist"):
+            client._prepare_new_archive()
+        patch_meta = TargetMeta(name="example_app", version="2.0", is_archive=False)
+        client.downloaded_target_files = {patch_meta: archive, first: archive}
+        with self.assertRaisesRegex(ValueError, "must be patches"):
+            client._prepare_new_archive()
+
     def test__apply_updates(self):
         client = self.get_refreshed_client()
         # copy files from test data to temporary client cache

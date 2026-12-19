@@ -17,7 +17,7 @@ for pull requests are in
 ```bash
 git clone https://github.com/neuraaak/eztuf.git
 cd eztuf
-uv sync --group dev
+uv sync --locked --group dev
 ```
 
 ### 2. Install the Git hooks
@@ -26,7 +26,8 @@ uv sync --group dev
 uv run pre-commit install
 ```
 
-The hooks run ruff, ty and the version sync on each commit. See
+The hooks run hygiene checks, Ruff, pyright, ty, import contracts, version
+sync and formatting of both Rust crates. They do not run the full test suite. See
 [`.hooks/hooks-usage.md`](https://github.com/neuraaak/eztuf/blob/main/.hooks/hooks-usage.md).
 
 ### 3. Run the quality gate
@@ -66,7 +67,39 @@ uv run poe docs-build   # strict build, fails on any warning
 uv run poe docs         # local preview server
 ```
 
+## Rust and test prerequisites
+
+Install rustup to use the exact toolchain in `rust-toolchain.toml`. The
+[contributor guide](https://github.com/neuraaak/eztuf/blob/main/CONTRIBUTING.md#rust-updater-checks)
+lists the formatting, clippy and test commands for both crates, plus the
+native graphics dependencies required to build the GUI.
+
+`poe test-ci` is the only command that enforces the 85% coverage threshold.
+Local subsets and docs coverage reports are ungated. Uncategorized tests
+default to `unit`; explicit `integration` tests cover real processes and
+package/platform integration. Package builds and opt-in desktop checks also
+carry `slow`, so `poe test-fast` can exclude them. Deprecation warnings fail
+tests. CI audits Python dependencies and both Cargo lockfiles in the separate,
+nonblocking security job. Dependabot updates `uv.lock` and both Cargo locks.
+
 ## ✅ Quality gate checklist
 
 - [ ] `uv run poe check` passes.
 - [ ] `uv run poe docs-build` passes when the documentation changes.
+
+## Local package inspection and release recovery
+
+Use `uv run poe build` to inspect a local wheel and source archive, then
+`uv run twine check dist/*` to validate metadata. The former build/upload
+wrapper scripts have been retired. A local build with an empty `bin/` is
+not a publishable release: workflow `05` supplies and verifies the native
+binaries, and workflow `03` publishes those exact artifacts with OIDC.
+
+To recover an approved release after a failed upload, run:
+
+```sh
+gh workflow run 03-publish.yml --repo neuraaak/eztuf --ref vX.Y.Z -f tag_action=create
+```
+
+This performs a production upload after the workflow's validation gates.
+Use `tag_action=preview` on a branch for build-only validation.
