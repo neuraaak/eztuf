@@ -324,7 +324,10 @@ type = "layers"
 containers = ["eztuf.repo"]
 layers = [
     "_cli",
-    "migrate",
+    "_repository | migrate",
+    "_roles | _archive | _config",
+    "_keys",
+    "_base | _types",
 ]
 
 # ///////////////////////////////////////////////////////////////

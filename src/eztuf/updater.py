@@ -19,7 +19,7 @@ import time
 import uuid
 from pathlib import Path
 
-__all__ = ["get_updater_path", "install_gui_update"]
+__all__ = ["GuiStartupError", "get_updater_path", "install_gui_update"]
 
 logger = logging.getLogger(__name__)
 _active_gui: subprocess.Popen | None = None

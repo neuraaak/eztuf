@@ -50,7 +50,7 @@ from cryptography.hazmat.primitives.serialization import (
 from securesystemslib.signer import SSlibKey
 
 # Local imports
-from eztuf.repo import _write_private_key, write_public_key
+from eztuf.repo._keys import _write_private_key, write_public_key
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS

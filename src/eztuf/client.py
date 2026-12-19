@@ -47,7 +47,20 @@ from eztuf.updater import install_gui_update
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EXTRACT_DIR = pathlib.Path(tempfile.gettempdir()) / "tufup"
+
+def __getattr__(name: str):
+    if name == "DEFAULT_EXTRACT_DIR":
+        import warnings
+
+        warnings.warn(
+            "DEFAULT_EXTRACT_DIR is unused; pass extract_dir explicitly",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return pathlib.Path(tempfile.gettempdir()) / "tufup"
+    raise AttributeError(name)
+
+
 SUFFIX_FAILED = ".failed"
 # do full update if patch-size/full-size > MAX_SIZE_RATIO
 MAX_SIZE_RATIO = 0.8
@@ -690,7 +703,6 @@ def _no_progress(bytes_new: int) -> None:
 # ///////////////////////////////////////////////////////////////
 
 __all__ = [
-    "DEFAULT_EXTRACT_DIR",
     "MAX_SIZE_RATIO",
     "SUFFIX_FAILED",
     "AuthUrllib3Fetcher",

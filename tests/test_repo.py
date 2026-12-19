@@ -39,17 +39,18 @@ from eztuf.common import KEY_REQUIRED, TargetMeta
 from eztuf.repo import (
     SUFFIX_PATCH,
     SUFFIX_PUB,
-    Base,
     Keys,
     Repository,
     Roles,
-    _read_attr,
+    _roles,
     in_,
     load_signer,
     make_gztar_archive,
     read_public_key,
     write_public_key,
 )
+from eztuf.repo._base import _Base as Base
+from eztuf.repo._config import _read_attr
 from tests import TEST_REPO_DIR, TempDirTestCase
 
 # ///////////////////////////////////////////////////////////////
@@ -391,7 +392,7 @@ class RolesTests(TempDirTestCase):
             for filename in filenames:
                 (self.temp_dir_path / filename).touch()
         # test
-        with patch.object(eztuf.repo.Metadata, "from_file", mock_from_file):
+        with patch.object(_roles.Metadata, "from_file", mock_from_file):
             roles = Roles(dir_path=self.temp_dir_path)
             for role_name in TOP_LEVEL_ROLE_NAMES:
                 self.assertEqual(role_name, getattr(roles, role_name))

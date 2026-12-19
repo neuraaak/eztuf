@@ -86,3 +86,5 @@ for the versioned process boundary and runtime requirements.
       show_root_full_path: false
       show_signature_annotations: true
       docstring_style: google
+
+::: eztuf.updater.GuiStartupError

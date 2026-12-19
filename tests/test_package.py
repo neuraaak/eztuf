@@ -67,3 +67,18 @@ def test_client_import_does_not_load_repository_tools():
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.unit
+def test_legacy_names_are_deprecated_without_breaking_imports():
+    from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
+
+    import eztuf.client
+    import eztuf.repo
+
+    with pytest.warns(DeprecationWarning):
+        assert eztuf.repo.TOP_LEVEL_ROLE_NAMES == TOP_LEVEL_ROLE_NAMES
+    with pytest.warns(DeprecationWarning):
+        assert eztuf.repo.Base is not None
+    with pytest.warns(DeprecationWarning):
+        assert eztuf.client.DEFAULT_EXTRACT_DIR.name == "tufup"
