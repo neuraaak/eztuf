@@ -55,6 +55,7 @@ def test_release_wheel_verification(tmp_path, problem):
             verifier.verify(wheel)
 
 
+@pytest.mark.slow
 @pytest.mark.integration
 @pytest.mark.skipif(
     sys.platform == "win32", reason="Requires POSIX executable permissions"
@@ -116,6 +117,7 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
     verifier.verify(next((source / "dist").glob("*.whl")))
 
 
+@pytest.mark.slow
 @pytest.mark.integration
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux release binary smoke test")
 def test_installed_native_binaries_start_from_release_wheel(tmp_path):

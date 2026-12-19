@@ -143,7 +143,7 @@ security = { help = "Run Bandit and audit locked dependencies", sequence = [
 ], default_item_type = "cmd" }
 
 test = "pytest"
-test-ci = "pytest --cov-fail-under=70"
+test-ci = "pytest --cov-fail-under=85"
 test-unit = "pytest -m unit"
 test-fast = "pytest -n auto -m 'not slow'"
 docs = "zensical serve"
@@ -336,6 +336,7 @@ addopts = [
     "--tb=short",
 ]
 testpaths = ["tests"]
+filterwarnings = ["error::DeprecationWarning"]
 pythonpath = ["src"]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
@@ -355,7 +356,6 @@ exclude_lines = [
 ]
 show_missing = true
 precision = 2
-fail_under = 70
 
 # ///////////////////////////////////////////////////////////////
 # 🔒 SECURITY TOOLS

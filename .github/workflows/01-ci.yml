@@ -133,8 +133,8 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - run: uv sync --frozen --no-build --group dev
-      # `poe test-ci` carries the coverage threshold, which is deliberately
-      # not in addopts: a partial local run must not exit with code 1.
+      # `poe test-ci` is the single source of the 85% coverage threshold.
+      # Local subsets and documentation reports collect coverage without a gate.
       - run: uv run --frozen --no-build poe test-ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

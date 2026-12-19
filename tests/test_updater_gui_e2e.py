@@ -49,6 +49,7 @@ except SystemExit:
 """
 
 
+@pytest.mark.slow
 @pytest.mark.integration
 @pytest.mark.skipif(
     not os.environ.get("EZTUF_GUI_E2E_BINARY"),

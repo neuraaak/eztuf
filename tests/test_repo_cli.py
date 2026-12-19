@@ -15,6 +15,8 @@ import sys
 import unittest
 from unittest.mock import Mock, patch
 
+import pytest
+
 # Local imports
 import eztuf
 import eztuf._utils
@@ -292,6 +294,7 @@ class CommandTests(TempDirTestCase):
         self.assertEqual(config_kwargs, original_kwargs)
 
 
+@pytest.mark.integration
 class ExitStatusTests(TempDirTestCase):
     def test_failure_exit_status_and_debug_traceback(self):
         console = pathlib.Path(sys.executable).parent / (
