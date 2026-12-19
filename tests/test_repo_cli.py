@@ -9,6 +9,9 @@
 # Standard library imports
 import argparse
 import json
+import pathlib
+import subprocess
+import sys
 import unittest
 from unittest.mock import Mock, patch
 
@@ -287,3 +290,49 @@ class CommandTests(TempDirTestCase):
         with patch("builtins.input", Mock(return_value=default)):
             config_kwargs = eztuf.repo._cli._get_config_from_user(**original_kwargs)
         self.assertEqual(config_kwargs, original_kwargs)
+
+
+class ExitStatusTests(TempDirTestCase):
+    def test_failure_exit_status_and_debug_traceback(self):
+        console = pathlib.Path(sys.executable).parent / (
+            "eztuf.exe" if sys.platform == "win32" else "eztuf"
+        )
+        for entry in ([sys.executable, "-m", "eztuf"], [str(console)]):
+            for debug in (False, True):
+                with self.subTest(entry=entry, debug=debug):
+                    result = subprocess.run(
+                        [
+                            *entry,
+                            "migrate-keys",
+                            *(["--debug"] if debug else []),
+                            str(self.temp_dir_path / "missing"),
+                            str(self.temp_dir_path / "destination"),
+                        ],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(1, result.returncode)
+                    output = result.stdout + result.stderr
+                    self.assertIn("source directory not found", output)
+                    self.assertEqual(debug, "Traceback" in output)
+                    if not debug:
+                        self.assertEqual(1, len(result.stderr.splitlines()))
+            version = subprocess.run(
+                [*entry, "--version"], capture_output=True, text=True
+            )
+            self.assertEqual(0, version.returncode)
+            self.assertIn(eztuf.__version__, version.stdout)
+
+    def test_main_returns_status_and_flattens_error(self):
+        options = argparse.Namespace(
+            version=False,
+            debug=False,
+            func=Mock(side_effect=RuntimeError("first\nsecond")),
+        )
+        with (
+            patch("eztuf.repo._cli.get_parser") as parser,
+            self.assertLogs("eztuf", level="ERROR") as logs,
+        ):
+            parser.return_value.parse_args.return_value = options
+            self.assertEqual(1, eztuf.main(["command"]))
+        self.assertIn("first\\nsecond", logs.output[0])
