@@ -109,6 +109,24 @@ No cross-run artifact reuse or caller-controlled quality-gate bypass is used.
 `01` still calls `05` as a required pre-merge/release check, so the separate
 publication run deliberately repeats the native build.
 
+## Dependency maintenance and local hooks
+
+Dependabot updates the Python `uv.lock`, GitHub Actions, and both Cargo
+lockfiles weekly. Cargo updates are grouped per crate. The native build and
+security jobs use the compiler and components pinned in `rust-toolchain.toml`;
+update that file deliberately when upgrading the build toolchain.
+
+The security job runs cargo-audit 0.23.0 on each Rust lockfile and the existing
+Python scan. Each scan still runs if another scan fails. Security findings
+remain visible as a failed security job, while the test matrix and required
+`CI result` do not depend on that job. No advisory is suppressed.
+
+Read-only checkouts do not persist credentials. Tag creation retains them,
+and the docs job retains them only for create/skip, never preview.
+Pre-commit runs pyright, ty and Rust formatting alongside existing fast
+checks; Python tests and Rust clippy/tests run in CI. The 85% coverage gate
+lives only in `poe test-ci`; local test subsets and docs reports are ungated.
+
 ## Zensical documentation
 
 Zensical reads the existing `mkdocs.yml`. Search and section

@@ -10,7 +10,7 @@ Lire entièrement avant toute modification.
 | Champ           | Valeur                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | **Nom**         | eztuf                                                                                           |
-| **Version**     | 0.1.0 (première version fonctionnelle : portage de tufup vers python-tuf 7)                     |
+| **Version**     | 0.4.1 (source de vérité : `pyproject.toml`)                     |
 | **Python**      | ≥ 3.13                                                                                          |
 | **Licence**     | MIT (notice d'origine de tufup conservée dans `LICENSE`)                                        |
 | **Description** | Mises à jour automatiques d'applications sur python-tuf. Fork de tufup porté vers python-tuf 7. |
@@ -21,28 +21,18 @@ Lire entièrement avant toute modification.
 
 ---
 
-## État : portage de tufup en cours
+## État : portage terminé, maintenance active
 
-Le code de tufup 0.9.0 est importé (#4), tourne sur python-tuf 7 (#7) et passe
-`poe check` sans exception héritée (#10). La feuille de route est dans
-[TODO.md](TODO.md) et le jalon
-[tufup port](https://github.com/neuraaak/eztuf/milestone/1). Une issue = une
-PR, dans l'ordre du TODO.
+Le portage de tufup 0.9.0 vers python-tuf 7 est terminé. Le client vérifie les
+mises à jour avec TUF, extrait les archives dans un répertoire isolé par
+installation et peut passer la main à un installateur Rust autonome avec GUI.
+Les corrections de sécurité et de gestion des erreurs sont livrées en 0.4.1.
+La feuille de route et les issues ouvertes sont dans [TODO.md](TODO.md).
 
-Stratégie :
-
-1. **Base** (#4) : tufup 0.9.0 importé tel quel, renommé `tufup` → `eztuf`,
-   toujours sur python-tuf 4. La suite de tests doit passer avant toute autre
-   modification.
-2. **Clés** (#5, #6) : API `Signer` de securesystemslib, encore compatible
-   0.31, puis migration des clés tufup.
-3. **python-tuf 7** (#7, #8, #9) : montée de version, `Updater(bootstrap=…)`,
-   fetcher urllib3.
-4. **Standards** (#10) : typage 3.13, `poe check` propre, suppression des
-   contournements obsolètes.
-
-Ne pas mélanger ces étapes dans une même PR : chaque diff doit rester lisible
-face au code de tufup.
+Par défaut, garder une PR ciblée. Un regroupement explicitement demandé peut
+traiter plusieurs issues avec un commit par issue. Les changements de CI,
+tests et documentation seuls ne nécessitent pas de bump ; ne pas modifier la
+version sans demande ou changement livrable le justifiant.
 
 ### Changements python-tuf 4 → 7 à connaître
 
@@ -63,15 +53,17 @@ ne vérifient plus.
 
 ---
 
-## Architecture cible
+## Architecture actuelle
 
-Elle reprend les modules de tufup :
+Le package conserve les modules hérités de tufup et ajoute le handoff natif :
 
 ```text
 src/eztuf/
 ├── __init__.py             # API publique (__all__), point d'entrée CLI
 ├── __main__.py             # python -m eztuf
 ├── _version.py
+├── exceptions.py           # EztufError, RepositoryError, UpdateError
+├── updater.py              # ressources natives et protocole GUI
 ├── common.py               # TargetMeta, Patcher, BinaryDiff
 ├── client.py               # Client (sous-classe de tuf.ngclient.Updater), fetcher
 ├── repo/
@@ -80,12 +72,22 @@ src/eztuf/
 │   └── _cli.py             # commande eztuf (argparse), interne
 └── _utils/                 # interne
     ├── __init__.py         # saisies interactives, log_print
-    └── platform_specific.py  # install_update Windows / macOS / Linux
+    └── platform_specific.py  # installateurs historiques Windows / macOS
 ```
+
+Le moteur Rust est dans `src/updater/` (CLI) et `src/updater/gui/` (GUI),
+avec deux manifests et lockfiles Cargo. `bin/<target>/` reçoit leurs binaires
+Windows et Linux, embarqués par le build Python. `rust-toolchain.toml` fixe
+Rust 1.100.1 et les composants rustfmt/clippy. Le MSRV déclaré dans les crates
+est distinct de cette version de build ; son contrôle reste à ajouter si l'on
+veut garantir toute la plage de compatibilité Rust.
 
 Couches vérifiées par import-linter (`poe imports`, contrats dans
 `pyproject.toml`), flux descendant : `client` | `repo` (indépendants) →
 `common` → `_utils` ; dans `repo`, `_cli` → `migrate`.
+
+Les limites du contrat actuel (racine du package et updater) sont suivies par
+[#42](https://github.com/neuraaak/eztuf/issues/42).
 
 Les modules publics déclarent `__all__` ; les modules internes sont préfixés
 par `_` et ne font pas partie de l'API.
@@ -96,17 +98,51 @@ par `_` et ne font pas partie de l'API.
 
 ```bash
 uv sync --locked --group dev
-uv run poe check        # format-check + lint + typecheck + test
+uv run poe check        # format-check + lint + typecheck + imports + test
 uv run poe lint-fix     # corrige automatiquement
-uv run poe test-unit    # tests unitaires seuls
+uv run poe test-unit    # tests unitaires seuls, sans seuil de couverture
+uv run poe test-ci      # suite complète, seuil de couverture CI à 85 %
 uv run poe security     # bandit + pip-audit
 uv run poe docs-build   # build Zensical en mode strict
 ```
 
-- Coverage ≥ 70 % obligatoire (`fail_under`).
-- Markers pytest : `unit`, `integration`, `slow`.
+Installer rustup pour utiliser le toolchain épinglé, puis exécuter les mêmes
+contrôles que le workflow `05-build-updater.yml` :
+
+```bash
+rustup show active-toolchain
+cargo fmt --manifest-path src/updater/Cargo.toml --check
+cargo fmt --manifest-path src/updater/gui/Cargo.toml --check
+cargo clippy --manifest-path src/updater/Cargo.toml --locked --all-targets -- -D warnings
+cargo clippy --manifest-path src/updater/gui/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path src/updater/Cargo.toml --locked
+cargo test --manifest-path src/updater/gui/Cargo.toml --locked
+```
+
+La GUI exige les bibliothèques graphiques natives ; voir `CONTRIBUTING.md`.
+
+- Le seuil de couverture est défini uniquement dans `poe test-ci` (85 %).
+  Les commandes locales et les rapports des docs ne l'appliquent pas.
+- `tests/conftest.py` marque `unit` les tests sans catégorie explicite.
+  `integration` couvre les processus/installateurs réels et builds de package ;
+  `slow` identifie les builds/GUI opt-in. Les dépréciations échouent les tests.
 - Les tests unittest hérités de tufup restent tels quels, pytest les exécute.
 - CI : Ubuntu et Windows, Python 3.13 à 3.15 (macOS : #23, reporté).
+- Les audits Python et des deux lockfiles Rust sont dans le job de sécurité,
+  sans bloquer la matrice ni `CI result`. Aucun avis n'est ignoré.
+- Les hooks exécutent les contrôles rapides, dont pyright et le format Rust ;
+  les suites Python et Rust complètes restent dans la CI.
+
+## Publication
+
+`02-tag-sync.yml` valide le commit puis déclenche `03-publish.yml` depuis le
+tag. `05-build-updater.yml` produit et vérifie les distributions natives.
+`03` publie via OIDC et attestations PEP 740 avec l'environnement `pypi`, puis
+appelle les docs. Sans bump, seule la documentation `unreleased` est déployée.
+Les anciens scripts locaux de build/upload sont retirés ; le build local
+reste `uv run poe build`. La reprise d'une publication approuvée passe par le
+workflow `03` depuis le tag existant, jamais par un upload avec token local.
+Voir [.github/workflows/README.md](.github/workflows/README.md).
 
 ---
 
