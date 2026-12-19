@@ -1,10 +1,13 @@
 # Rust updater foundation
 
-This experimental component starts the standalone, cross-platform installer for
-Eztuf. It is isolated from `src/eztuf`: Python does not import it, compile it,
-or launch it. Existing Python installers, including robocopy on Windows, retain
-their current behavior. Release packages carry the Rust executables as resources;
-the Python client does not invoke them yet.
+The standalone Rust installer is stable on Windows and Linux. Release packages
+carry its executables as resources; the Python client launches the optional GUI
+with `download_and_apply_update(gui=True)`. Existing Python installers, including
+robocopy on Windows, remain available. Python verifies and extracts updates
+before handing installation to the standalone process.
+
+The maintainer manually validated Windows operation with eztuf 0.4. A fresh
+Windows test on the 1.0 release branch is planned during review.
 
 ## Layout and responsibilities
 
@@ -19,8 +22,8 @@ The library and CLI share one Cargo package; the GUI is a separate package.
 The GUI uses real progress through the installation library and retains a
 separate demo mode. Both interfaces consume
 `InstallPlan` and its progress callbacks without importing Python or duplicating
-the installation engine. Rust components have their own experimental version;
-this PR does not change the Python package's version.
+the installation engine. Rust components retain their own Cargo package version,
+independent of the Python package's release version.
 
 The intended boundary is:
 

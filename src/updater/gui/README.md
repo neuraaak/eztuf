@@ -119,9 +119,11 @@ python .scripts/build/build_updater.py --component gui
 
 Windows release builds hide the console; debug builds keep terminal diagnostics.
 Linux needs X11/Wayland, OpenGL/EGL and XKB runtime libraries. Real client handoff
-has been exercised on the Cloud Linux desktop. Windows compile checks pass;
-native desktop validation remains required on Windows. The existing CI builds
-and tests both native Windows MSVC and GNU/Linux targets.
+has been exercised on the Cloud Linux desktop. The installer is stable on
+Windows and Linux. The maintainer manually validated Windows operation with
+eztuf 0.4; a fresh Windows test on the 1.0 release branch
+is planned during review. The existing CI builds and tests both native Windows
+MSVC and GNU/Linux targets.
 
 The opt-in Python integration test exercises the actual client, signed fixture
 metadata/cached targets, parent-process gate and Rust installation on a desktop:

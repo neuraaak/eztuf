@@ -11,7 +11,7 @@ by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
   `Development Status :: 5 - Production/Stable`.
 - Establish compatibility within 1.x, retaining existing deprecated aliases.
 - Keep runtime behavior unchanged from 0.5.1. Windows and Linux remain the
-  tested platforms; the optional Rust installer remains experimental.
+  tested platforms; the optional Rust installer is also declared stable.
 
 Users upgrading from before 0.5 should review the
 [0.5 migration guide](guides/migrating-to-0.5.md).

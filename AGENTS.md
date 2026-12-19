@@ -29,8 +29,10 @@ installation et peut passer la main à un installateur Rust autonome avec GUI.
 Les corrections de sécurité et de gestion des erreurs sont livrées en 0.4.1.
 La version 1.0 stabilise l’API Python documentée pour la série 1.x, sans
 changement de comportement depuis 0.5.1. Les alias dépréciés restent présents
-en 1.x. Les interfaces internes et l’installateur Rust expérimental sont hors
-de cet engagement. Windows et Linux sont testés ; la CI macOS reste différée.
+en 1.x. L’installateur Rust est également stable sur Windows et Linux ; le
+mainteneur a validé Windows en 0.4 et prévoit un nouveau test sur cette branche
+pendant la review. Les interfaces internes, dont le protocole IPC Rust, restent
+hors de l’engagement de compatibilité de l’API Python. La CI macOS est différée.
 La feuille de route et les issues ouvertes sont dans [TODO.md](TODO.md).
 
 Par défaut, garder une PR ciblée. Un regroupement explicitement demandé peut

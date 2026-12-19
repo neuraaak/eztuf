@@ -7,8 +7,10 @@ port, explicit library interactions, type annotations, packaging corrections
 and conservative archive cache retention. Windows and Linux CI cover Python
 3.13–3.15, native updater builds and distribution verification.
 
-The optional Rust installer remains experimental; native graphical validation
-on Windows is still required. See the [API compatibility policy](api/index.md#compatibility-policy).
+The optional Rust installer is stable on Windows and Linux. Windows operation
+was manually validated by the maintainer with version 0.4; a fresh test on the
+1.0 release branch is planned during review. See the
+[API compatibility policy](api/index.md#compatibility-policy).
 
 ## ✅ tufup port (0.1.0)
 
