@@ -37,19 +37,23 @@ import eztuf.repo  # for patching
 from eztuf._utils.platform_specific import ON_WINDOWS
 from eztuf.common import KEY_REQUIRED, TargetMeta
 from eztuf.repo import (
+    DEFAULT_EXPIRATION_DAYS,
+    DEFAULT_KEY_MAP,
+    DEFAULT_THRESHOLDS,
     SUFFIX_PATCH,
     SUFFIX_PUB,
-    Base,
     Keys,
     Repository,
     Roles,
-    _read_attr,
+    _roles,
     in_,
     load_signer,
     make_gztar_archive,
     read_public_key,
     write_public_key,
 )
+from eztuf.repo._base import _Base as Base
+from eztuf.repo._config import _read_attr
 from tests import TEST_REPO_DIR, TempDirTestCase
 
 # ///////////////////////////////////////////////////////////////
@@ -115,7 +119,7 @@ class ModuleTests(TempDirTestCase):
         root_file.touch()
         # test
         mock_input_no = Mock(return_value="n")
-        for exists in [False, True]:
+        for _exists in [False, True]:
             with patch("builtins.input", mock_input_no):
                 archive = make_gztar_archive(
                     src_dir=self.temp_dir_path,
@@ -125,7 +129,7 @@ class ModuleTests(TempDirTestCase):
                     tar_format=tarfile.USTAR_FORMAT,
                 )
             self.assertIsInstance(archive, TargetMeta)
-            self.assertEqual(exists, mock_input_no.called)
+            self.assertFalse(mock_input_no.called)
             self.assertTrue(archive.path.exists())
             self.assertIn(app_name, str(archive.path))
             self.assertIn(version, str(archive.path))
@@ -146,7 +150,9 @@ class ModuleTests(TempDirTestCase):
                 private_key_path = self.temp_dir_path / f"key_{encrypted}"
                 with patch("getpass.getpass", Mock(return_value=password)):
                     public_key_path = Keys.create_key_pair(
-                        private_key_path=private_key_path, encrypted=encrypted
+                        private_key_path=private_key_path,
+                        encrypted=encrypted,
+                        password=password if encrypted else None,
                     )
                 private_pem = private_key_path.read_text()
                 expected_header = (
@@ -161,15 +167,19 @@ class ModuleTests(TempDirTestCase):
                 mock_getpass = Mock(return_value=password)
                 with patch("getpass.getpass", mock_getpass):
                     signer = load_signer(
-                        private_key_path=private_key_path, public_key=public_key
+                        private_key_path=private_key_path,
+                        public_key=public_key,
+                        password=password if encrypted else None,
                     )
-                self.assertEqual(encrypted, mock_getpass.called)
+                self.assertFalse(mock_getpass.called)
                 self.assertEqual(public_key, signer.public_key)
 
     def test_create_key_pair_empty_password(self):
         private_key_path = self.temp_dir_path / "key"
         with patch("getpass.getpass", Mock(return_value="")):
-            Keys.create_key_pair(private_key_path=private_key_path, encrypted=True)
+            Keys.create_key_pair(
+                private_key_path=private_key_path, encrypted=True, password=""
+            )
         self.assertTrue(
             private_key_path.read_text().startswith("-----BEGIN PRIVATE KEY-----")
         )
@@ -203,7 +213,7 @@ class BaseTests(TempDirTestCase):
             base = Base(dir_path=self.temp_dir_path)
             self.assertTrue(base.dir_path.exists())
             # dir does not exist yet
-            base = Base(dir_path=self.temp_dir_path / "new")
+            base = Base(dir_path=self.temp_dir_path / "new", create_dirs=True)
             self.assertTrue(base.dir_path.exists())
 
 
@@ -269,7 +279,7 @@ class KeysTests(TempDirTestCase):
     def test_create(self):
         with patch("getpass.getpass", mock_input):
             keys = Keys(dir_path=self.temp_dir_path, encrypted=["root"])
-            keys.create()
+            keys.create(password_provider=lambda _path: "")
             # key pair files should now exist
             filenames = [item.name for item in keys.dir_path.iterdir()]
             for role_name in TOP_LEVEL_ROLE_NAMES:
@@ -311,7 +321,7 @@ class KeysTests(TempDirTestCase):
         private_key_path = self.temp_dir_path / private_key_filename
         Keys.create_key_pair(private_key_path=private_key_path, encrypted=False)
         original_private_key = private_key_path.read_bytes()
-        with patch("builtins.input", Mock(return_value="n")):
+        with self.assertRaises(FileExistsError):
             Keys.create_key_pair(private_key_path=private_key_path, encrypted=False)
         self.assertEqual(original_private_key, private_key_path.read_bytes())
 
@@ -391,7 +401,7 @@ class RolesTests(TempDirTestCase):
             for filename in filenames:
                 (self.temp_dir_path / filename).touch()
         # test
-        with patch.object(eztuf.repo.Metadata, "from_file", mock_from_file):
+        with patch.object(_roles.Metadata, "from_file", mock_from_file):
             roles = Roles(dir_path=self.temp_dir_path)
             for role_name in TOP_LEVEL_ROLE_NAMES:
                 self.assertEqual(role_name, getattr(roles, role_name))
@@ -510,10 +520,16 @@ class RolesTests(TempDirTestCase):
                 private_key_path = self.temp_dir_path / f"{index}.{role_name}"
                 # create key pair
                 Keys.create_key_pair(
-                    private_key_path=private_key_path, encrypted=index > 0
+                    private_key_path=private_key_path,
+                    encrypted=index > 0,
+                    password=password if index > 0 else None,
                 )
                 # test
-                roles.sign_role(role_name=role_name, private_key_path=private_key_path)
+                roles.sign_role(
+                    role_name=role_name,
+                    private_key_path=private_key_path,
+                    password=password if index > 0 else None,
+                )
         self.assertEqual(signature_count, len(roles.root.signatures))
 
     def test_file_path(self):
@@ -682,12 +698,17 @@ class RepositoryTests(TempDirTestCase):
         # file exists but invalid
         Repository.get_config_file_path().touch()
         # test
-        self.assertEqual({}, Repository.load_config())
+        with self.assertRaisesRegex(ValueError, "Invalid repository configuration"):
+            Repository.load_config()
 
     @unittest.skipIf(condition=ON_WINDOWS, reason="posix only")
     def test_load_config_windows_paths(self):
         # prepare (mix windows paths and posix paths for convenience)
-        mock_config = {"repo_dir": "foo\\repo", "keys_dir": "/srv/bar/keys"}
+        mock_config = {
+            "app_name": "test",
+            "repo_dir": "foo\\repo",
+            "keys_dir": "/srv/bar/keys",
+        }
         config_path = Repository.get_config_file_path()
         config_path.write_text(json.dumps(mock_config))
         print(config_path.read_text())
@@ -717,10 +738,10 @@ class RepositoryTests(TempDirTestCase):
                     "app_version_attr": "my_app.__version__",
                     "repo_dir": repo_dir,
                     "keys_dir": keys_dir,
-                    "key_map": {},
+                    "key_map": DEFAULT_KEY_MAP,
                     "encrypted_keys": [],
-                    "expiration_days": {},
-                    "thresholds": {},
+                    "expiration_days": DEFAULT_EXPIRATION_DAYS,
+                    "thresholds": DEFAULT_THRESHOLDS,
                 }
                 Repository.get_config_file_path().write_text(
                     json.dumps(config_data, default=str)
@@ -1078,3 +1099,56 @@ class RepositoryTests(TempDirTestCase):
                 # verify change in config
                 config_from_disk = repo.load_config()
                 self.assertIn(config_change, config_from_disk["encrypted_keys"])
+
+
+class NonInteractiveTests(TempDirTestCase):
+    def test_library_never_reads_stdin(self):
+        with (
+            patch("builtins.input", side_effect=AssertionError("unexpected prompt")),
+            patch(
+                "getpass.getpass",
+                side_effect=AssertionError("unexpected password prompt"),
+            ),
+        ):
+            keys = Keys(self.temp_dir_path / "keys", create_dirs=True)
+            keys.create()
+            original = (keys.dir_path / "root").read_bytes()
+            keys.create()
+            self.assertEqual(original, (keys.dir_path / "root").read_bytes())
+            encrypted = keys.dir_path / "encrypted"
+            public = Keys.create_key_pair(encrypted, True, password="test-password")
+            self.assertEqual(
+                read_public_key(public),
+                load_signer(encrypted, password="test-password").public_key,
+            )
+            with self.assertRaises(TypeError):
+                load_signer(encrypted)
+            with self.assertRaises(ValueError):
+                Keys.create_key_pair(keys.dir_path / "missing-password", True)
+
+
+class ConfigValidationTests(TempDirTestCase):
+    def test_invalid_configuration_is_rejected_without_overwrite(self):
+        cases = [
+            [],
+            {"app_name": "good", "unknown": 1},
+            {"app_name": "bad name"},
+            {"app_name": "good", "thresholds": {"root": 0}},
+            {"app_name": "good", "repo_dir": 5},
+            {"app_name": "good", "encrypted_keys": "root"},
+            {
+                "app_name": "good",
+                "key_map": {role: [3] for role in TOP_LEVEL_ROLE_NAMES},
+            },
+            {
+                "app_name": "good",
+                "expiration_days": dict.fromkeys(TOP_LEVEL_ROLE_NAMES, True),
+            },
+        ]
+        path = Repository.get_config_file_path()
+        for value in cases:
+            original = json.dumps(value)
+            path.write_text(original, encoding="utf-8")
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                Repository.from_config()
+            self.assertEqual(original, path.read_text(encoding="utf-8"))

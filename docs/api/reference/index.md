@@ -71,3 +71,9 @@ source docstrings.
       merge_init_into_class: true
       docstring_style: google
       docstring_section_style: table
+
+## eztuf.types
+
+::: eztuf.types
+    options:
+      show_source: false

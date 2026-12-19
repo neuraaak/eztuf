@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 # ///////////////////////////////////////////////////////////////
 # EZTUF - Internal file and console input helpers
 # Project: eztuf
 # ///////////////////////////////////////////////////////////////
-
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -40,17 +41,17 @@ def remove_path(path: pathlib.Path | str) -> bool:
     try:
         if path.is_dir():
             shutil.rmtree(path=path)
-            utils_logger.debug(f"Removed directory {path}")
+            utils_logger.debug("Removed directory %s", path)
         elif path.is_file():
             path.unlink()
-            utils_logger.debug(f"Removed file {path}")
+            utils_logger.debug("Removed file %s", path)
     except Exception as e:
-        utils_logger.exception(f"Failed to remove {path}: {e}")
+        utils_logger.exception("Failed to remove %s: %s", path, e)
         return False
     return True
 
 
-def log_print(message: str, logger: logging.Logger, level: int = logging.INFO):
+def log_print(message: str, logger: logging.Logger, level: int = logging.INFO) -> None:
     """
     Log message with specified level.
 
@@ -82,7 +83,7 @@ def input_bool(prompt: str, default: bool) -> bool:
         true_inputs.append("")
     prompt += default_str + _INPUT_SEPARATOR
     answer = input(prompt)
-    utils_logger.debug(f"{prompt}: {answer}")
+    utils_logger.debug("%s: %s", prompt, answer)
     return answer in true_inputs
 
 
@@ -110,7 +111,7 @@ def input_numeric(prompt: str, default: int) -> int:
     prompt += default_str + _INPUT_SEPARATOR
     while answer and not answer.isnumeric():
         answer = input(prompt)
-        utils_logger.debug(f"{prompt}: {answer}")
+        utils_logger.debug("%s: %s", prompt, answer)
     if answer:
         return int(answer)
     else:
@@ -124,7 +125,7 @@ def input_text(prompt: str, default: str | None, optional: bool = False) -> str 
     prompt += _INPUT_SEPARATOR
     while not answer:
         answer = input(prompt) or default
-        utils_logger.debug(f"{prompt}: {answer}")
+        utils_logger.debug("%s: %s", prompt, answer)
         if optional:
             break
     return answer

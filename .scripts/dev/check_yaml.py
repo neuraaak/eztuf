@@ -10,6 +10,7 @@
 # ///////////////////////////////////////////////////////////////
 # Standard library
 import sys
+from pathlib import Path
 
 # Third-party
 import yaml
@@ -19,7 +20,7 @@ import yaml
 rc = 0
 for path in sys.argv[1:]:
     try:
-        with open(path, encoding="utf-8") as f:
+        with Path(path).open(encoding="utf-8") as f:
             # yaml.Loader mirrors the --unsafe flag of pre-commit-hooks check-yaml,
             # required for MkDocs !!python/name: tags.
             yaml.load(f, Loader=yaml.Loader)  # noqa: S506

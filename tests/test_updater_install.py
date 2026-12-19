@@ -57,7 +57,9 @@ def test_cancelled_window_keeps_application_running(staging, monkeypatch):
     source, destination, _ = staging
     monkeypatch.setattr(updater, "_start_gui", Mock(return_value=None))
     fallback = Mock()
-    updater.install_gui_update(source, destination, fallback=fallback)
+    updater.install_gui_update(
+        source, destination, fallback=fallback, confirm=lambda _prompt: False
+    )
     fallback.assert_not_called()
 
 
@@ -79,7 +81,9 @@ def test_fallback_still_requests_confirmation(staging, monkeypatch):
     )
     monkeypatch.setattr("builtins.input", lambda _prompt: "n")
     fallback = Mock()
-    updater.install_gui_update(source, destination, fallback=fallback)
+    updater.install_gui_update(
+        source, destination, fallback=fallback, confirm=lambda _prompt: False
+    )
     fallback.assert_not_called()
 
 
@@ -97,7 +101,7 @@ def test_bad_options_do_not_launch_or_fall_back(staging, monkeypatch, options):
     source, destination, _ = staging
     start, fallback = Mock(), Mock()
     monkeypatch.setattr(updater, "_start_gui", start)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"theme|accent|restart|timeout"):
         updater.install_gui_update(source, destination, fallback=fallback, **options)
     start.assert_not_called()
     fallback.assert_not_called()
@@ -110,7 +114,9 @@ def test_failed_installation_never_uses_legacy_fallback(staging, monkeypatch):
     )
     fallback = Mock()
     with pytest.raises(RuntimeError, match="installation failed"):
-        updater.install_gui_update(source, destination, fallback=fallback)
+        updater.install_gui_update(
+            source, destination, fallback=fallback, confirm=lambda _prompt: False
+        )
     fallback.assert_not_called()
 
 
@@ -158,7 +164,9 @@ def test_active_accepted_handoff_prevents_a_second_installer(staging, monkeypatc
     monkeypatch.setattr(updater, "_active_gui", active)
     fallback = Mock()
     with pytest.raises(RuntimeError, match="already active"):
-        updater.install_gui_update(source, destination, fallback=fallback)
+        updater.install_gui_update(
+            source, destination, fallback=fallback, confirm=lambda _prompt: False
+        )
     fallback.assert_not_called()
 
 

@@ -11,6 +11,7 @@
 # Standard library
 import re
 import sys
+from pathlib import Path
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -22,7 +23,7 @@ PATTERN = re.compile(r"^(<{7}|>{7}|={7}|\|{7})", re.MULTILINE)
 rc = 0
 for path in sys.argv[1:]:
     try:
-        with open(path, errors="replace") as fh:
+        with Path(path).open(errors="replace") as fh:
             text = fh.read()
     except OSError:
         continue

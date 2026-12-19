@@ -1,13 +1,23 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+    from typing import Any
+
+
 # ///////////////////////////////////////////////////////////////
 # EZTUF - Repository command line interface
 # Project: eztuf
 # ///////////////////////////////////////////////////////////////
-
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
 import argparse
+import getpass
 import json
 import logging
 import sys
@@ -75,7 +85,13 @@ class _StoreVersionAction(argparse.Action):
     """Validates version string before storing."""
 
     @override
-    def __call__(self, parser, namespace, values, option_string=None):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
         if values is None:
             raise argparse.ArgumentError(self, "Missing version string.")
         # The first value should comply with PEP440
@@ -228,7 +244,7 @@ def get_parser() -> argparse.ArgumentParser:
 # ------------------------------------------------
 
 
-def _print_info(message: str):
+def _print_info(message: str) -> None:
     return log_print(message=message, level=logging.INFO, logger=logger)
 
 
@@ -240,11 +256,11 @@ def _get_repo() -> Repository:
         raise
 
 
-def _add_key_dirs_argument(parser: argparse.ArgumentParser):
+def _add_key_dirs_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("key_dirs", nargs="+", help=HELP["common_key_dirs"])
 
 
-def _get_config_from_user(**kwargs) -> dict:
+def _get_config_from_user(**kwargs: Any) -> dict:
     top_level_role_names = ["root", "targets", "snapshot", "timestamp"]
     for key, example, optional in [
         ("app_name", "", False),
@@ -309,8 +325,22 @@ def _cmd_docs(_options: argparse.Namespace) -> None:
     print(f"Opened documentation: {url}" if opened else url)
 
 
-def _cmd_init(options: argparse.Namespace):
-    logger.debug(f"command init: {vars(options)}")
+def _password_for_key(path: Path, *, new: bool = False) -> str | None:
+    if not new and path.exists() and b"ENCRYPTED PRIVATE KEY" not in path.read_bytes():
+        return None
+    if not new and path.exists():
+        return getpass.getpass(f"Enter password to decrypt private key file '{path}': ")
+    while True:
+        password = getpass.getpass(
+            f"Enter password to encrypt private key file '{path}' (leave empty if key should not be encrypted): "
+        )
+        if password == getpass.getpass("Confirm password: "):
+            return password
+        print("Passwords do not match, try again.")
+
+
+def _cmd_init(options: argparse.Namespace) -> None:
+    logger.debug("command init: %s", vars(options))
     # try to load existing config
     config_dict = Repository.load_config()
     modify = True
@@ -333,12 +363,12 @@ def _cmd_init(options: argparse.Namespace):
     repository.save_config()
     # create directories, keys, and root metadata file
     _print_info("Initializing repository...")
-    repository.initialize()
+    repository.initialize(password_provider=_password_for_key)
     _print_info(_DONE)
 
 
-def _cmd_keys(options: argparse.Namespace):
-    logger.debug(f"command keys: {vars(options)}")
+def _cmd_keys(options: argparse.Namespace) -> None:
+    logger.debug("command keys: %s", vars(options))
     repository = _get_repo()
     keys = repository.keys
     if keys is None:  # Repository.from_config loads the keys
@@ -347,9 +377,16 @@ def _cmd_keys(options: argparse.Namespace):
     private_key_path = keys.private_key_path(key_name=options.new_key_name)
     if options.create:
         _print_info(f"Creating key pair for {options.new_key_name}...")
-        keys.create_key_pair(
-            private_key_path=private_key_path, encrypted=options.encrypted
-        )
+        exists = private_key_path.exists() or public_key_path.exists()
+        if not exists or input_bool("Overwrite key pair?", default=False):
+            keys.create_key_pair(
+                private_key_path=private_key_path,
+                encrypted=options.encrypted,
+                password=_password_for_key(private_key_path)
+                if options.encrypted
+                else None,
+                overwrite=exists,
+            )
         _print_info("Key pair created.")
     if options.subcommand == "replace":
         _print_info(
@@ -369,16 +406,26 @@ def _cmd_keys(options: argparse.Namespace):
         )
     if options.subcommand in ["add", "replace"]:
         _print_info(_PUBLISHING)
-        repository.publish_changes(private_key_dirs=options.key_dirs)
+        repository.publish_changes(
+            private_key_dirs=options.key_dirs, password_provider=_password_for_key
+        )
     _print_info(_DONE)
 
 
-def _cmd_targets(options: argparse.Namespace):
-    logger.debug(f"command targets: {vars(options)}")
+def _cmd_targets(options: argparse.Namespace) -> None:
+    logger.debug("command targets: %s", vars(options))
     repository = _get_repo()
     if options.subcommand == "add":
         _print_info("Adding bundle...")
+        archive = (
+            repository.targets_dir
+            / f"{repository.app_name}-{options.app_version}.tar.gz"
+        )
+        overwrite = archive.exists() and input_bool(
+            f"Found existing archive: {archive}. Overwrite?", default=False
+        )
         repository.add_bundle(
+            overwrite=overwrite,
             new_version=options.app_version,
             new_bundle_dir=options.bundle_dir,
             skip_patch=options.skip_patch,
@@ -389,12 +436,14 @@ def _cmd_targets(options: argparse.Namespace):
         _print_info("Removing latest bundle...")
         repository.remove_latest_bundle()
     _print_info(_PUBLISHING)
-    repository.publish_changes(private_key_dirs=options.key_dirs)
+    repository.publish_changes(
+        private_key_dirs=options.key_dirs, password_provider=_password_for_key
+    )
     _print_info(_DONE)
 
 
-def _cmd_sign(options: argparse.Namespace):
-    logger.debug(f"command sign: {vars(options)}")
+def _cmd_sign(options: argparse.Namespace) -> None:
+    logger.debug("command sign: %s", vars(options))
     repository = _get_repo()
     if options.expiration_days is not None:
         # default or custom
@@ -407,22 +456,29 @@ def _cmd_sign(options: argparse.Namespace):
         # also update version and expiration date for dependent roles, and sign
         # modified roles
         _print_info(_PUBLISHING)
-        repository.publish_changes(private_key_dirs=options.key_dirs)
+        repository.publish_changes(
+            private_key_dirs=options.key_dirs, password_provider=_password_for_key
+        )
     else:
         # sign without changing the signed metadata (for threshold signing)
         _print_info("Adding signature...")
         repository.threshold_sign(
             role_name=options.role_name,
             private_key_dirs=options.key_dirs,
+            password_provider=_password_for_key,
         )
     _print_info(_DONE)
 
 
-def _cmd_migrate_keys(options: argparse.Namespace):
-    logger.debug(f"command migrate-keys: {vars(options)}")
+def _cmd_migrate_keys(options: argparse.Namespace) -> None:
+    logger.debug("command migrate-keys: %s", vars(options))
     _print_info(f"Converting tufup key files from {options.source_dir}...")
     converted = migrate_keys(
-        source_dir=options.source_dir, target_dir=options.target_dir
+        source_dir=options.source_dir,
+        target_dir=options.target_dir,
+        password_provider=lambda path: getpass.getpass(
+            f"Enter password to decrypt legacy key file '{path}': "
+        ),
     )
     _print_info(f"{len(converted)} key file(s) written to {options.target_dir}.")
     _print_info(_DONE)

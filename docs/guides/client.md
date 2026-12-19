@@ -105,3 +105,16 @@ there is no update or confirmation is declined, and `True` when a custom
 installer returns after handoff. The default installer can still exit the
 application as documented above. Catch `eztuf.EztufError` to handle either
 failure; these classes are also available from `eztuf.exceptions`.
+
+## Confirmation without stdin (0.5)
+
+Library calls never prompt. Pass `confirm=callback` to
+`download_and_apply_update()`; the callback receives the question and returns a
+boolean. Without a callback, an unconfirmed legacy installation returns `False`.
+Use `skip_confirmation=True` only when the application has already obtained
+approval. The native GUI keeps its own confirmation window; a legacy fallback
+uses the callback too. A terminal application can opt in explicitly:
+
+```python
+client.download_and_apply_update(confirm=lambda prompt: input(prompt) in {"", "y"})
+```

@@ -1,5 +1,7 @@
 """Public errors raised by eztuf applications and repository clients."""
 
+from __future__ import annotations
+
 
 class EztufError(Exception):
     """Base class for recoverable eztuf failures."""

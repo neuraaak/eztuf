@@ -11,6 +11,19 @@ against signed repository metadata before it is used. Ported from tufup 0.9.0
 (MIT License, Copyright (c) 2022 Dennis).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+    from typing import Any
+
+    from packaging.version import Version
+
+    from eztuf.types import Installer, Theme
+
+
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -20,16 +33,13 @@ import pathlib
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
 from functools import partial
-from typing import Any
 from urllib import parse
 
 # Third-party imports
 import tuf.ngclient
 import urllib3
-from packaging.version import Version
 from tuf.api.exceptions import DownloadError, UnsignedMetadataError
 from tuf.api.metadata import Targets
 from tuf.ngclient import Urllib3Fetcher
@@ -47,7 +57,20 @@ from eztuf.updater import install_gui_update
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EXTRACT_DIR = pathlib.Path(tempfile.gettempdir()) / "tufup"
+
+def __getattr__(name: str) -> Any:
+    if name == "DEFAULT_EXTRACT_DIR":
+        import warnings
+
+        warnings.warn(
+            "DEFAULT_EXTRACT_DIR is unused; pass extract_dir explicitly",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return pathlib.Path(tempfile.gettempdir()) / "tufup"
+    raise AttributeError(name)
+
+
 SUFFIX_FAILED = ".failed"
 # do full update if patch-size/full-size > MAX_SIZE_RATIO
 MAX_SIZE_RATIO = 0.8
@@ -74,7 +97,7 @@ class Client(tuf.ngclient.Updater):
 
     # always set by __init__ (optional in Updater)
     target_dir: str
-    _fetcher: "AuthUrllib3Fetcher"
+    _fetcher: AuthUrllib3Fetcher
 
     def __init__(
         self,
@@ -90,8 +113,8 @@ class Client(tuf.ngclient.Updater):
         session_auth: dict[str, tuple[str, str] | Mapping[str, str] | None]
         | None = None,
         bootstrap: bytes | None = None,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         """
         Initialize the client and load the trusted root metadata.
 
@@ -138,7 +161,7 @@ class Client(tuf.ngclient.Updater):
     # ///////////////////////////////////////////////////////////////
 
     @property
-    def trusted_target_metas(self) -> list:
+    def trusted_target_metas(self) -> list[TargetMeta]:
         """
         Return a list of available trusted targets, as TargetMeta objects.
 
@@ -151,13 +174,13 @@ class Client(tuf.ngclient.Updater):
                 TargetMeta(target_path=key, custom=target.custom)
                 for key, target in trusted_targets.targets.items()
             ]
-            logger.debug(f"{len(_trusted_target_metas)} TargetMeta objects created")
+            logger.debug("%s TargetMeta objects created", len(_trusted_target_metas))
         else:
             logger.warning("targets metadata not found")
         return _trusted_target_metas
 
     @property
-    def updates_available(self):
+    def updates_available(self) -> bool:
         """Tell whether `check_for_updates()` found new targets."""
         if self.new_targets is None:
             logger.warning("Please call check_for_updates first.")
@@ -180,14 +203,15 @@ class Client(tuf.ngclient.Updater):
     def download_and_apply_update(
         self,
         skip_confirmation: bool = False,
-        install: Callable | None = None,
-        progress_hook: Callable | None = None,
+        confirm: Callable[[str], bool] | None = None,
+        install: Installer | None = None,
+        progress_hook: Callable[..., None] | None = None,
         gui: bool = False,
-        gui_theme: str = "system",
+        gui_theme: Theme = "system",
         gui_accent: str = "#6C63FF",
         gui_fallback: bool = True,
         restart_command: list[str] | None = None,
-        **kwargs,
+        **kwargs: Any,
     ) -> bool:
         """
         Download and apply available updates.
@@ -248,6 +272,7 @@ class Client(tuf.ngclient.Updater):
                 auto_start=skip_confirmation,
                 restart_command=restart_command,
                 fallback=install_update if gui_fallback else None,
+                confirm=confirm,
             )
         elif install is None:
             install = install_update
@@ -257,7 +282,10 @@ class Client(tuf.ngclient.Updater):
             if not self._download_updates(progress_hook=progress_hook):
                 raise UpdateError("Not all update targets were downloaded")
             return self._apply_updates(
-                install=install, skip_confirmation=skip_confirmation or gui, **kwargs
+                install=install,
+                skip_confirmation=skip_confirmation or gui,
+                confirm=confirm,
+                **kwargs,
             )
         except UpdateError:
             raise
@@ -301,28 +329,30 @@ class Client(tuf.ngclient.Updater):
         pre_map = {"a": "abrc", "b": "brc", "rc": "rc"}
         prereleases = pre_map.get(pre or "", "")
         if pre and not prereleases:
-            logger.warning(f'ignoring invalid pre-release specifier: "{pre}"')
+            logger.warning('ignoring invalid pre-release specifier: "%s"', pre)
         # refresh top-level metadata (root -> timestamp -> snapshot -> targets)
         try:
             self.refresh()
         except (DownloadError, UnsignedMetadataError) as e:
-            logger.warning(f"Cannot refresh metadata: {e}")
+            logger.warning("Cannot refresh metadata: %s", e)
             if self.refresh_required:
                 raise RepositoryError(f"Required metadata refresh failed: {e}") from e
             return None
         # check for new target files (archives and patches)
-        logger.debug(f"current archive: {self.current_archive.filename}")
+        logger.debug("current archive: %s", self.current_archive.filename)
         all_new_targets: dict[TargetMeta, tuf.ngclient.TargetFile] = {}
         for target_meta in self.trusted_target_metas:
             if (
                 target_meta.name == self.current_archive.name
+                and target_meta.version is not None
+                and self.current_archive.version is not None
                 and target_meta.version > self.current_archive.version
             ):
                 target_file = self.get_targetinfo(target_meta)
                 # trusted_target_metas lists trusted targets, so this is found
                 if target_file is not None:
                     all_new_targets[target_meta] = target_file
-        logger.debug(f"{len(all_new_targets)} new *targets* found")
+        logger.debug("%s new *targets* found", len(all_new_targets))
         # determine latest archive, filtered by the specified pre-release level
         new_archives = {
             target_meta: target_file
@@ -332,7 +362,7 @@ class Client(tuf.ngclient.Updater):
         }
         new_archive_meta = None
         if new_archives:
-            logger.debug(f"{len(new_archives)} new *archives* found")
+            logger.debug("%s new *archives* found", len(new_archives))
             # the "latest" archive is typically just the last one in the sorted list
             # of new archives, except when there are new "required" archives,
             # in which case we must update to the first "required" archive encountered
@@ -346,7 +376,7 @@ class Client(tuf.ngclient.Updater):
             ]
             if required_archives:
                 new_archive_meta = required_archives[0]
-                logger.debug(f"required update found: {new_archive_meta.version}")
+                logger.debug("required update found: %s", new_archive_meta.version)
             else:
                 new_archive_meta = sorted_archives[-1]
             new_archive_info = new_archives[new_archive_meta]
@@ -372,7 +402,7 @@ class Client(tuf.ngclient.Updater):
                 patch_info_mod = deepcopy(patch_info)  # modify a copy, just to be sure
                 patch_info_mod.path += SUFFIX_FAILED
                 if self.find_cached_target(targetinfo=patch_info_mod):
-                    logger.debug(f"aborting patch due to {patch_info_mod.path}")
+                    logger.debug("aborting patch due to %s", patch_info_mod.path)
                     abort_patch = True
             # use file size to decide if we want to do a patch update or a
             # full update (if there are no patches, or if the current archive
@@ -409,7 +439,7 @@ class Client(tuf.ngclient.Updater):
             return None
         return self._trusted_set.targets
 
-    def _download_updates(self, progress_hook: Callable | None) -> bool:
+    def _download_updates(self, progress_hook: Callable[..., None] | None) -> bool:
         # download the new targets selected in check_for_updates
         self.downloaded_target_files = {}
         new_targets = self.new_targets or {}
@@ -455,9 +485,10 @@ class Client(tuf.ngclient.Updater):
 
     def _apply_updates(
         self,
-        install: Callable,
+        install: Installer,
         skip_confirmation: bool,
-        **kwargs,
+        confirm: Callable[[str], bool] | None = None,
+        **kwargs: Any,
     ) -> bool:
         """
         kwargs are passed on to the 'install' callable
@@ -474,7 +505,7 @@ class Client(tuf.ngclient.Updater):
                 renamed_path = file_path.replace(
                     file_path.with_suffix(file_path.suffix + SUFFIX_FAILED)
                 )
-                logger.debug(f"update failed: target renamed to {renamed_path}")
+                logger.debug("update failed: target renamed to %s", renamed_path)
             raise UpdateError(f"Update preparation failed: {e}") from e
         # extract archive to temporary directory
         if self._extract_dir_parent is not None:
@@ -495,17 +526,17 @@ class Client(tuf.ngclient.Updater):
                         or member.external_attr >> 16 & 0o170000 == 0o120000
                     ):
                         raise ValueError(f"Unsafe zip member: {member.filename}")
-                archive.extractall(self.extract_dir)  # nosec B202: members checked above
+                archive.extractall(self.extract_dir)
         else:
             shutil.unpack_archive(
                 filename=new_archive_local_path,
                 extract_dir=self.extract_dir,
                 filter="data",
             )
-        logger.debug(f"files extracted to {self.extract_dir}")
+        logger.debug("files extracted to %s", self.extract_dir)
         # install
         confirmation_message = f"Install update in {self.app_install_dir}? [y]/n"
-        if skip_confirmation or input(confirmation_message) in ["y", ""]:
+        if skip_confirmation or (confirm is not None and confirm(confirmation_message)):
             # start a script that moves the extracted files to the app install
             # directory (overwrites existing files), then exit current process
             install(
@@ -518,7 +549,7 @@ class Client(tuf.ngclient.Updater):
             logger.warning("Installation aborted.")
             return False
 
-        # todo: clean up deprecated local archive
+        # Archive cache retention is tracked in neuraaak/eztuf#58.
 
 
 class AuthUrllib3Fetcher(Urllib3Fetcher):
@@ -536,7 +567,7 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         self,
         session_auth: dict[str, tuple[str, str] | Mapping[str, str] | None]
         | None = None,
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         """
         This extends the default tuf Urllib3Fetcher, so we can specify
@@ -572,6 +603,17 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         """
         super().__init__(**kwargs)
         self.session_auth = session_auth or {}
+        for origin, auth in self.session_auth.items():
+            url = parse.urlparse(origin)
+            if (
+                isinstance(auth, tuple)
+                and url.scheme != "https"
+                and url.hostname not in {"localhost", "127.0.0.1", "::1"}
+            ):
+                logger.warning(
+                    "Basic authentication for %s uses an unencrypted transport",
+                    url.hostname,
+                )
         self._progress: Callable[..., Any] = _no_progress
         # Urllib3Fetcher._fetch sends its requests through the private
         # _proxy_env; wrapping it adds the headers while keeping upstream's
@@ -601,7 +643,9 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
             return {"Authorization": basic_auth["authorization"]}
         return dict(auth)
 
-    def attach_progress_hook(self, hook: Callable, bytes_expected: int):
+    def attach_progress_hook(
+        self, hook: Callable[..., None], bytes_expected: int
+    ) -> None:
         """
         Allow clients to attach a progress hook which gets called after every
         downloaded chunk.
@@ -612,7 +656,7 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         # sizes of the chunks downloaded since the hook was attached
         chunk_sizes: list[int] = []
 
-        def progress(bytes_new: int):
+        def progress(bytes_new: int) -> None:
             chunk_sizes.append(bytes_new)
             return hook(
                 bytes_downloaded=sum(chunk_sizes), bytes_expected=bytes_expected
@@ -690,7 +734,6 @@ def _no_progress(bytes_new: int) -> None:
 # ///////////////////////////////////////////////////////////////
 
 __all__ = [
-    "DEFAULT_EXTRACT_DIR",
     "MAX_SIZE_RATIO",
     "SUFFIX_FAILED",
     "AuthUrllib3Fetcher",

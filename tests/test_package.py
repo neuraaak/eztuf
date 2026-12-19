@@ -50,3 +50,35 @@ class PackageTests(TestCase):
     def test_tuf_version(self):
         # quick & dirty regression test for issue 44
         self.assertGreaterEqual(Version(tuf.__version__), Version("2"))
+
+
+@pytest.mark.unit
+def test_client_import_does_not_load_repository_tools():
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import eztuf.client; assert not any(name == 'eztuf.repo' or name.startswith('eztuf.repo.') for name in sys.modules)",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.unit
+def test_legacy_names_are_deprecated_without_breaking_imports():
+    from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
+
+    import eztuf.client
+    import eztuf.repo
+
+    with pytest.warns(DeprecationWarning, match="TOP_LEVEL_ROLE_NAMES"):
+        assert eztuf.repo.TOP_LEVEL_ROLE_NAMES == TOP_LEVEL_ROLE_NAMES
+    with pytest.warns(DeprecationWarning, match="repo.Base"):
+        assert eztuf.repo.Base is not None
+    with pytest.warns(DeprecationWarning, match="DEFAULT_EXTRACT_DIR"):
+        assert eztuf.client.DEFAULT_EXTRACT_DIR.name == "tufup"

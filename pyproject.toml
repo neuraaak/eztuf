@@ -14,7 +14,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eztuf"
-version = "0.4.1"
+version = "0.5.0"
 description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -231,6 +231,7 @@ select = [
     "S",   # bandit security
     "T20", # flake8-print
     "ARG", # flake8-unused-arguments
+    "ANN001", "ANN201", "G", "RUF", "PT", "PTH",
     "PIE", # flake8-pie
     "SIM", # flake8-simplify
 ]
@@ -239,12 +240,12 @@ ignore = [
     "B008", # do not perform function calls in argument defaults
     "S101", # assert_used (for tests)
     "T201", # print statements (for scripts)
-    "S603", # subprocess.run without check=True
+    "S603", # subprocess arguments are validated by each platform/backend call site
 ]
 
 [tool.ruff.lint.per-file-ignores]
 # S105/S106: dummy key passwords in test fixtures
-"tests/**/*" = ["S101", "S105", "S106", "S311", "E501", "ARG002"]
+"tests/**/*" = ["S101", "S105", "S106", "S311", "E501", "ARG002", "ANN001", "ANN201", "PT009", "PT027"] # preserve inherited unittest assertions and contexts
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -262,7 +263,7 @@ line-ending = "auto"
 
 [tool.ty.environment]
 python-version = "3.13"
-root = ["src", "src/eztuf"]
+root = ["src"]
 
 [tool.ty.src]
 include = ["src/eztuf/**/*.py"]
@@ -304,10 +305,18 @@ name = "package layers"
 type = "layers"
 containers = ["eztuf"]
 layers = [
+    "__main__",
+    "_cli_main",
     "client | repo",
-    "common",
-    "_utils",
+    "common | updater",
+    "_utils | exceptions | types",
 ]
+
+[[tool.importlinter.contracts]]
+name = "client does not depend on repository tools"
+type = "forbidden"
+source_modules = ["eztuf.client", "eztuf.updater"]
+forbidden_modules = ["eztuf.repo"]
 
 # Inside eztuf.repo: the CLI drives the key migration, never the reverse.
 [[tool.importlinter.contracts]]
@@ -316,7 +325,10 @@ type = "layers"
 containers = ["eztuf.repo"]
 layers = [
     "_cli",
-    "migrate",
+    "_repository | migrate",
+    "_roles | _archive | _config",
+    "_keys",
+    "_base | _types",
 ]
 
 # ///////////////////////////////////////////////////////////////

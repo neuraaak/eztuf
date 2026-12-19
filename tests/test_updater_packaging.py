@@ -51,7 +51,10 @@ def test_release_wheel_verification(tmp_path, problem):
     if problem is None:
         verifier.verify(wheel)
     else:
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError,
+            match=r"missing|Missing|Checksum|digest|executable|hash|binary|manifest|resource",
+        ):
             verifier.verify(wheel)
 
 

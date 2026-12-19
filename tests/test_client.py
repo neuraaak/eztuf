@@ -470,7 +470,11 @@ class ClientTests(TempDirTestCase):
         with self.subTest(msg="with confirmation"):
             mock_install = Mock()
             with patch("builtins.input", Mock(return_value="y")):
-                client._apply_updates(install=mock_install, skip_confirmation=False)
+                client._apply_updates(
+                    install=mock_install,
+                    skip_confirmation=False,
+                    confirm=lambda _prompt: True,
+                )
             self.assertTrue(any(client.extract_dir.iterdir()))
             self.assertTrue(mock_install.called)
         with self.subTest(msg="skip confirmation"):
@@ -619,6 +623,21 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         # Urllib3Fetcher arguments are passed on
         fetcher = AuthUrllib3Fetcher(socket_timeout=5, chunk_size=10)
         self.assertEqual((5, 10), (fetcher.socket_timeout, fetcher.chunk_size))
+
+    def test_plain_http_basic_auth_warns_without_credentials(self):
+        with self.assertLogs("eztuf.client", level="WARNING") as logs:
+            AuthUrllib3Fetcher(
+                session_auth={"http://example.org": ("user", "secret-password")}
+            )
+        self.assertIn("unencrypted transport", logs.output[0])
+        self.assertNotIn("secret-password", logs.output[0])
+        with self.assertNoLogs("eztuf.client", level="WARNING"):
+            AuthUrllib3Fetcher(
+                session_auth={"http://localhost:8000": ("user", "secret-password")}
+            )
+            AuthUrllib3Fetcher(
+                session_auth={"https://example.org": ("user", "secret-password")}
+            )
 
     def test_auth_headers(self):
         fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)

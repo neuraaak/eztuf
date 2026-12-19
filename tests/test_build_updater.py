@@ -17,7 +17,7 @@ SPEC.loader.exec_module(builder)
 
 
 @pytest.mark.parametrize(
-    "target,suffix",
+    ("target", "suffix"),
     [
         ("x86_64-pc-windows-msvc", ".exe"),
         ("x86_64-unknown-linux-gnu", ""),

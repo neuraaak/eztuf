@@ -5,6 +5,21 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 0.5.0
+
+- Load repository tools only when the CLI is invoked; extend import contracts (#42).
+- Split repository internals behind stable public imports, export GUI startup
+  errors, and deprecate inherited internal names (#43).
+- Replace library stdin/password prompts with explicit directory, overwrite,
+  password/provider and confirmation options; retain terminal prompts in the CLI (#45).
+- Reject malformed repository configuration and explicit target identities, and
+  warn about remote HTTP basic authentication (#46).
+- Annotate the public API, publish callback/role setting types, use lazy logging,
+  enable additional lint rules, and restrict ty's import root (#44).
+
+See the [0.5 migration guide](guides/migrating-to-0.5.md) before upgrading
+applications that relied on implicit prompts or permissive configuration.
+
 ## 0.4.1
 
 ### Fixed
