@@ -50,7 +50,7 @@ from cryptography.hazmat.primitives.serialization import (
 from securesystemslib.signer import SSlibKey
 
 # Local imports
-from eztuf.repo import write_public_key
+from eztuf.repo import _write_private_key, write_public_key
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -154,6 +154,8 @@ def decrypt_legacy_private_key(content: str, password: str) -> dict[str, Any]:
         iterations = int(iterations_str)
     except ValueError as error:
         raise LegacyKeyError("invalid iteration count") from error
+    if not 1 <= iterations <= 10_000_000:
+        raise LegacyKeyError("iteration count must be between 1 and 10000000")
     salt = _hex_to_bytes(salt_hex)
     iv = _hex_to_bytes(iv_hex)
     ciphertext = _hex_to_bytes(ciphertext_hex)
@@ -256,7 +258,7 @@ def _convert_file(source_path: pathlib.Path, target_path: pathlib.Path) -> bool:
     target_path.parent.mkdir(parents=True, exist_ok=True)
     if "private" in key_dict["keyval"]:
         # an encrypted key stays encrypted, with the same password
-        target_path.write_bytes(convert_legacy_private_key(key_dict, password))
+        _write_private_key(target_path, convert_legacy_private_key(key_dict, password))
     else:
         write_public_key(convert_legacy_public_key(key_dict), target_path)
     return True
