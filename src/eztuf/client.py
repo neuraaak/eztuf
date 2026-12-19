@@ -20,6 +20,7 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import zipfile
 from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
 from functools import partial
@@ -473,9 +474,24 @@ class Client(tuf.ngclient.Updater):
             tempfile.mkdtemp(prefix="eztuf-", dir=self._extract_dir_parent)
         )
         # extract
-        shutil.unpack_archive(
-            filename=new_archive_local_path, extract_dir=self.extract_dir
-        )
+        if zipfile.is_zipfile(new_archive_local_path):
+            with zipfile.ZipFile(new_archive_local_path) as archive:
+                for member in archive.infolist():
+                    name = member.filename.replace("\\", "/")
+                    destination = (self.extract_dir / name).resolve()
+                    if (
+                        pathlib.PureWindowsPath(name).anchor
+                        or not destination.is_relative_to(self.extract_dir.resolve())
+                        or member.external_attr >> 16 & 0o170000 == 0o120000
+                    ):
+                        raise ValueError(f"Unsafe zip member: {member.filename}")
+                archive.extractall(self.extract_dir)  # nosec B202: members checked above
+        else:
+            shutil.unpack_archive(
+                filename=new_archive_local_path,
+                extract_dir=self.extract_dir,
+                filter="data",
+            )
         logger.debug(f"files extracted to {self.extract_dir}")
         # install
         confirmation_message = f"Install update in {self.app_install_dir}? [y]/n"

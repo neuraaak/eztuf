@@ -16,6 +16,7 @@ import pathlib
 import shutil
 import tarfile
 import unittest
+import zipfile
 from unittest.mock import Mock, patch
 
 # Third-party imports
@@ -425,6 +426,38 @@ class ClientTests(TempDirTestCase):
             mock_install.assert_not_called()
             target_paths = pathlib.Path(client.target_dir).iterdir()
             self.assertTrue(any(path.suffix == SUFFIX_FAILED for path in target_paths))
+
+    def test_unsafe_archives_are_rejected(self):
+        for kind in ("traversal", "symlink", "zip", "zip_windows"):
+            with self.subTest(kind=kind):
+                archive = self.temp_dir_path / (
+                    "bad.zip" if kind.startswith("zip") else "bad.tar.gz"
+                )
+                if kind.startswith("zip"):
+                    with zipfile.ZipFile(archive, "w") as bundle:
+                        bundle.writestr(
+                            "../outside" if kind == "zip" else "C:/outside", "bad"
+                        )
+                    error = ValueError
+                else:
+                    with tarfile.open(archive, "w:gz") as bundle:
+                        member = tarfile.TarInfo(
+                            "../outside" if kind == "traversal" else "link"
+                        )
+                        if kind == "symlink":
+                            member.type = tarfile.SYMTYPE
+                            member.linkname = str(self.temp_dir_path / "outside")
+                        bundle.addfile(member)
+                    error = tarfile.FilterError
+                client = Client(**self.client_kwargs)
+                install = Mock()
+                with (
+                    patch.object(client, "_prepare_new_archive", return_value=archive),
+                    self.assertRaises(error),
+                ):
+                    client._apply_updates(install=install, skip_confirmation=True)
+                install.assert_not_called()
+                self.assertFalse((self.temp_dir_path / "outside").exists())
 
     def test_extraction_isolated_between_attempts_and_clients(self):
         archive = self.temp_dir_path / "update.tar.gz"
