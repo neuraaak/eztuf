@@ -1455,10 +1455,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rust-and-test-prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rust and test prerequisites
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#quality-gate-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         ✅ Quality gate checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-package-inspection-and-release-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local package inspection and release recovery
       </span>
     </span>
   </a>
@@ -1664,10 +1686,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rust-and-test-prerequisites" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rust and test prerequisites
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#quality-gate-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         ✅ Quality gate checklist
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-package-inspection-and-release-recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local package inspection and release recovery
       </span>
     </span>
   </a>
@@ -1716,12 +1760,13 @@ for pull requests are in
 <h3 id="1-install-the-dependencies">1. Install the dependencies<a class="headerlink" href="#1-install-the-dependencies" title="Anchor link to this section">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/neuraaak/eztuf.git
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>eztuf
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--group<span class="w"> </span>dev
 </span></code></pre></div>
 <h3 id="2-install-the-git-hooks">2. Install the Git hooks<a class="headerlink" href="#2-install-the-git-hooks" title="Anchor link to this section">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pre-commit<span class="w"> </span>install
 </span></code></pre></div>
-<p>The hooks run ruff, ty and the version sync on each commit. See
+<p>The hooks run hygiene checks, Ruff, pyright, ty, import contracts, version
+sync and formatting of both Rust crates. They do not run the full test suite. See
 <a href="https://github.com/neuraaak/eztuf/blob/main/.hooks/hooks-usage.md"><code>.hooks/hooks-usage.md</code></a>.</p>
 <h3 id="3-run-the-quality-gate">3. Run the quality gate<a class="headerlink" href="#3-run-the-quality-gate" title="Anchor link to this section">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>poe<span class="w"> </span>check
@@ -1750,11 +1795,34 @@ for asynchronous dispatch, Trusted Publishing setup and recovery.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>poe<span class="w"> </span>docs-build<span class="w">   </span><span class="c1"># strict build, fails on any warning</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>poe<span class="w"> </span>docs<span class="w">         </span><span class="c1"># local preview server</span>
 </span></code></pre></div>
+<h2 id="rust-and-test-prerequisites">Rust and test prerequisites<a class="headerlink" href="#rust-and-test-prerequisites" title="Anchor link to this section">&para;</a></h2>
+<p>Install rustup to use the exact toolchain in <code>rust-toolchain.toml</code>. The
+<a href="https://github.com/neuraaak/eztuf/blob/main/CONTRIBUTING.md#rust-updater-checks">contributor guide</a>
+lists the formatting, clippy and test commands for both crates, plus the
+native graphics dependencies required to build the GUI.</p>
+<p><code>poe test-ci</code> is the only command that enforces the 85% coverage threshold.
+Local subsets and docs coverage reports are ungated. Uncategorized tests
+default to <code>unit</code>; explicit <code>integration</code> tests cover real processes and
+package/platform integration. Package builds and opt-in desktop checks also
+carry <code>slow</code>, so <code>poe test-fast</code> can exclude them. Deprecation warnings fail
+tests. CI audits Python dependencies and both Cargo lockfiles in the separate,
+nonblocking security job. Dependabot updates <code>uv.lock</code> and both Cargo locks.</p>
 <h2 id="quality-gate-checklist">✅ Quality gate checklist<a class="headerlink" href="#quality-gate-checklist" title="Anchor link to this section">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>uv run poe check</code> passes.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>uv run poe docs-build</code> passes when the documentation changes.</li>
 </ul>
+<h2 id="local-package-inspection-and-release-recovery">Local package inspection and release recovery<a class="headerlink" href="#local-package-inspection-and-release-recovery" title="Anchor link to this section">&para;</a></h2>
+<p>Use <code>uv run poe build</code> to inspect a local wheel and source archive, then
+<code>uv run twine check dist/*</code> to validate metadata. The former build/upload
+wrapper scripts have been retired. A local build with an empty <code>bin/</code> is
+not a publishable release: workflow <code>05</code> supplies and verifies the native
+binaries, and workflow <code>03</code> publishes those exact artifacts with OIDC.</p>
+<p>To recover an approved release after a failed upload, run:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span><span class="m">03</span>-publish.yml<span class="w"> </span>--repo<span class="w"> </span>neuraaak/eztuf<span class="w"> </span>--ref<span class="w"> </span>vX.Y.Z<span class="w"> </span>-f<span class="w"> </span><span class="nv">tag_action</span><span class="o">=</span>create
+</span></code></pre></div>
+<p>This performs a production upload after the workflow's validation gates.
+Use <code>tag_action=preview</code> on a branch for build-only validation.</p>
 
 
 
