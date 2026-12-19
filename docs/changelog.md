@@ -17,6 +17,8 @@ by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 - Restart native GUI updates with the original executable, arguments and
   working directory by default. Override the complete command with
   `restart_command=[executable, ...]`, or disable relaunch with `[]`.
+- Center the native updater window on the primary monitor at startup where
+  the windowing backend supports placement.
 - Windows and Linux remain the tested platforms; the optional Rust installer
   is also declared stable.
 

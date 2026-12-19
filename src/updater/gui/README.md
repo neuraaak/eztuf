@@ -5,6 +5,10 @@ installation through a versioned request from Python, and a filesystem-free demo
 It depends on the Rust installation library in `../`, never on Python. The CLI
 and engine still build independently of the GUI and its graphics dependencies.
 
+The window requests a centered position on the primary monitor at startup,
+in both installation and demo modes. Placement is best effort: Wayland
+compositors control window positioning and may ignore this request.
+
 ## Use from the Python client
 
 Install a wheel that contains the native executables, then call this on the
