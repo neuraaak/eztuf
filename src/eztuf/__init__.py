@@ -19,6 +19,7 @@ import sys
 
 # Local imports
 from eztuf._version import __version__
+from eztuf.exceptions import EztufError, RepositoryError, UpdateError
 from eztuf.repo import _cli
 from eztuf.updater import get_updater_path, install_gui_update
 
@@ -64,7 +65,15 @@ def main(args=None):
 # PUBLIC API
 # ///////////////////////////////////////////////////////////////
 
-__all__ = ["__version__", "get_updater_path", "install_gui_update", "main"]
+__all__ = [
+    "EztufError",
+    "RepositoryError",
+    "UpdateError",
+    "__version__",
+    "get_updater_path",
+    "install_gui_update",
+    "main",
+]
 
 
 # ///////////////////////////////////////////////////////////////

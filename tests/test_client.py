@@ -230,6 +230,49 @@ class ClientTests(TempDirTestCase):
         self.assertTrue(mock_apply.called)
         self.assertIn(mock_install, mock_apply.call_args.kwargs.values())
 
+    def test_required_refresh_raises_repository_error(self):
+        import eztuf
+
+        client = Client(**self.client_kwargs, refresh_required=True)
+        for error in (
+            tuf.api.exceptions.DownloadError("offline"),
+            tuf.api.exceptions.UnsignedMetadataError("unsigned"),
+        ):
+            with (
+                self.subTest(error=error),
+                patch.object(client, "refresh", side_effect=error),
+                self.assertRaises(eztuf.RepositoryError) as raised,
+            ):
+                client.check_for_updates()
+            self.assertIs(error, raised.exception.__cause__)
+            self.assertIsInstance(raised.exception, eztuf.EztufError)
+
+    def test_public_update_reports_outcomes(self):
+        import eztuf
+
+        client = Client(**self.client_kwargs)
+        client.new_targets = {}
+        self.assertFalse(client.download_and_apply_update())
+        client.new_targets = {Mock(): Mock()}
+        failure = OSError("disk full")
+        with (
+            patch.object(client, "_download_updates", side_effect=failure),
+            self.assertRaises(eztuf.UpdateError) as raised,
+        ):
+            client.download_and_apply_update()
+        self.assertIs(failure, raised.exception.__cause__)
+        with (
+            patch.object(client, "_download_updates", return_value=False),
+            self.assertRaises(eztuf.UpdateError),
+        ):
+            client.download_and_apply_update()
+        for outcome in (False, True):
+            with (
+                patch.object(client, "_download_updates", return_value=True),
+                patch.object(client, "_apply_updates", return_value=outcome),
+            ):
+                self.assertIs(outcome, client.download_and_apply_update())
+
     def test_gui_receives_verified_extraction_and_version_metadata(self):
         client = self.get_refreshed_client()
         with patch.object(client, "refresh"):
@@ -417,10 +460,13 @@ class ClientTests(TempDirTestCase):
             mock_install.assert_called()
         with self.subTest(msg="patch failure due to mismatch"):
             mock_install = Mock()
-            with patch.object(
-                eztuf.client.Patcher,
-                "_verify_tar_size_and_hash",
-                Mock(side_effect=Exception()),
+            with (
+                patch.object(
+                    eztuf.client.Patcher,
+                    "_verify_tar_size_and_hash",
+                    Mock(side_effect=Exception()),
+                ),
+                self.assertRaises(eztuf.client.UpdateError),
             ):
                 client._apply_updates(install=mock_install, skip_confirmation=True)
             mock_install.assert_not_called()
