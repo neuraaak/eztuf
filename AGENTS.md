@@ -10,7 +10,7 @@ Lire entièrement avant toute modification.
 | Champ           | Valeur                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | **Nom**         | eztuf                                                                                           |
-| **Version**     | 0.4.1 (source de vérité : `pyproject.toml`)                     |
+| **Version**     | 0.5.0 (source de vérité : `pyproject.toml`)                     |
 | **Python**      | ≥ 3.13                                                                                          |
 | **Licence**     | MIT (notice d'origine de tufup conservée dans `LICENSE`)                                        |
 | **Description** | Mises à jour automatiques d'applications sur python-tuf. Fork de tufup porté vers python-tuf 7. |
@@ -59,15 +59,23 @@ Le package conserve les modules hérités de tufup et ajoute le handoff natif :
 
 ```text
 src/eztuf/
-├── __init__.py             # API publique (__all__), point d'entrée CLI
+├── __init__.py             # API publique et wrapper CLI paresseux
+├── _cli_main.py            # dispatcher CLI chargé à la demande
 ├── __main__.py             # python -m eztuf
 ├── _version.py
+├── types.py                # Installer, Theme, PasswordProvider, RolesDict
 ├── exceptions.py           # EztufError, RepositoryError, UpdateError
 ├── updater.py              # ressources natives et protocole GUI
 ├── common.py               # TargetMeta, Patcher, BinaryDiff
 ├── client.py               # Client (sous-classe de tuf.ngclient.Updater), fetcher
 ├── repo/
-│   ├── __init__.py         # Repository, Keys, Roles
+│   ├── __init__.py         # façade publique stable
+│   ├── _repository.py      # orchestration Repository
+│   ├── _keys.py            # clés et signers
+│   ├── _roles.py           # métadonnées TUF
+│   ├── _archive.py         # création des archives
+│   ├── _config.py          # validation et lecture des attributs
+│   ├── _base.py, _types.py # infrastructure et constantes
 │   ├── migrate.py          # migration des clés tufup (eztuf migrate-keys)
 │   └── _cli.py             # commande eztuf (argparse), interne
 └── _utils/                 # interne
@@ -82,12 +90,16 @@ Rust 1.100.1 et les composants rustfmt/clippy. Le MSRV déclaré dans les crates
 est distinct de cette version de build ; son contrôle reste à ajouter si l'on
 veut garantir toute la plage de compatibilité Rust.
 
-Couches vérifiées par import-linter (`poe imports`, contrats dans
-`pyproject.toml`), flux descendant : `client` | `repo` (indépendants) →
-`common` → `_utils` ; dans `repo`, `_cli` → `migrate`.
+Couches vérifiées par import-linter (`poe imports`) : `__main__` → `_cli_main`
+→ `client | repo` → `common | updater` → `_utils | exceptions | types`.
+Le client et l'updater ne peuvent importer `repo`. Dans `repo` : `_cli` →
+`_repository | migrate` → `_roles | _archive | _config` → `_keys` →
+`_base | _types`. Les types utilisés uniquement dans les annotations sont
+importés sous `TYPE_CHECKING`.
 
-Les limites du contrat actuel (racine du package et updater) sont suivies par
-[#42](https://github.com/neuraaak/eztuf/issues/42).
+Les API de bibliothèque ne lisent pas stdin : mots de passe, créations de
+répertoires, remplacements et confirmations sont explicites. La CLI fournit
+ses callbacks. Voir [le guide de migration 0.5](docs/guides/migrating-to-0.5.md).
 
 Les modules publics déclarent `__all__` ; les modules internes sont préfixés
 par `_` et ne font pas partie de l'API.

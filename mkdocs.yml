@@ -81,6 +81,7 @@ nav:
       - Client Usage: guides/client.md
       - Key Files: key-files.md
       - Migrating from tufup: guides/migrating-from-tufup.md
+      - Migrating to 0.5: guides/migrating-to-0.5.md
   - API Reference:
       - api/index.md
       - Auto-Generated:
