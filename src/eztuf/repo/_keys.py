@@ -1,6 +1,5 @@
 """Repository internals, ported from tufup 0.9.0 (MIT, Dennis)."""
 
-import getpass
 import json
 import logging
 import os
@@ -70,10 +69,12 @@ class Keys(_Base):
         encrypted: list[str] | None = None,
         key_map: RolesDict | None = None,
         thresholds: RolesDict | None = None,
+        *,
+        create_dirs: bool = False,
     ):
         if dir_path is None:
             dir_path = pathlib.Path.cwd() / DEFAULT_KEYS_DIR_NAME
-        super().__init__(dir_path=dir_path)
+        super().__init__(dir_path=dir_path, create_dirs=create_dirs)
         if encrypted is None:
             encrypted = []
         if key_map is None:
@@ -112,7 +113,7 @@ class Keys(_Base):
         else:
             logger.debug(f"file does not exist: {public_key_path}")
 
-    def create(self):
+    def create(self, password_provider=None):
         """Create the key pairs of all keys in the key map."""
         all_key_names = []
         for key_list in self.key_map.values():
@@ -121,53 +122,63 @@ class Keys(_Base):
         logger.debug(f"creating key-pairs: {unique_key_names}")
         for key_name in unique_key_names:
             default_private_key_path = self.private_key_path(key_name=key_name)
+            if (
+                default_private_key_path.exists()
+                and default_private_key_path.with_suffix(SUFFIX_PUB).exists()
+            ):
+                continue
+            encrypted = key_name in self.encrypted
             self.create_key_pair(
                 private_key_path=default_private_key_path,
-                encrypted=key_name in self.encrypted,
+                encrypted=encrypted,
+                password=password_provider(default_private_key_path)
+                if encrypted and password_provider
+                else None,
             )
         # import the newly created public keys
         self.import_all_public_keys()
 
     @staticmethod
     def create_key_pair(
-        private_key_path: pathlib.Path, encrypted: bool
+        private_key_path: pathlib.Path,
+        encrypted: bool,
+        *,
+        password: str | None = None,
+        overwrite: bool = False,
     ) -> pathlib.Path:
         """
         Create an Ed25519 key pair and return the path of the public key file.
 
-        If `encrypted`, a password is asked for (an empty one leaves the key
-        unencrypted). An existing key pair is only overwritten after
-        confirmation.
+        If `encrypted`, pass an explicit password (an empty string leaves the
+        key unencrypted). Existing files require overwrite=True. Never prompts.
         """
         public_key_path = private_key_path.with_suffix(SUFFIX_PUB)
-        proceed = True
-        if public_key_path.exists():
-            logger.warning(f"Public key already exists: {public_key_path}")
-            proceed = input("Overwrite key pair? [n]/y") == "y"
-        if proceed:
-            encryption = NoEncryption()
-            if encrypted:
-                logger.debug("set encryption password for private key")
-                password = _prompt_new_password(private_key_path)
-                if password:
-                    encryption = BestAvailableEncryption(password.encode())
-                else:
-                    logger.warning(f"Private key not encrypted: {private_key_path}")
-            private_key = Ed25519PrivateKey.generate()
-            _write_private_key(
-                private_key_path,
-                private_key.private_bytes(
-                    encoding=Encoding.PEM,
-                    format=PrivateFormat.PKCS8,
-                    encryption_algorithm=encryption,
-                ),
-                overwrite=public_key_path.exists(),
+        if (private_key_path.exists() or public_key_path.exists()) and not overwrite:
+            raise FileExistsError(f"Key pair already exists: {private_key_path}")
+        if encrypted and password is None:
+            raise ValueError(
+                "An explicit password is required for encrypted key creation"
             )
-            write_public_key(
-                public_key=SSlibKey.from_crypto(private_key.public_key()),
-                file_path=public_key_path,
-            )
-            logger.info(f"key-pair created: {private_key_path}, {public_key_path}")
+        encryption = (
+            BestAvailableEncryption(password.encode())
+            if encrypted and password
+            else NoEncryption()
+        )
+        private_key = Ed25519PrivateKey.generate()
+        _write_private_key(
+            private_key_path,
+            private_key.private_bytes(
+                encoding=Encoding.PEM,
+                format=PrivateFormat.PKCS8,
+                encryption_algorithm=encryption,
+            ),
+            overwrite=private_key_path.exists(),
+        )
+        write_public_key(
+            public_key=SSlibKey.from_crypto(private_key.public_key()),
+            file_path=public_key_path,
+        )
+        logger.info(f"key-pair created: {private_key_path}, {public_key_path}")
         return public_key_path
 
     def private_key_path(self, key_name: str) -> pathlib.Path:
@@ -247,26 +258,23 @@ def read_public_key(file_path: pathlib.Path | str) -> SSlibKey:
 
 
 def load_signer(
-    private_key_path: pathlib.Path | str, public_key: SSlibKey | None = None
+    private_key_path: pathlib.Path | str,
+    public_key: SSlibKey | None = None,
+    *,
+    password: str | None = None,
 ) -> CryptoSigner:
     """
     Load a PEM (PKCS#8) private key file as a CryptoSigner.
 
-    The password is prompted for only if the key turns out to be encrypted.
+    Supply password explicitly for encrypted files. No prompt is performed.
     Pass the matching public key to keep its key id; without it, the default
     key id is derived from the private key.
     """
     private_key_path = pathlib.Path(private_key_path)
     private_pem = private_key_path.read_bytes()
-    try:
-        private_key = load_pem_private_key(private_pem, password=None)
-    except TypeError:
-        # raised by cryptography if the key is encrypted and no password given
-        logger.debug(f"private key is encrypted: {private_key_path}")
-        password = getpass.getpass(
-            f"Enter password to decrypt private key file '{private_key_path}': "
-        )
-        private_key = load_pem_private_key(private_pem, password=password.encode())
+    private_key = load_pem_private_key(
+        private_pem, password=password.encode() if password else None
+    )
     derived_key = SSlibKey.from_crypto(private_key.public_key())
     if public_key is None:
         public_key = derived_key
@@ -277,14 +285,3 @@ def load_signer(
     ):
         raise ValueError(f"public key does not match private key {private_key_path}")
     return CryptoSigner(private_key, public_key)
-
-
-def _prompt_new_password(private_key_path: pathlib.Path) -> str:
-    while True:
-        password = getpass.getpass(
-            f"Enter password to encrypt private key file '{private_key_path}' "
-            "(leave empty if key should not be encrypted): "
-        )
-        if password == getpass.getpass("Confirm password: "):
-            return password
-        print("Passwords do not match, try again.")

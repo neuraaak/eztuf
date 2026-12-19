@@ -27,7 +27,6 @@ Legacy formats:
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
-import getpass
 import hashlib
 import hmac
 import json
@@ -174,7 +173,10 @@ def decrypt_legacy_private_key(content: str, password: str) -> dict[str, Any]:
 
 
 def migrate_keys(
-    source_dir: pathlib.Path | str, target_dir: pathlib.Path | str
+    source_dir: pathlib.Path | str,
+    target_dir: pathlib.Path | str,
+    *,
+    password_provider=None,
 ) -> list[pathlib.Path]:
     """
     Convert all legacy key files in source_dir, recursively, to target_dir.
@@ -182,7 +184,7 @@ def migrate_keys(
     Converted files get the same relative paths as the originals. Files that
     are not legacy keys are skipped. Original files are never modified, and
     existing files in target_dir are never overwritten. Encrypted private keys
-    are decrypted with a prompted password, then encrypted again with it.
+    require a password_provider(path) callback, then are encrypted again with it.
 
     Returns the paths of the converted files.
     """
@@ -200,7 +202,9 @@ def migrate_keys(
     converted = []
     for source_path, target_path in zip(source_paths, target_paths, strict=True):
         try:
-            is_key = _convert_file(source_path, target_path)
+            is_key = _convert_file(
+                source_path, target_path, password_provider=password_provider
+            )
         except LegacyKeyError as error:
             raise LegacyKeyError(f"cannot convert {source_path}: {error}") from error
         if is_key:
@@ -235,7 +239,9 @@ def _check_key_dict(key_dict: Any) -> None:
         raise LegacyKeyError("missing public key value")
 
 
-def _convert_file(source_path: pathlib.Path, target_path: pathlib.Path) -> bool:
+def _convert_file(
+    source_path: pathlib.Path, target_path: pathlib.Path, *, password_provider=None
+) -> bool:
     """
     Convert one legacy key file. Returns False if the file is not a key.
     """
@@ -249,9 +255,11 @@ def _convert_file(source_path: pathlib.Path, target_path: pathlib.Path) -> bool:
     except ValueError:
         if content.count(ENCRYPTION_DELIMITER) != 4:
             return False
-        password = getpass.getpass(
-            f"Enter password to decrypt legacy key file '{source_path}': "
-        )
+        if password_provider is None:
+            raise LegacyKeyError(
+                "A password provider is required for encrypted legacy keys"
+            ) from None
+        password = password_provider(source_path)
         key_dict = decrypt_legacy_private_key(content, password)
     if not isinstance(key_dict, dict) or "keyval" not in key_dict:
         return False

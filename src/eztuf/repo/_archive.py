@@ -17,6 +17,8 @@ def make_gztar_archive(
     app_name: str,
     version: str,
     tar_format: int = tarfile.PAX_FORMAT,
+    *,
+    overwrite: bool = False,
 ) -> TargetMeta:
     """
     Create a gzipped tar archive in the dst_dir, based on content of src_dir.
@@ -37,11 +39,7 @@ def make_gztar_archive(
         name=app_name, version=version, is_archive=True
     )
     archive_path = dst_dir / archive_filename
-    if (
-        archive_path.exists()
-        and input(f"Found existing archive: {archive_path}.\nOverwrite? [n]/y") != "y"
-    ):
-        print("Using existing archive.")
+    if archive_path.exists() and not overwrite:
         return TargetMeta(archive_path)
     # Make gzipped tar archive. Note that TarFile.add() sorts members by filename, see:
     # https://github.com/python/cpython/blob/64c9fcc8930f927f5fa903b9d6d442af85a101d1/Lib/tarfile.py#L2162

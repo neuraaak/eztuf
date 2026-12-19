@@ -47,7 +47,9 @@ class Roles(_Base):
 
     filename_pattern = "{version}{role_name}{suffix}"
 
-    def __init__(self, dir_path: pathlib.Path | str | None = None):
+    def __init__(
+        self, dir_path: pathlib.Path | str | None = None, *, create_dirs: bool = False
+    ):
         """
         TUF roles
 
@@ -65,7 +67,7 @@ class Roles(_Base):
         """
         if dir_path is None:
             dir_path = pathlib.Path.cwd() / DEFAULT_META_DIR_NAME
-        super().__init__(dir_path=dir_path)
+        super().__init__(dir_path=dir_path, create_dirs=create_dirs)
         # top-level roles
         self.root: Metadata[Root] | None = None
         self.targets: Metadata[Targets] | None = None
@@ -181,6 +183,8 @@ class Roles(_Base):
         role_name: str,
         private_key_path: pathlib.Path | str,
         public_key_path: pathlib.Path | str | None = None,
+        *,
+        password: str | None = None,
     ):
         """
         Sign role using specified private key.
@@ -195,7 +199,9 @@ class Roles(_Base):
         public_key = None
         if public_key_path is not None:
             public_key = read_public_key(public_key_path)
-        signer = load_signer(private_key_path=private_key_path, public_key=public_key)
+        signer = load_signer(
+            private_key_path=private_key_path, public_key=public_key, password=password
+        )
         getattr(self, role_name).sign(signer, append=True)
 
     def file_path(self, role_name: str, version: int | None = None):

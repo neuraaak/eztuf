@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 class _Base:
-    def __init__(self, dir_path: pathlib.Path | str | None):
+    def __init__(
+        self, dir_path: pathlib.Path | str | None, *, create_dirs: bool = False
+    ):
         """
         dir_path: directory where all key files are stored
         encrypted: names of the keys that are (to be) encrypted
@@ -22,11 +24,8 @@ class _Base:
             dir_path = pathlib.Path.cwd()
         # enforce pathlib.Path
         self.dir_path = pathlib.Path(dir_path)
-        if not self.dir_path.exists() and input(
-            f"Create directory {self.dir_path}? [y]/n"
-        ) in ["y", ""]:
-            self.dir_path.mkdir(parents=True)
-            print(f"Directory created: {self.dir_path}")
+        if create_dirs:
+            self.dir_path.mkdir(parents=True, exist_ok=True)
 
 
 def _require[T](value: T | None, name: str) -> T:

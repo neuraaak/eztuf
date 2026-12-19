@@ -8,6 +8,7 @@
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
 import argparse
+import getpass
 import json
 import logging
 import sys
@@ -309,6 +310,20 @@ def _cmd_docs(_options: argparse.Namespace) -> None:
     print(f"Opened documentation: {url}" if opened else url)
 
 
+def _password_for_key(path, *, new=False):
+    if not new and path.exists() and b"ENCRYPTED PRIVATE KEY" not in path.read_bytes():
+        return None
+    if not new and path.exists():
+        return getpass.getpass(f"Enter password to decrypt private key file '{path}': ")
+    while True:
+        password = getpass.getpass(
+            f"Enter password to encrypt private key file '{path}' (leave empty if key should not be encrypted): "
+        )
+        if password == getpass.getpass("Confirm password: "):
+            return password
+        print("Passwords do not match, try again.")
+
+
 def _cmd_init(options: argparse.Namespace):
     logger.debug(f"command init: {vars(options)}")
     # try to load existing config
@@ -333,7 +348,7 @@ def _cmd_init(options: argparse.Namespace):
     repository.save_config()
     # create directories, keys, and root metadata file
     _print_info("Initializing repository...")
-    repository.initialize()
+    repository.initialize(password_provider=_password_for_key)
     _print_info(_DONE)
 
 
@@ -347,9 +362,16 @@ def _cmd_keys(options: argparse.Namespace):
     private_key_path = keys.private_key_path(key_name=options.new_key_name)
     if options.create:
         _print_info(f"Creating key pair for {options.new_key_name}...")
-        keys.create_key_pair(
-            private_key_path=private_key_path, encrypted=options.encrypted
-        )
+        exists = private_key_path.exists() or public_key_path.exists()
+        if not exists or input_bool("Overwrite key pair?", default=False):
+            keys.create_key_pair(
+                private_key_path=private_key_path,
+                encrypted=options.encrypted,
+                password=_password_for_key(private_key_path)
+                if options.encrypted
+                else None,
+                overwrite=exists,
+            )
         _print_info("Key pair created.")
     if options.subcommand == "replace":
         _print_info(
@@ -369,7 +391,9 @@ def _cmd_keys(options: argparse.Namespace):
         )
     if options.subcommand in ["add", "replace"]:
         _print_info(_PUBLISHING)
-        repository.publish_changes(private_key_dirs=options.key_dirs)
+        repository.publish_changes(
+            private_key_dirs=options.key_dirs, password_provider=_password_for_key
+        )
     _print_info(_DONE)
 
 
@@ -378,7 +402,15 @@ def _cmd_targets(options: argparse.Namespace):
     repository = _get_repo()
     if options.subcommand == "add":
         _print_info("Adding bundle...")
+        archive = (
+            repository.targets_dir
+            / f"{repository.app_name}-{options.app_version}.tar.gz"
+        )
+        overwrite = archive.exists() and input_bool(
+            f"Found existing archive: {archive}. Overwrite?", default=False
+        )
         repository.add_bundle(
+            overwrite=overwrite,
             new_version=options.app_version,
             new_bundle_dir=options.bundle_dir,
             skip_patch=options.skip_patch,
@@ -389,7 +421,9 @@ def _cmd_targets(options: argparse.Namespace):
         _print_info("Removing latest bundle...")
         repository.remove_latest_bundle()
     _print_info(_PUBLISHING)
-    repository.publish_changes(private_key_dirs=options.key_dirs)
+    repository.publish_changes(
+        private_key_dirs=options.key_dirs, password_provider=_password_for_key
+    )
     _print_info(_DONE)
 
 
@@ -407,13 +441,16 @@ def _cmd_sign(options: argparse.Namespace):
         # also update version and expiration date for dependent roles, and sign
         # modified roles
         _print_info(_PUBLISHING)
-        repository.publish_changes(private_key_dirs=options.key_dirs)
+        repository.publish_changes(
+            private_key_dirs=options.key_dirs, password_provider=_password_for_key
+        )
     else:
         # sign without changing the signed metadata (for threshold signing)
         _print_info("Adding signature...")
         repository.threshold_sign(
             role_name=options.role_name,
             private_key_dirs=options.key_dirs,
+            password_provider=_password_for_key,
         )
     _print_info(_DONE)
 
@@ -422,7 +459,11 @@ def _cmd_migrate_keys(options: argparse.Namespace):
     logger.debug(f"command migrate-keys: {vars(options)}")
     _print_info(f"Converting tufup key files from {options.source_dir}...")
     converted = migrate_keys(
-        source_dir=options.source_dir, target_dir=options.target_dir
+        source_dir=options.source_dir,
+        target_dir=options.target_dir,
+        password_provider=lambda path: getpass.getpass(
+            f"Enter password to decrypt legacy key file '{path}': "
+        ),
     )
     _print_info(f"{len(converted)} key file(s) written to {options.target_dir}.")
     _print_info(_DONE)

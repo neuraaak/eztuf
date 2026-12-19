@@ -113,6 +113,13 @@ class CommandTests(TempDirTestCase):
         mock_return_config = Mock(return_value=self.config)
         mock_keys = Mock()
         mock_keys.create_key_pair = Mock()
+        mock_keys.private_key_path.return_value = self.temp_dir_path / "new-key"
+        mock_keys.public_key_path.return_value = self.temp_dir_path / "new-key.pub"
+        password_patch = patch(
+            "eztuf.repo._cli._password_for_key", return_value="mock-password"
+        )
+        password_patch.start()
+        self.addCleanup(password_patch.stop)
         mock_repo = Mock(keys=mock_keys, **self.config)
         mock_repo.save_config = Mock()
         mock_repo.initialize = Mock()
@@ -126,6 +133,7 @@ class CommandTests(TempDirTestCase):
         MockRepository = Mock(return_value=mock_repo)  # noqa
         MockRepository.load_config = mock_return_config
         MockRepository.from_config = Mock(return_value=mock_repo)
+        mock_repo.targets_dir = self.temp_dir_path / "targets"
         self.mock_repo = mock_repo
         self.mock_repo_class = MockRepository
 
@@ -193,6 +201,7 @@ class CommandTests(TempDirTestCase):
         with patch("eztuf.repo._cli.Repository", self.mock_repo_class):
             eztuf.repo._cli._cmd_targets(options=options)
         self.mock_repo.add_bundle.assert_called_with(
+            overwrite=False,
             new_version=kwargs["app_version"],
             new_bundle_dir=kwargs["bundle_dir"],
             skip_patch=kwargs["skip_patch"],
@@ -200,7 +209,8 @@ class CommandTests(TempDirTestCase):
             custom_metadata=kwargs["meta"],
         )
         self.mock_repo.publish_changes.assert_called_with(
-            private_key_dirs=kwargs["key_dirs"]
+            private_key_dirs=kwargs["key_dirs"],
+            password_provider=eztuf.repo._cli._password_for_key,
         )
 
     def test__cmd_targets_remove_latest(self):
@@ -219,7 +229,9 @@ class CommandTests(TempDirTestCase):
         with patch("eztuf.repo._cli.Repository", self.mock_repo_class):
             eztuf.repo._cli._cmd_sign(options=options)
         self.mock_repo.threshold_sign.assert_called_with(
-            role_name=role_name, private_key_dirs=key_dirs
+            role_name=role_name,
+            private_key_dirs=key_dirs,
+            password_provider=eztuf.repo._cli._password_for_key,
         )
 
     def test__cmd_sign_expired(self):
@@ -235,7 +247,10 @@ class CommandTests(TempDirTestCase):
         self.mock_repo.refresh_expiration_date.assert_called_with(
             role_name=role_name, days=self.config["expiration_days"][role_name]
         )
-        self.mock_repo.publish_changes.assert_called_with(private_key_dirs=key_dirs)
+        self.mock_repo.publish_changes.assert_called_with(
+            private_key_dirs=key_dirs,
+            password_provider=eztuf.repo._cli._password_for_key,
+        )
 
     def test__get_config_from_user_no_kwargs(self):
         default = ""

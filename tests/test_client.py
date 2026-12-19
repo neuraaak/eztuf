@@ -470,7 +470,11 @@ class ClientTests(TempDirTestCase):
         with self.subTest(msg="with confirmation"):
             mock_install = Mock()
             with patch("builtins.input", Mock(return_value="y")):
-                client._apply_updates(install=mock_install, skip_confirmation=False)
+                client._apply_updates(
+                    install=mock_install,
+                    skip_confirmation=False,
+                    confirm=lambda _prompt: True,
+                )
             self.assertTrue(any(client.extract_dir.iterdir()))
             self.assertTrue(mock_install.called)
         with self.subTest(msg="skip confirmation"):

@@ -116,7 +116,7 @@ class ModuleTests(TempDirTestCase):
         root_file.touch()
         # test
         mock_input_no = Mock(return_value="n")
-        for exists in [False, True]:
+        for _exists in [False, True]:
             with patch("builtins.input", mock_input_no):
                 archive = make_gztar_archive(
                     src_dir=self.temp_dir_path,
@@ -126,7 +126,7 @@ class ModuleTests(TempDirTestCase):
                     tar_format=tarfile.USTAR_FORMAT,
                 )
             self.assertIsInstance(archive, TargetMeta)
-            self.assertEqual(exists, mock_input_no.called)
+            self.assertFalse(mock_input_no.called)
             self.assertTrue(archive.path.exists())
             self.assertIn(app_name, str(archive.path))
             self.assertIn(version, str(archive.path))
@@ -147,7 +147,9 @@ class ModuleTests(TempDirTestCase):
                 private_key_path = self.temp_dir_path / f"key_{encrypted}"
                 with patch("getpass.getpass", Mock(return_value=password)):
                     public_key_path = Keys.create_key_pair(
-                        private_key_path=private_key_path, encrypted=encrypted
+                        private_key_path=private_key_path,
+                        encrypted=encrypted,
+                        password=password if encrypted else None,
                     )
                 private_pem = private_key_path.read_text()
                 expected_header = (
@@ -162,15 +164,19 @@ class ModuleTests(TempDirTestCase):
                 mock_getpass = Mock(return_value=password)
                 with patch("getpass.getpass", mock_getpass):
                     signer = load_signer(
-                        private_key_path=private_key_path, public_key=public_key
+                        private_key_path=private_key_path,
+                        public_key=public_key,
+                        password=password if encrypted else None,
                     )
-                self.assertEqual(encrypted, mock_getpass.called)
+                self.assertFalse(mock_getpass.called)
                 self.assertEqual(public_key, signer.public_key)
 
     def test_create_key_pair_empty_password(self):
         private_key_path = self.temp_dir_path / "key"
         with patch("getpass.getpass", Mock(return_value="")):
-            Keys.create_key_pair(private_key_path=private_key_path, encrypted=True)
+            Keys.create_key_pair(
+                private_key_path=private_key_path, encrypted=True, password=""
+            )
         self.assertTrue(
             private_key_path.read_text().startswith("-----BEGIN PRIVATE KEY-----")
         )
@@ -204,7 +210,7 @@ class BaseTests(TempDirTestCase):
             base = Base(dir_path=self.temp_dir_path)
             self.assertTrue(base.dir_path.exists())
             # dir does not exist yet
-            base = Base(dir_path=self.temp_dir_path / "new")
+            base = Base(dir_path=self.temp_dir_path / "new", create_dirs=True)
             self.assertTrue(base.dir_path.exists())
 
 
@@ -270,7 +276,7 @@ class KeysTests(TempDirTestCase):
     def test_create(self):
         with patch("getpass.getpass", mock_input):
             keys = Keys(dir_path=self.temp_dir_path, encrypted=["root"])
-            keys.create()
+            keys.create(password_provider=lambda _path: "")
             # key pair files should now exist
             filenames = [item.name for item in keys.dir_path.iterdir()]
             for role_name in TOP_LEVEL_ROLE_NAMES:
@@ -312,7 +318,7 @@ class KeysTests(TempDirTestCase):
         private_key_path = self.temp_dir_path / private_key_filename
         Keys.create_key_pair(private_key_path=private_key_path, encrypted=False)
         original_private_key = private_key_path.read_bytes()
-        with patch("builtins.input", Mock(return_value="n")):
+        with self.assertRaises(FileExistsError):
             Keys.create_key_pair(private_key_path=private_key_path, encrypted=False)
         self.assertEqual(original_private_key, private_key_path.read_bytes())
 
@@ -511,10 +517,16 @@ class RolesTests(TempDirTestCase):
                 private_key_path = self.temp_dir_path / f"{index}.{role_name}"
                 # create key pair
                 Keys.create_key_pair(
-                    private_key_path=private_key_path, encrypted=index > 0
+                    private_key_path=private_key_path,
+                    encrypted=index > 0,
+                    password=password if index > 0 else None,
                 )
                 # test
-                roles.sign_role(role_name=role_name, private_key_path=private_key_path)
+                roles.sign_role(
+                    role_name=role_name,
+                    private_key_path=private_key_path,
+                    password=password if index > 0 else None,
+                )
         self.assertEqual(signature_count, len(roles.root.signatures))
 
     def test_file_path(self):
@@ -1079,3 +1091,29 @@ class RepositoryTests(TempDirTestCase):
                 # verify change in config
                 config_from_disk = repo.load_config()
                 self.assertIn(config_change, config_from_disk["encrypted_keys"])
+
+
+class NonInteractiveTests(TempDirTestCase):
+    def test_library_never_reads_stdin(self):
+        with (
+            patch("builtins.input", side_effect=AssertionError("unexpected prompt")),
+            patch(
+                "getpass.getpass",
+                side_effect=AssertionError("unexpected password prompt"),
+            ),
+        ):
+            keys = Keys(self.temp_dir_path / "keys", create_dirs=True)
+            keys.create()
+            original = (keys.dir_path / "root").read_bytes()
+            keys.create()
+            self.assertEqual(original, (keys.dir_path / "root").read_bytes())
+            encrypted = keys.dir_path / "encrypted"
+            public = Keys.create_key_pair(encrypted, True, password="test-password")
+            self.assertEqual(
+                read_public_key(public),
+                load_signer(encrypted, password="test-password").public_key,
+            )
+            with self.assertRaises(TypeError):
+                load_signer(encrypted)
+            with self.assertRaises(ValueError):
+                Keys.create_key_pair(keys.dir_path / "missing-password", True)

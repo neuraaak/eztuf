@@ -175,7 +175,12 @@ class Repository:
         instance._load_keys_and_roles(create_keys=False)
         return instance
 
-    def initialize(self, extra_key_dirs: list[pathlib.Path] | None = None):
+    def initialize(
+        self,
+        extra_key_dirs: list[pathlib.Path] | None = None,
+        *,
+        password_provider=None,
+    ):
         """
         Initialize (or update) the local repository.
 
@@ -195,11 +200,14 @@ class Repository:
             path.mkdir(parents=True, exist_ok=True)
 
         # Load keys and roles
-        self._load_keys_and_roles(create_keys=True)
+        self._load_keys_and_roles(create_keys=True, password_provider=password_provider)
 
         # Publish root metadata (save 1.root.json and copy to root.json)
         if not self._loaded_roles.file_path("root").exists():
-            self.publish_changes(private_key_dirs=[self.keys_dir, *extra_key_dirs])
+            self.publish_changes(
+                private_key_dirs=[self.keys_dir, *extra_key_dirs],
+                password_provider=password_provider,
+            )
 
     def refresh_expiration_date(self, role_name: str, days: int | None = None):
         """
@@ -287,6 +295,8 @@ class Repository:
         skip_patch: bool = False,
         custom_metadata: dict | None = None,  # archive only
         required: bool = False,
+        *,
+        overwrite: bool = False,
     ):
         """
         Adds a new application bundle to the local repository.
@@ -320,6 +330,7 @@ class Repository:
             dst_dir=self.targets_dir,
             app_name=self.app_name,
             version=new_version,
+            overwrite=overwrite,
         )
         logger.info(f"Archive ready: {new_archive}")
         # check latest archive before registering the new one
@@ -374,7 +385,9 @@ class Repository:
                     f"target {'removed' if removed else 'not found'}: {target_path}"
                 )
 
-    def publish_changes(self, private_key_dirs: list[pathlib.Path | str]):
+    def publish_changes(
+        self, private_key_dirs: list[pathlib.Path | str], *, password_provider=None
+    ):
         """
         Publish all modified roles. That is, if a role has changed w.r.t. to
         the version on disk:
@@ -419,7 +432,9 @@ class Repository:
                 # sign metadata and persist changes
                 role.signatures.clear()
                 self.threshold_sign(
-                    role_name=role_name, private_key_dirs=private_key_dirs
+                    role_name=role_name,
+                    private_key_dirs=private_key_dirs,
+                    password_provider=password_provider,
                 )
                 # update version in dependent metadata
                 dependent = None
@@ -458,7 +473,9 @@ class Repository:
                 if len(role.signatures) < threshold:
                     logger.info(f"{role_name} threshold not met. Trying to sign...")
                     signature_count = self.threshold_sign(
-                        role_name=role_name, private_key_dirs=private_key_dirs
+                        role_name=role_name,
+                        private_key_dirs=private_key_dirs,
+                        password_provider=password_provider,
                     )
                     logger.info(f"Added {signature_count} signatures.")
         # update config if key_map has changed
@@ -470,6 +487,8 @@ class Repository:
         self,
         role_name: str,
         private_key_dirs: list[pathlib.Path | str],
+        *,
+        password_provider=None,
     ) -> int:
         """
         Sign the metadata file for a specific role, and save changes to disk.
@@ -496,6 +515,9 @@ class Repository:
                 self._loaded_roles.sign_role(
                     role_name=role_name,
                     private_key_path=private_key_path,
+                    password=password_provider(private_key_path)
+                    if password_provider
+                    else None,
                     public_key_path=self._loaded_keys.find_public_key(
                         key_name=key_name
                     ),
@@ -525,7 +547,9 @@ class Repository:
     def _loaded_roles(self) -> Roles:
         return _require(self.roles, "roles")
 
-    def _load_keys_and_roles(self, create_keys: bool = False):
+    def _load_keys_and_roles(
+        self, create_keys: bool = False, *, password_provider=None
+    ):
         # todo: make public, rename load_keys_and_metadata
         # todo: check import success (now says "metadata imported" even if files not found)
         if self.keys is None:
@@ -535,13 +559,14 @@ class Repository:
                 encrypted=self.encrypted_keys,
                 key_map=self.key_map,
                 thresholds=self.thresholds,
+                create_dirs=create_keys,
             )
             if create_keys:
                 # safe to call if keys exist
-                self.keys.create()
+                self.keys.create(password_provider=password_provider)
             logger.info("Public keys imported.")
         if self.roles is None:
             logger.info("Importing metadata...")
-            self.roles = Roles(dir_path=self.metadata_dir)
+            self.roles = Roles(dir_path=self.metadata_dir, create_dirs=create_keys)
             self.roles.initialize(keys=self.keys, expiration_days=self.expiration_days)
             logger.info("Metadata imported.")

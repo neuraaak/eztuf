@@ -193,6 +193,7 @@ class Client(tuf.ngclient.Updater):
     def download_and_apply_update(
         self,
         skip_confirmation: bool = False,
+        confirm: Callable[[str], bool] | None = None,
         install: Callable | None = None,
         progress_hook: Callable | None = None,
         gui: bool = False,
@@ -261,6 +262,7 @@ class Client(tuf.ngclient.Updater):
                 auto_start=skip_confirmation,
                 restart_command=restart_command,
                 fallback=install_update if gui_fallback else None,
+                confirm=confirm,
             )
         elif install is None:
             install = install_update
@@ -270,7 +272,10 @@ class Client(tuf.ngclient.Updater):
             if not self._download_updates(progress_hook=progress_hook):
                 raise UpdateError("Not all update targets were downloaded")
             return self._apply_updates(
-                install=install, skip_confirmation=skip_confirmation or gui, **kwargs
+                install=install,
+                skip_confirmation=skip_confirmation or gui,
+                confirm=confirm,
+                **kwargs,
             )
         except UpdateError:
             raise
@@ -470,6 +475,7 @@ class Client(tuf.ngclient.Updater):
         self,
         install: Callable,
         skip_confirmation: bool,
+        confirm: Callable[[str], bool] | None = None,
         **kwargs,
     ) -> bool:
         """
@@ -518,7 +524,7 @@ class Client(tuf.ngclient.Updater):
         logger.debug(f"files extracted to {self.extract_dir}")
         # install
         confirmation_message = f"Install update in {self.app_install_dir}? [y]/n"
-        if skip_confirmation or input(confirmation_message) in ["y", ""]:
+        if skip_confirmation or (confirm is not None and confirm(confirmation_message)):
             # start a script that moves the extracted files to the app install
             # directory (overwrites existing files), then exit current process
             install(

@@ -103,7 +103,9 @@ def main() -> None:
     # Perform update
     if client.check_for_updates():
         install = None if platform.system() in ("Windows", "Darwin") else _copy_install
-        client.download_and_apply_update(install=install)
+        client.download_and_apply_update(
+            confirm=lambda prompt: input(prompt) in {"", "y"}, install=install
+        )
 
 
 # ------------------------------------------------

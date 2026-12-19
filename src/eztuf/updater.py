@@ -93,6 +93,7 @@ def install_gui_update(
     backup_dir: Path | None = None,
     startup_timeout: float = 15.0,
     fallback=None,
+    confirm=None,
     **legacy_options,
 ) -> None:
     """Install verified, extracted files with the standalone GUI.
@@ -130,6 +131,7 @@ def install_gui_update(
             destination,
             auto_start,
             legacy_options,
+            confirm,
         )
         return
     backup = _prepare_backup(source, destination, backup_dir)
@@ -154,7 +156,9 @@ def install_gui_update(
         request_path.write_text(json.dumps(request), encoding="utf-8")
         process = _start_gui(executable, request_path, theme, accent, startup_timeout)
     except (OSError, GuiStartupError) as error:
-        _use_fallback(error, fallback, source, destination, auto_start, legacy_options)
+        _use_fallback(
+            error, fallback, source, destination, auto_start, legacy_options, confirm
+        )
         return
     if process is not None:
         # Keep the pipe open until interpreter shutdown, including if SystemExit
@@ -290,13 +294,14 @@ def _release_gate(process):
         process.stdin.close()
 
 
-def _use_fallback(error, fallback, source, destination, auto_start, options):
+def _use_fallback(
+    error, fallback, source, destination, auto_start, options, confirm=None
+):
     if fallback is None:
         raise error
     logger.warning("GUI unavailable before installation: %s", error)
-    if not auto_start and input(f"Install update in {destination}? [y]/n") not in {
-        "",
-        "y",
-    }:
+    if not auto_start and (
+        confirm is None or not confirm(f"Install update in {destination}? [y]/n")
+    ):
         return
     fallback(src_dir=source, dst_dir=destination, **options)

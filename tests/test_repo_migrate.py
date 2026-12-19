@@ -88,11 +88,11 @@ class LegacyKeyTests(TempDirTestCase):
         generated = self.temp_dir_path / "generated"
         old_umask = os.umask(0)
         try:
-            Keys.create_key_pair(generated, encrypted=False)
+            Keys.create_key_pair(generated, encrypted=False, overwrite=True)
             self.assertEqual(0o600, generated.stat().st_mode & 0o777)
             generated.chmod(0o644)
             with patch("builtins.input", return_value="y"):
-                Keys.create_key_pair(generated, encrypted=False)
+                Keys.create_key_pair(generated, encrypted=False, overwrite=True)
             self.assertEqual(0o600, generated.stat().st_mode & 0o777)
             destination = self.temp_dir_path / "migrated"
             migrated = migrate_keys(TUFUP_KEYSTORE_DIR / "online_secrets", destination)
@@ -200,7 +200,9 @@ class MigrateKeysTests(TempDirTestCase):
 
     def _migrate(self) -> list[pathlib.Path]:
         with patch("getpass.getpass", return_value=TUFUP_PASSWORD) as mock_getpass:
-            converted = migrate_keys(TUFUP_KEYSTORE_DIR, self.target_dir)
+            converted = migrate_keys(
+                TUFUP_KEYSTORE_DIR, self.target_dir, password_provider=mock_getpass
+            )
         # only the encrypted key needs a password
         self.assertEqual(1, mock_getpass.call_count)
         return converted
@@ -245,7 +247,14 @@ class MigrateKeysTests(TempDirTestCase):
                     public_key = read_public_key(public_path)
                     self.assertEqual(root.keys[public_key.keyid], public_key)
                     signature = root_md.sign(
-                        load_signer(private_path, public_key), append=True
+                        load_signer(
+                            private_path,
+                            public_key,
+                            password=TUFUP_PASSWORD
+                            if "encrypted_secrets" in str(private_path)
+                            else None,
+                        ),
+                        append=True,
                     )
                     self.assertEqual(public_key.keyid, signature.keyid)
                 root.verify_delegate(
@@ -259,7 +268,7 @@ class MigrateKeysTests(TempDirTestCase):
             path.read_bytes().startswith(b"-----BEGIN ENCRYPTED PRIVATE KEY-----")
         )
         with patch("getpass.getpass", return_value=TUFUP_PASSWORD):
-            signer = load_signer(path)
+            signer = load_signer(path, password=TUFUP_PASSWORD)
         self.assertIsInstance(signer.public_key, SSlibKey)
         path = self.target_dir / "online_secrets" / "snapshot"
         self.assertTrue(path.read_bytes().startswith(b"-----BEGIN PRIVATE KEY-----"))
