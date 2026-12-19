@@ -18,8 +18,8 @@ against signed repository metadata before it is used. Ported from tufup 0.9.0
 import logging
 import pathlib
 import shutil
-import sys
 import tempfile
+import zipfile
 from collections.abc import Callable, Iterator, Mapping
 from copy import deepcopy
 from functools import partial
@@ -38,6 +38,7 @@ from urllib3.util import parse_url
 # Local imports
 from eztuf._utils.platform_specific import install_update
 from eztuf.common import KEY_REQUIRED, Patcher, TargetMeta
+from eztuf.exceptions import RepositoryError, UpdateError
 from eztuf.updater import install_gui_update
 
 # ///////////////////////////////////////////////////////////////
@@ -187,9 +188,13 @@ class Client(tuf.ngclient.Updater):
         gui_fallback: bool = True,
         restart_command: list[str] | None = None,
         **kwargs,
-    ):
+    ) -> bool:
         """
         Download and apply available updates.
+
+        Return True when installation is handed off, or False when no update
+        is available or confirmation is declined. Raise UpdateError on failure.
+        The default installer may exit the application after handoff.
 
         Note that `check_for_updates` must be called first.
 
@@ -246,12 +251,18 @@ class Client(tuf.ngclient.Updater):
             )
         elif install is None:
             install = install_update
-        if self.updates_available and self._download_updates(
-            progress_hook=progress_hook
-        ):
-            self._apply_updates(
+        if not self.updates_available:
+            return False
+        try:
+            if not self._download_updates(progress_hook=progress_hook):
+                raise UpdateError("Not all update targets were downloaded")
+            return self._apply_updates(
                 install=install, skip_confirmation=skip_confirmation or gui, **kwargs
             )
+        except UpdateError:
+            raise
+        except Exception as error:
+            raise UpdateError(f"Update failed: {error}") from error
 
     def check_for_updates(
         self,
@@ -263,6 +274,8 @@ class Client(tuf.ngclient.Updater):
         Check if any updates are available, based on current app version.
 
         Returns latest archive meta, if a new archive is found.
+        Raises RepositoryError if refreshing metadata fails and refresh_required
+        is True. Otherwise a refresh failure returns None.
 
         Final releases are always included. Pre-releases are excluded by
         default. If `pre` is specified, pre-releases are included, down to
@@ -295,8 +308,7 @@ class Client(tuf.ngclient.Updater):
         except (DownloadError, UnsignedMetadataError) as e:
             logger.warning(f"Cannot refresh metadata: {e}")
             if self.refresh_required:
-                logger.warning("Exiting: refresh is required")
-                sys.exit()
+                raise RepositoryError(f"Required metadata refresh failed: {e}") from e
             return None
         # check for new target files (archives and patches)
         logger.debug(f"current archive: {self.current_archive.filename}")
@@ -446,7 +458,7 @@ class Client(tuf.ngclient.Updater):
         install: Callable,
         skip_confirmation: bool,
         **kwargs,
-    ):
+    ) -> bool:
         """
         kwargs are passed on to the 'install' callable
 
@@ -463,8 +475,7 @@ class Client(tuf.ngclient.Updater):
                     file_path.with_suffix(file_path.suffix + SUFFIX_FAILED)
                 )
                 logger.debug(f"update failed: target renamed to {renamed_path}")
-            logger.exception(f"update aborted: {e}")
-            return
+            raise UpdateError(f"Update preparation failed: {e}") from e
         # extract archive to temporary directory
         if self._extract_dir_parent is not None:
             self._extract_dir_parent.mkdir(parents=True, exist_ok=True)
@@ -473,9 +484,24 @@ class Client(tuf.ngclient.Updater):
             tempfile.mkdtemp(prefix="eztuf-", dir=self._extract_dir_parent)
         )
         # extract
-        shutil.unpack_archive(
-            filename=new_archive_local_path, extract_dir=self.extract_dir
-        )
+        if zipfile.is_zipfile(new_archive_local_path):
+            with zipfile.ZipFile(new_archive_local_path) as archive:
+                for member in archive.infolist():
+                    name = member.filename.replace("\\", "/")
+                    destination = (self.extract_dir / name).resolve()
+                    if (
+                        pathlib.PureWindowsPath(name).anchor
+                        or not destination.is_relative_to(self.extract_dir.resolve())
+                        or member.external_attr >> 16 & 0o170000 == 0o120000
+                    ):
+                        raise ValueError(f"Unsafe zip member: {member.filename}")
+                archive.extractall(self.extract_dir)  # nosec B202: members checked above
+        else:
+            shutil.unpack_archive(
+                filename=new_archive_local_path,
+                extract_dir=self.extract_dir,
+                filter="data",
+            )
         logger.debug(f"files extracted to {self.extract_dir}")
         # install
         confirmation_message = f"Install update in {self.app_install_dir}? [y]/n"
@@ -487,8 +513,10 @@ class Client(tuf.ngclient.Updater):
                 dst_dir=self.app_install_dir,
                 **kwargs,
             )
+            return True
         else:
             logger.warning("Installation aborted.")
+            return False
 
         # todo: clean up deprecated local archive
 
@@ -667,4 +695,6 @@ __all__ = [
     "SUFFIX_FAILED",
     "AuthUrllib3Fetcher",
     "Client",
+    "RepositoryError",
+    "UpdateError",
 ]

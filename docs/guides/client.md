@@ -92,3 +92,16 @@ For credentials that change between requests, subclass
 
 The application checks the repository, downloads verified updates (patches
 when possible) and installs them.
+
+## Handling failures
+
+`check_for_updates()` raises `eztuf.RepositoryError` if metadata refresh fails
+with `refresh_required=True`. With the default `False`, it returns `None`.
+The original python-tuf exception is retained as `__cause__`.
+
+`download_and_apply_update()` raises `eztuf.UpdateError` for download,
+preparation, extraction or installation failures. It returns `False` when
+there is no update or confirmation is declined, and `True` when a custom
+installer returns after handoff. The default installer can still exit the
+application as documented above. Catch `eztuf.EztufError` to handle either
+failure; these classes are also available from `eztuf.exceptions`.

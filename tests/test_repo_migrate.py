@@ -23,7 +23,7 @@ from tuf.api.metadata import Metadata, Root
 
 # Local imports
 import eztuf.repo._cli
-from eztuf.repo import SUFFIX_PUB, load_signer, read_public_key
+from eztuf.repo import SUFFIX_PUB, Keys, load_signer, read_public_key
 from eztuf.repo.migrate import (
     LegacyKeyError,
     convert_legacy_private_key,
@@ -82,6 +82,37 @@ def _read_legacy(relative_path: str) -> dict:
 
 
 class LegacyKeyTests(TempDirTestCase):
+    def test_private_key_permissions(self):
+        if os.name != "posix":
+            self.skipTest("POSIX permissions")
+        generated = self.temp_dir_path / "generated"
+        old_umask = os.umask(0)
+        try:
+            Keys.create_key_pair(generated, encrypted=False)
+            self.assertEqual(0o600, generated.stat().st_mode & 0o777)
+            generated.chmod(0o644)
+            with patch("builtins.input", return_value="y"):
+                Keys.create_key_pair(generated, encrypted=False)
+            self.assertEqual(0o600, generated.stat().st_mode & 0o777)
+            destination = self.temp_dir_path / "migrated"
+            migrated = migrate_keys(TUFUP_KEYSTORE_DIR / "online_secrets", destination)
+            for path in migrated:
+                self.assertEqual(0o600, path.stat().st_mode & 0o777)
+        finally:
+            os.umask(old_umask)
+
+    def test_invalid_iteration_counts_do_not_derive(self):
+        for count in ("0", "-1", "10000001", "not-an-int"):
+            with (
+                self.subTest(count=count),
+                patch("eztuf.repo.migrate.PBKDF2HMAC") as derive,
+                self.assertRaisesRegex(LegacyKeyError, "iteration count"),
+            ):
+                decrypt_legacy_private_key(
+                    f"00@@@@{count}@@@@00@@@@00@@@@00", "password"
+                )
+            derive.assert_not_called()
+
     def test_legacy_keyid(self):
         # tufup private key files store the key id computed by securesystemslib
         for relative_path in PRIVATE_KEY_PATHS.values():

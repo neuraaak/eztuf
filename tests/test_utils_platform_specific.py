@@ -7,6 +7,7 @@
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
+import base64
 import os
 import pathlib
 import subprocess
@@ -275,3 +276,76 @@ class UtilsTests(TempDirTestCase):
         self.assertIn(custom_content, custom_file_content)
         # the batch file itself should have been removed
         self.assertFalse(batch_file_exists())
+
+
+class BatchSafetyTests(unittest.TestCase):
+    def test_batch_paths_and_exclusions(self):
+        self.assertEqual("my app & files!", ps._batch_path("my app & files!"))
+        options = ps._robocopy_options(True, ["my app/keep file"], None)
+        self.assertIn('"my app/keep file"', options)
+        for path in ("bad%PATH%", 'bad"name', "bad\ncommand", "bad\rcommand", "bad\0"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                ps._batch_path(path)
+        self.assertIn("DisableDelayedExpansion", ps.WIN_BATCH_TEMPLATE)
+
+    def test_elevation_uses_snapshot_and_protected_directory(self):
+        content = b"echo original script"
+        parameters = ps._elevated_batch_parameters(content)
+        script = base64.b64decode(parameters.split()[-1]).decode("utf-16le")
+        self.assertIn(base64.b64encode(content).decode(), script)
+        self.assertIn("SetAccessRuleProtection($true, $false)", script)
+        self.assertIn("$acl.SetOwner($admins)", script)
+        self.assertIn("$fileAcl.SetOwner($admins)", script)
+        self.assertIn("[IO.FileMode]::CreateNew", script)
+        self.assertIn("[IO.Directory]::CreateDirectory($dir, $acl)", script)
+        self.assertIn("/d /v:off /c $path", script)
+        self.assertIn("GetFolderPath('ProgramFiles')", script)
+
+    def test_elevation_failure_does_not_exit_successfully(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(tempfile, "tempdir", directory),
+            patch.object(ps, "run_bat_as_admin", return_value=False),
+            self.assertRaisesRegex(RuntimeError, "not started"),
+        ):
+            ps._install_update_win("source", "destination", False, None, as_admin=True)
+
+    def test_run_as_admin_passes_inline_snapshot(self):
+        from unittest.mock import Mock
+
+        windll = Mock()
+        windll.shell32.ShellExecuteW.return_value = 33
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "installer.bat"
+            path.write_bytes(b"echo original")
+            with (
+                patch.object(sys, "platform", "win32"),
+                patch("ctypes.windll", windll, create=True),
+            ):
+                self.assertTrue(ps.run_bat_as_admin(path))
+            args = windll.shell32.ShellExecuteW.call_args.args
+            self.assertEqual("runas", args[1])
+            self.assertEqual("powershell.exe", args[2])
+            self.assertNotIn(str(path), args[3])
+            script = base64.b64decode(args[3].split()[-1]).decode("utf-16le")
+            self.assertIn(base64.b64encode(b"echo original").decode(), script)
+
+    def test_generated_batch_quotes_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with (
+                patch.object(tempfile, "tempdir", directory),
+                patch.object(ps.subprocess, "Popen") as start,
+                self.assertRaises(SystemExit),
+            ):
+                ps._install_update_win(
+                    src_dir="source & files",
+                    dst_dir="destination files",
+                    purge_dst_dir=True,
+                    exclude_from_purge=["keep file"],
+                    log_file_name="install log.txt",
+                    process_creation_flags=0,
+                )
+            script = pathlib.Path(start.call_args.args[0][0]).read_text()
+            self.assertIn('robocopy "source & files" "destination files"', script)
+            self.assertIn('/xf "keep file"', script)
+            self.assertIn('"destination files', script)

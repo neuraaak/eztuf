@@ -16,6 +16,7 @@ import pathlib
 import shutil
 import tarfile
 import unittest
+import zipfile
 from unittest.mock import Mock, patch
 
 # Third-party imports
@@ -229,6 +230,49 @@ class ClientTests(TempDirTestCase):
         self.assertTrue(mock_apply.called)
         self.assertIn(mock_install, mock_apply.call_args.kwargs.values())
 
+    def test_required_refresh_raises_repository_error(self):
+        import eztuf
+
+        client = Client(**self.client_kwargs, refresh_required=True)
+        for error in (
+            tuf.api.exceptions.DownloadError("offline"),
+            tuf.api.exceptions.UnsignedMetadataError("unsigned"),
+        ):
+            with (
+                self.subTest(error=error),
+                patch.object(client, "refresh", side_effect=error),
+                self.assertRaises(eztuf.RepositoryError) as raised,
+            ):
+                client.check_for_updates()
+            self.assertIs(error, raised.exception.__cause__)
+            self.assertIsInstance(raised.exception, eztuf.EztufError)
+
+    def test_public_update_reports_outcomes(self):
+        import eztuf
+
+        client = Client(**self.client_kwargs)
+        client.new_targets = {}
+        self.assertFalse(client.download_and_apply_update())
+        client.new_targets = {Mock(): Mock()}
+        failure = OSError("disk full")
+        with (
+            patch.object(client, "_download_updates", side_effect=failure),
+            self.assertRaises(eztuf.UpdateError) as raised,
+        ):
+            client.download_and_apply_update()
+        self.assertIs(failure, raised.exception.__cause__)
+        with (
+            patch.object(client, "_download_updates", return_value=False),
+            self.assertRaises(eztuf.UpdateError),
+        ):
+            client.download_and_apply_update()
+        for outcome in (False, True):
+            with (
+                patch.object(client, "_download_updates", return_value=True),
+                patch.object(client, "_apply_updates", return_value=outcome),
+            ):
+                self.assertIs(outcome, client.download_and_apply_update())
+
     def test_gui_receives_verified_extraction_and_version_metadata(self):
         client = self.get_refreshed_client()
         with patch.object(client, "refresh"):
@@ -416,15 +460,50 @@ class ClientTests(TempDirTestCase):
             mock_install.assert_called()
         with self.subTest(msg="patch failure due to mismatch"):
             mock_install = Mock()
-            with patch.object(
-                eztuf.client.Patcher,
-                "_verify_tar_size_and_hash",
-                Mock(side_effect=Exception()),
+            with (
+                patch.object(
+                    eztuf.client.Patcher,
+                    "_verify_tar_size_and_hash",
+                    Mock(side_effect=Exception()),
+                ),
+                self.assertRaises(eztuf.client.UpdateError),
             ):
                 client._apply_updates(install=mock_install, skip_confirmation=True)
             mock_install.assert_not_called()
             target_paths = pathlib.Path(client.target_dir).iterdir()
             self.assertTrue(any(path.suffix == SUFFIX_FAILED for path in target_paths))
+
+    def test_unsafe_archives_are_rejected(self):
+        for kind in ("traversal", "symlink", "zip", "zip_windows"):
+            with self.subTest(kind=kind):
+                archive = self.temp_dir_path / (
+                    "bad.zip" if kind.startswith("zip") else "bad.tar.gz"
+                )
+                if kind.startswith("zip"):
+                    with zipfile.ZipFile(archive, "w") as bundle:
+                        bundle.writestr(
+                            "../outside" if kind == "zip" else "C:/outside", "bad"
+                        )
+                    error = ValueError
+                else:
+                    with tarfile.open(archive, "w:gz") as bundle:
+                        member = tarfile.TarInfo(
+                            "../outside" if kind == "traversal" else "link"
+                        )
+                        if kind == "symlink":
+                            member.type = tarfile.SYMTYPE
+                            member.linkname = str(self.temp_dir_path / "outside")
+                        bundle.addfile(member)
+                    error = tarfile.FilterError
+                client = Client(**self.client_kwargs)
+                install = Mock()
+                with (
+                    patch.object(client, "_prepare_new_archive", return_value=archive),
+                    self.assertRaises(error),
+                ):
+                    client._apply_updates(install=install, skip_confirmation=True)
+                install.assert_not_called()
+                self.assertFalse((self.temp_dir_path / "outside").exists())
 
     def test_extraction_isolated_between_attempts_and_clients(self):
         archive = self.temp_dir_path / "update.tar.gz"

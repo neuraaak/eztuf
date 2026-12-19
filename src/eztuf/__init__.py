@@ -19,6 +19,7 @@ import sys
 
 # Local imports
 from eztuf._version import __version__
+from eztuf.exceptions import EztufError, RepositoryError, UpdateError
 from eztuf.repo import _cli
 from eztuf.updater import get_updater_path, install_gui_update
 
@@ -34,7 +35,7 @@ logger = logging.getLogger(__name__)
 # ///////////////////////////////////////////////////////////////
 
 
-def main(args=None):
+def main(args=None) -> int:
     # show version before anything else
     print(f"eztuf {__version__}")
 
@@ -47,7 +48,7 @@ def main(args=None):
 
     # exit if version is requested (printed above)
     if options.version:
-        return
+        return 0
 
     # cli debugging
     if options.debug:
@@ -56,15 +57,26 @@ def main(args=None):
     # process command
     try:
         options.func(options)
-    except Exception:  # noqa
-        logger.exception(f"Failed to process command: {args}")
+    except Exception as error:
+        message = str(error).replace("\r", "\\r").replace("\n", "\\n")
+        logger.error("Failed to process command: %s", message, exc_info=options.debug)
+        return 1
+    return 0
 
 
 # ///////////////////////////////////////////////////////////////
 # PUBLIC API
 # ///////////////////////////////////////////////////////////////
 
-__all__ = ["__version__", "get_updater_path", "install_gui_update", "main"]
+__all__ = [
+    "EztufError",
+    "RepositoryError",
+    "UpdateError",
+    "__version__",
+    "get_updater_path",
+    "install_gui_update",
+    "main",
+]
 
 
 # ///////////////////////////////////////////////////////////////
@@ -74,4 +86,4 @@ __all__ = ["__version__", "get_updater_path", "install_gui_update", "main"]
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    main()
+    sys.exit(main())

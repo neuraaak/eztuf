@@ -7,6 +7,7 @@
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
+import base64
 import logging
 import pathlib
 import platform
@@ -54,6 +55,7 @@ WIN_BATCH_DELETE_SELF = '(goto) 2>nul & del "%~f0"'
 # batch templates:
 # {log_lines}, {src_dir}, {dst_dir}, {robocopy_options}, {delete_self}
 WIN_BATCH_TEMPLATE = """@echo off
+setlocal DisableDelayedExpansion
 {log_lines}
 echo Moving app files...
 robocopy "{src_dir}" "{dst_dir}" {robocopy_options}
@@ -128,12 +130,13 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
         raise RuntimeError(_UNSUPPORTED_PLATFORM)
     from ctypes import windll
 
+    parameters = _elevated_batch_parameters(pathlib.Path(file_path).read_bytes())
     # https://docs.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shellexecutew
     result = windll.shell32.ShellExecuteW(
         None,  # handle to parent window
         "runas",  # verb
-        "cmd.exe",  # file on which verb acts
-        " ".join(["/c", f'"{file_path}"']),  # parameters
+        "powershell.exe",  # file on which verb acts
+        parameters,
         None,  # working directory (default is cwd)
         1,  # show window normally
     )
@@ -150,6 +153,57 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
 # ------------------------------------------------
 
 
+def _elevated_batch_parameters(content: bytes) -> str:
+    # Snapshot before UAC: an unprivileged process must not swap the script
+    # while the user is deciding whether to approve elevation.
+    payload = base64.b64encode(content).decode("ascii")
+    script = r"""
+$ErrorActionPreference = 'Stop'
+$admins = [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+$system = [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18')
+$acl = [System.Security.AccessControl.DirectorySecurity]::new()
+$acl.SetAccessRuleProtection($true, $false)
+$acl.SetOwner($admins)
+foreach ($sid in @($admins, $system)) {
+    $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new(
+        $sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
+}
+$dir = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ([Guid]::NewGuid().ToString())
+[IO.Directory]::CreateDirectory($dir, $acl) | Out-Null
+try {
+    $path = Join-Path $dir 'install.bat'
+    $fileAcl = [System.Security.AccessControl.FileSecurity]::new()
+    $fileAcl.SetAccessRuleProtection($true, $false)
+    $fileAcl.SetOwner($admins)
+    foreach ($sid in @($admins, $system)) {
+        $fileAcl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new(
+            $sid, 'FullControl', 'Allow'))
+    }
+    $stream = [IO.FileStream]::new($path, [IO.FileMode]::CreateNew,
+        [System.Security.AccessControl.FileSystemRights]::Write,
+        [IO.FileShare]::None, 4096, [IO.FileOptions]::None, $fileAcl)
+    try {
+        $bytes = [Convert]::FromBase64String('PAYLOAD')
+        $stream.Write($bytes, 0, $bytes.Length)
+    } finally {
+        $stream.Dispose()
+    }
+    & (Join-Path ([Environment]::GetFolderPath('System')) 'cmd.exe') /d /v:off /c $path
+} finally {
+    [IO.Directory]::Delete($dir, $true)
+}
+""".replace("PAYLOAD", payload)
+    encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+    return f"-NoProfile -NonInteractive -EncodedCommand {encoded}"
+
+
+def _batch_path(path: pathlib.Path | str) -> str:
+    value = str(path)
+    if any(character in value for character in ("%", '"', "\r", "\n", "\0")):
+        raise ValueError(f"Unsupported character in batch path: {value!r}")
+    return value
+
+
 def _robocopy_options(
     purge_dst_dir: bool,
     exclude_from_purge: list[pathlib.Path | str] | None,
@@ -164,7 +218,9 @@ def _robocopy_options(
         robocopy_options.append(WIN_ROBOCOPY_PURGE)
         if exclude_from_purge:
             robocopy_options.append(WIN_ROBOCOPY_EXCLUDE_FROM_PURGE)
-            robocopy_options.extend(str(path) for path in exclude_from_purge)
+            robocopy_options.extend(
+                f'"{_batch_path(path)}"' for path in exclude_from_purge
+            )
     return robocopy_options
 
 
@@ -188,7 +244,10 @@ def _install_update_win(
     The script is created in a default temporary directory, and deletes
     itself when done.
 
-    The `as_admin` options allows installation as admin (opens UAC dialog).
+    The `as_admin` option opens UAC and copies a snapshot of the script into
+    an administrator-only directory before running it. The extracted update
+    files must still be protected by the calling application against local
+    modification while elevation is pending.
 
     The `batch_template` option allows specification of custom batch-file
     content. This may be in the form of a template string, as in the default
@@ -233,7 +292,7 @@ def _install_update_win(
     log_lines = ""
     if log_file_name:
         log_file_path = pathlib.Path(dst_dir) / log_file_name
-        log_lines = WIN_LOG_LINES.format(log_file_path=log_file_path)
+        log_lines = WIN_LOG_LINES.format(log_file_path=_batch_path(log_file_path))
         logger.info(f"logging install script output to {log_file_path}")
     # write temporary batch file (NOTE: The file is placed in the system
     # default temporary dir, but the file is not removed automatically. So,
@@ -241,8 +300,8 @@ def _install_update_win(
     # deleted by some other means, because windows does not clean the temp
     # dir automatically.)
     script_content = batch_template.format(
-        src_dir=src_dir,
-        dst_dir=dst_dir,
+        src_dir=_batch_path(src_dir),
+        dst_dir=_batch_path(dst_dir),
         robocopy_options=options_str,
         log_lines=log_lines,
         delete_self=WIN_BATCH_DELETE_SELF,
@@ -259,7 +318,11 @@ def _install_update_win(
     # start the script in a separate process, non-blocking
     if as_admin:
         logger.debug("as admin")
-        run_bat_as_admin(file_path=script_path)
+        try:
+            if not run_bat_as_admin(file_path=script_path):
+                raise RuntimeError("Administrator installation was not started")
+        finally:
+            script_path.unlink(missing_ok=True)
     else:
         # by default we create a new console with window, but user can override this
         # using the process_creation_flags argument

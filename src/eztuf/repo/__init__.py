@@ -20,10 +20,12 @@ import importlib.util
 import inspect
 import json
 import logging
+import os
 import pathlib
 import shutil
 import sys
 import tarfile
+import tempfile
 from collections.abc import Iterable
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
@@ -122,6 +124,24 @@ class Base:
         ) in ["y", ""]:
             self.dir_path.mkdir(parents=True)
             print(f"Directory created: {self.dir_path}")
+
+
+def _write_private_key(
+    path: pathlib.Path, content: bytes, *, overwrite: bool = False
+) -> None:
+    if overwrite:
+        descriptor, name = tempfile.mkstemp(dir=path.parent, prefix=".eztuf-key-")
+        temporary = pathlib.Path(name)
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(content)
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    else:
+        descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(content)
 
 
 class Keys(Base):
@@ -227,12 +247,14 @@ class Keys(Base):
                 else:
                     logger.warning(f"Private key not encrypted: {private_key_path}")
             private_key = Ed25519PrivateKey.generate()
-            private_key_path.write_bytes(
+            _write_private_key(
+                private_key_path,
                 private_key.private_bytes(
                     encoding=Encoding.PEM,
                     format=PrivateFormat.PKCS8,
                     encryption_algorithm=encryption,
-                )
+                ),
+                overwrite=public_key_path.exists(),
             )
             write_public_key(
                 public_key=SSlibKey.from_crypto(private_key.public_key()),
