@@ -10,7 +10,7 @@ Lire entièrement avant toute modification.
 | Champ           | Valeur                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | **Nom**         | eztuf                                                                                           |
-| **Version**     | 0.5.0 (source de vérité : `pyproject.toml`)                     |
+| **Version**     | 0.5.1 (source de vérité : `pyproject.toml`)                     |
 | **Python**      | ≥ 3.13                                                                                          |
 | **Licence**     | MIT (notice d'origine de tufup conservée dans `LICENSE`)                                        |
 | **Description** | Mises à jour automatiques d'applications sur python-tuf. Fork de tufup porté vers python-tuf 7. |
