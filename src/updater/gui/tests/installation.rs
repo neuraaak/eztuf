@@ -22,6 +22,7 @@ fn request(root: &std::path::Path) -> Request {
         current_version: "1".into(),
         new_version: "2".into(),
         restart: vec![],
+        restart_cwd: None,
         auto_start: true,
     }
 }
@@ -132,4 +133,78 @@ fn unexpected_gate_data_is_rejected() {
     )
     .unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+}
+
+#[test]
+#[ignore = "spawned by restart_preserves_arguments_and_working_directory"]
+fn restart_probe() {
+    let report = serde_json::json!({
+        "args": std::env::args().skip(1).collect::<Vec<_>>(),
+        "cwd": std::env::current_dir().unwrap(),
+    });
+    fs::write("restart-probe.json.tmp", report.to_string()).unwrap();
+    fs::rename("restart-probe.json.tmp", "restart-probe.json").unwrap();
+}
+
+#[test]
+fn restart_preserves_arguments_and_working_directory() {
+    for use_original_directory in [false, true] {
+        let root = tempdir().unwrap();
+        let request = request(root.path());
+        let original = root.path().join("original working directory");
+        fs::create_dir(&original).unwrap();
+        let cwd = if use_original_directory {
+            &original
+        } else {
+            &request.destination
+        };
+        let args = [
+            "--exact",
+            "restart_probe",
+            "--ignored",
+            "--nocapture",
+            "--skip",
+            "space & \"quotes\" ; $(no-shell)",
+        ];
+        let mut command = vec![
+            std::env::current_exe()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_owned(),
+        ];
+        command.extend(args.iter().map(|value| (*value).to_owned()));
+        let manifest = root.path().join("request.json");
+        fs::write(
+            &manifest,
+            serde_json::json!({
+                "protocol":1, "source":request.source, "destination":request.destination,
+                "backup":request.backup,"parent_pid":1,"app_name":"Example",
+                "current_version":"1","new_version":"2", "restart":command,
+                "restart_cwd":use_original_directory.then_some(&original)
+            })
+            .to_string(),
+        )
+        .unwrap();
+        Installation::load(&manifest).unwrap().restart().unwrap();
+        let report = cwd.join("restart-probe.json");
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while !report.is_file() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let actual: serde_json::Value = serde_json::from_slice(&fs::read(report).unwrap()).unwrap();
+        assert_eq!(actual["args"], serde_json::json!(args));
+        assert_eq!(
+            fs::canonicalize(actual["cwd"].as_str().unwrap()).unwrap(),
+            fs::canonicalize(cwd).unwrap()
+        );
+    }
+}
+
+#[test]
+fn rejects_relative_restart_working_directory() {
+    let root = tempdir().unwrap();
+    let mut request = request(root.path());
+    request.restart_cwd = Some("relative".into());
+    assert!(request.validate().is_err());
 }

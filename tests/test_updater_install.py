@@ -53,6 +53,83 @@ def test_accepted_handoff_keeps_gate_and_exits_only_after_startup(staging, monke
     assert list(destination.iterdir()) == []
 
 
+@pytest.mark.parametrize(
+    ("frozen", "argv", "original", "expected"),
+    [
+        (
+            True,
+            ["app.exe", "--do-something", 'space & "quotes"', ""],
+            ["bootloader-argv-is-not-used"],
+            ["--do-something", 'space & "quotes"', ""],
+        ),
+        (
+            False,
+            ["src/main.py", "--do-something"],
+            ["python", "-X", "utf8", "src/main.py", "--do-something"],
+            ["-X", "utf8", "src/main.py", "--do-something"],
+        ),
+        (
+            False,
+            ["/package/__main__.py", "--do-something"],
+            ["python", "-m", "my_app", "--do-something"],
+            ["-m", "my_app", "--do-something"],
+        ),
+        (
+            False,
+            ["-c", "--flag"],
+            ["python", "-c", "import my_app; my_app.main()", "--flag"],
+            ["-c", "import my_app; my_app.main()", "--flag"],
+        ),
+    ],
+)
+def test_default_restart_preserves_invocation_and_working_directory(
+    staging, monkeypatch, tmp_path, frozen, argv, original, expected
+):
+    source, destination, job = staging
+    executable = str(tmp_path / "app with spaces.exe")
+    monkeypatch.setattr(updater.sys, "frozen", frozen, raising=False)
+    monkeypatch.setattr(updater.sys, "executable", executable)
+    monkeypatch.setattr(updater.sys, "argv", argv)
+    monkeypatch.setattr(updater.sys, "orig_argv", original)
+    working = tmp_path / "working directory"
+    working.mkdir()
+    monkeypatch.chdir(working)
+    monkeypatch.setattr(updater, "_start_gui", Mock(return_value=None))
+    assert updater.install_gui_update(source, destination) is False
+    request = json.loads((job / "request.json").read_text())
+    assert request["restart"] == [executable, *expected]
+    assert request["restart_cwd"] == str(working)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [[], ["C:/app/app.exe", "--do-something", "--but-not-like-that", "", "a & b"]],
+)
+def test_restart_override_is_exact_and_empty_list_disables_it(
+    staging, monkeypatch, command
+):
+    source, destination, job = staging
+    monkeypatch.setattr(updater, "_start_gui", Mock(return_value=None))
+    monkeypatch.setattr(updater.sys, "executable", "")
+    assert (
+        updater.install_gui_update(source, destination, restart_command=command)
+        is False
+    )
+    assert json.loads((job / "request.json").read_text())["restart"] == command
+
+
+def test_missing_automatic_restart_executable_requires_an_override(
+    staging, monkeypatch
+):
+    source, destination, _ = staging
+    monkeypatch.setattr(updater.sys, "executable", "")
+    start = Mock()
+    monkeypatch.setattr(updater, "_start_gui", start)
+    with pytest.raises(ValueError, match="provide restart_command"):
+        updater.install_gui_update(source, destination)
+    start.assert_not_called()
+
+
 def test_cancelled_window_keeps_application_running(staging, monkeypatch):
     source, destination, _ = staging
     monkeypatch.setattr(updater, "_start_gui", Mock(return_value=None))
@@ -105,7 +182,8 @@ def test_fallback_still_requests_confirmation(staging, monkeypatch):
         {"accent": "bad"},
         {"startup_timeout": 0},
         {"restart_command": "unsafe shell string"},
-        {"restart_command": []},
+        {"restart_command": [""]},
+        {"restart_command": ["app", "nul\0argument"]},
     ],
 )
 def test_bad_options_do_not_launch_or_fall_back(staging, monkeypatch, options):

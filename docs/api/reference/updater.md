@@ -38,7 +38,6 @@ client.download_and_apply_update(
     gui=True,
     gui_theme="system",
     gui_accent="#6C63FF",
-    restart_command=[str(app_executable)],  # optional, no shell
 )
 ```
 
@@ -48,10 +47,31 @@ window before confirmation returns `False` from `download_and_apply_update()`
 and keeps the application running. Propagate this result in application wrappers;
 a normal return alone does not mean installation was accepted. Set
 `skip_confirmation=True` to accept automatically. The GUI shows actual progress,
-errors and rollback results. With an explicit argv list, the application
-restarts automatically 3 seconds after a successful installation; closing the
-window during that countdown skips the restart. Without one, the window offers
-**Fermer**.
+errors and rollback results. By default, the application restarts automatically
+3 seconds after a successful installation with the same executable and launch
+arguments. Closing the window during that countdown skips the restart.
+
+For a frozen executable, the default command is
+`[sys.executable, *sys.argv[1:]]`. For Python scripts or modules, the original
+interpreter options and entry point are preserved through `sys.orig_argv`
+(including `-m` and `-c`). The working directory at handoff is retained, so
+relative arguments keep their meaning.
+
+Pass a complete command to replace the default, without appending the original
+arguments:
+
+```python
+client.download_and_apply_update(
+    gui=True,
+    restart_command=[str(app_executable), "--do-something", "--but-not-like-that"],
+)
+```
+
+A launch as `app.exe --do-something` therefore restarts identically by default;
+the override above adds `--but-not-like-that` instead. Each argument is a
+separate string; spaces and quotes need no shell escaping. To disable relaunch,
+pass `restart_command=[]`; the completion window then offers **Fermer**.
+These restart options apply to the native GUI, not the historical fallback.
 
 The historical installer remains the default. `gui_fallback=True` permits it
 only when the GUI cannot start or a legacy-only option is requested, before

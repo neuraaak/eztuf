@@ -28,6 +28,8 @@ pub struct Request {
     #[serde(default)]
     pub restart: Vec<String>,
     #[serde(default)]
+    pub restart_cwd: Option<PathBuf>,
+    #[serde(default)]
     pub auto_start: bool,
 }
 
@@ -44,6 +46,13 @@ impl Request {
         }
         if self.restart.first().is_some_and(String::is_empty) {
             return Err(invalid("restart executable must not be empty"));
+        }
+        if self
+            .restart_cwd
+            .as_ref()
+            .is_some_and(|path| !path.is_absolute())
+        {
+            return Err(invalid("restart working directory must be absolute"));
         }
         InstallPlan::new(&self.source, &self.destination)?;
         let parent = self
@@ -174,7 +183,12 @@ impl Installation {
         if let Some((executable, args)) = self.request.restart.split_first() {
             Command::new(executable)
                 .args(args)
-                .current_dir(&self.request.destination)
+                .current_dir(
+                    self.request
+                        .restart_cwd
+                        .as_ref()
+                        .unwrap_or(&self.request.destination),
+                )
                 .spawn()?;
         }
         Ok(())

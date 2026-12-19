@@ -14,6 +14,9 @@ by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
   cancellation in the legacy fallback; preserve `SystemExit(0)` on acceptance.
   Custom installers may return `False` to cancel, while existing `None` results
   continue to report handoff.
+- Restart native GUI updates with the original executable, arguments and
+  working directory by default. Override the complete command with
+  `restart_command=[executable, ...]`, or disable relaunch with `[]`.
 - Windows and Linux remain the tested platforms; the optional Rust installer
   is also declared stable.
 

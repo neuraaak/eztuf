@@ -25,6 +25,7 @@ import shutil
 
 # Only the trusted bundled GUI is launched, with an argument vector and no shell.
 import subprocess  # nosec B404
+import sys
 import tempfile
 import time
 import uuid
@@ -112,9 +113,10 @@ def install_gui_update(
     Call on the application's main thread. After GUI confirmation, this exits
     Python; Rust waits for the stdin lifetime gate AND process termination before
     applying files. Cancellation returns False and leaves the application running.
-    A legacy fallback returning None or True reports a successful handoff. Appearance is
-    passed to the GUI; an explicit argument vector restarts the application
-    automatically after success.
+    A legacy fallback returning None or True reports a successful handoff.
+    Appearance is passed to the GUI. By default, the application restarts with
+    its invocation arguments and current working directory. Supply a complete
+    restart_command argument list to override it, or [] to disable restarting.
 
     ``fallback`` is called only if the GUI cannot start, before acceptance or any
     installation writes. Unsupported legacy options also use this path. There is
@@ -125,6 +127,7 @@ def install_gui_update(
     if _active_gui is not None and _active_gui.poll() is None:
         raise RuntimeError("An accepted GUI handoff is already active")
     _validate_gui_options(theme, accent, restart_command, startup_timeout)
+    restart = _restart_command(restart_command)
     source, destination = Path(src_dir).resolve(), Path(dst_dir).resolve()
     options = dict(legacy_options)
     if not options.get("purge_dst_dir"):
@@ -160,7 +163,8 @@ def install_gui_update(
             "app_name": app_name,
             "current_version": current_version,
             "new_version": new_version,
-            "restart": restart_command or [],
+            "restart": restart,
+            "restart_cwd": str(Path.cwd()),
             "auto_start": auto_start,
         }
         request_path = job / "request.json"
@@ -210,6 +214,17 @@ class GuiStartupError(RuntimeError):
     """The native window failed before accepting installation ownership."""
 
 
+def _restart_command(command: list[str] | None) -> list[str]:
+    if command is not None:
+        return command.copy()
+    if not sys.executable:
+        raise ValueError("Cannot detect restart executable; provide restart_command")
+    # Frozen bootloaders expose application arguments through sys.argv. For an
+    # interpreter, orig_argv retains -m/-c, interpreter flags and the entry point.
+    argv = sys.argv if getattr(sys, "frozen", False) else sys.orig_argv
+    return [sys.executable, *argv[1:]]
+
+
 def _validate_gui_options(
     theme: Theme, accent: str, restart_command: list[str] | None, startup_timeout: float
 ) -> None:
@@ -221,11 +236,12 @@ def _validate_gui_options(
         raise ValueError("startup_timeout must be positive and finite")
     if restart_command is not None and (
         not isinstance(restart_command, list)
-        or not restart_command
         or any(not isinstance(arg, str) or "\0" in arg for arg in restart_command)
-        or not restart_command[0]
+        or (bool(restart_command) and not restart_command[0])
     ):
-        raise ValueError("restart_command must be a nonempty list of arguments")
+        raise ValueError(
+            "restart_command must be a list of arguments with a nonempty executable"
+        )
 
 
 def _start_gui(

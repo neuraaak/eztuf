@@ -15,8 +15,8 @@ client.download_and_apply_update(
     gui=True,
     gui_theme="system",
     gui_accent="#6C63FF",
-    # Optional: restart the application automatically after installation.
-    restart_command=[str(app_executable)],
+    # Optional override; omitted by default to retain the current launch args.
+    restart_command=[str(app_executable), "--do-something", "--but-not-like-that"],
 )
 ```
 
@@ -44,12 +44,17 @@ cannot close while the worker is active. Returned installation errors trigger
 core rollback, with incomplete recovery explicitly reported in the details.
 Real errors offer **Fermer**, not an unsafe automatic retry; when the copy
 failed and every original was restored, they offer **Rouvrir l’application**
-instead (the previous version), plus **Copier les détails**. On success, an
-explicit `restart_command` argument list restarts the application after a
+instead (the previous version), plus **Copier les détails**. On success, the
+application restarts with the original launch arguments after a
 3-second countdown and closes the window, without any button; closing the
 window during the countdown skips the restart. If the restart cannot be
-spawned, the window stays open with the error. Without a restart command, the
-window offers **Fermer**. Restart uses no shell.
+spawned, the window stays open with the error. `restart_command=None` (the
+default) preserves the frozen application command, or the Python interpreter
+options and script/module entry point. The current working directory is
+recorded at handoff and restored for restart. Provide a complete executable and
+argument list to override the command; it replaces, rather than extends, the
+original arguments. Use `restart_command=[]` to disable relaunch and offer
+**Fermer** at completion. Restart uses no shell.
 
 `gui_fallback=True` keeps the historical Python/robocopy installer as a fallback
 when the GUI cannot start. A fallback is also used for unsupported legacy options
@@ -92,7 +97,10 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenar
 Python invokes the copied GUI as `--install /private/job/request.json`, with an
 open stdin pipe and optional theme/accent arguments. The UTF-8 JSON object has
 `protocol: 1`, absolute `source`, `destination`, `backup`, `parent_pid`, `app_name`,
-`current_version`, `new_version`, and optional `restart` (argv list) / `auto_start`.
+`current_version`, `new_version`, and optional `restart` (argv list),
+`restart_cwd` (absolute working directory), and `auto_start`. Older requests
+without `restart_cwd` retain the destination directory as their restart working
+directory. An empty `restart` list disables relaunch.
 Unknown fields or versions, overlapping paths and an existing backup are rejected
 before readiness. The request must come from the trusted application; Rust does
 not implement TUF or independently establish trust in that staging tree.

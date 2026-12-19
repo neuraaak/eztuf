@@ -125,6 +125,15 @@ uses the callback too. A terminal application can opt in explicitly:
 client.download_and_apply_update(confirm=lambda prompt: input(prompt) in {"", "y"})
 ```
 
+## Restart after a native GUI update
+
+With `gui=True`, a successful update restarts the application with its original
+command and launch arguments by default. The working directory at handoff is
+preserved. Set `restart_command=[executable, *arguments]` to replace the complete
+command, or `restart_command=[]` to disable relaunch. See
+[native GUI installation](../api/reference/updater.md#install-with-the-native-gui)
+for examples and Python script/module invocation handling.
+
 ## Conservative archive cache retention
 
 After `check_for_updates()` successfully refreshes trusted metadata, eztuf may

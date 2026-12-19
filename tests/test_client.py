@@ -287,7 +287,15 @@ class ClientTests(TempDirTestCase):
             ),
         ):
             client.download_and_apply_update(
-                gui=True, gui_theme="dark", gui_accent="#009978", gui_fallback=False
+                gui=True,
+                gui_theme="dark",
+                gui_accent="#009978",
+                gui_fallback=False,
+                restart_command=[
+                    "/app/example",
+                    "--do-something",
+                    "--but-not-like-that",
+                ],
             )
         call = gui.call_args.kwargs
         self.assertTrue(any(call["src_dir"].iterdir()))
@@ -298,6 +306,10 @@ class ClientTests(TempDirTestCase):
         self.assertEqual("#009978", call["accent"])
         self.assertFalse(call["auto_start"])
         self.assertIsNone(call["fallback"])
+        self.assertEqual(
+            ["/app/example", "--do-something", "--but-not-like-that"],
+            call["restart_command"],
+        )
 
     def test_gui_cancellation_and_acceptance_reach_the_public_api(self):
         from eztuf import updater

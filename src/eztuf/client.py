@@ -228,8 +228,12 @@ class Client(tuf.ngclient.Updater):
         this process to exit before copying. Call from the main thread. The
         historical installer remains the default and is a startup-only fallback
         unless `gui_fallback=False`. `skip_confirmation=True` starts the GUI
-        installation automatically. `restart_command` is an explicit argv list,
-        run automatically shortly after success. Theme and accent are passed through to the GUI.
+        installation automatically. By default the GUI restarts the application
+        with its invocation arguments and current working directory. Pass a
+        complete `restart_command` argv list to override it, or [] to disable
+        restart. Frozen apps retain their application arguments; Python
+        invocations retain interpreter options, scripts and -m/-c entry points.
+        Theme and accent are passed through to the GUI.
 
         This downloads the files found by `check_for_updates`, applies any
         patches, and extracts the resulting archive to the `extract_dir`. At
