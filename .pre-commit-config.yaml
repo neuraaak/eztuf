@@ -1,12 +1,9 @@
 # ///////////////////////////////////////////////////////////////
 # PRE-COMMIT CONFIGURATION
 # ///////////////////////////////////////////////////////////////
-# Mirrors the quality checks in `uv run poe check` (in order):
-#   1. ruff format     — auto-format code
-#   2. ruff check      — lint with auto-fix
-#   3. ty check        — type checking
-#   4. lint-imports    — layer dependency contracts
-#   5. update_version  — sync _version.py ← pyproject.toml
+# Fast local checks: hygiene, Ruff, pyright, ty, import contracts, version sync
+# and formatting of both Rust crates. CI also runs Python tests and Rust
+# clippy/tests; this hook set intentionally does not run the full test suite.
 #
 # Setup (run once per clone):
 #   uv sync
@@ -70,7 +67,14 @@ repos:
       # LOCAL HOOKS — ty, import contracts, version sync  (steps 3–5)
       # ///////////////////////////////////////////////////////////////
 
-      # Step 3 — type check
+      # Step 3 — type checks
+      - id: pyright
+        name: "Pyright — type check"
+        language: system
+        entry: uv run --no-sync pyright
+        types: [python]
+        pass_filenames: false
+
       - id: ty
         name: "Ty — type check"
         language: system
@@ -95,4 +99,18 @@ repos:
         language: system
         entry: uv run --no-sync python .scripts/dev/update_version.py
         files: ^pyproject\.toml$
+        pass_filenames: false
+
+      - id: cargo-fmt-cli
+        name: "Rust Format — CLI"
+        language: system
+        entry: cargo fmt --manifest-path src/updater/Cargo.toml --check
+        files: ^(src/updater/|rust-toolchain\.toml$)
+        pass_filenames: false
+
+      - id: cargo-fmt-gui
+        name: "Rust Format — GUI"
+        language: system
+        entry: cargo fmt --manifest-path src/updater/gui/Cargo.toml --check
+        files: ^(src/updater/|rust-toolchain\.toml$)
         pass_filenames: false
