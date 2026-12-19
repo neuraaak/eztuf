@@ -10,6 +10,8 @@ updated to track recent python-tuf releases. This module is ported from
 tufup 0.9.0 (MIT License, Copyright (c) 2022 Dennis).
 """
 
+from __future__ import annotations
+
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -34,7 +36,7 @@ logger = logging.getLogger(__name__)
 # ///////////////////////////////////////////////////////////////
 
 
-def main(args=None) -> int:
+def main(args: list[str] | None = None) -> int:
     """Run the CLI, importing repository tools only when invoked."""
     from eztuf._cli_main import main as cli_main
 

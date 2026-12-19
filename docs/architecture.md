@@ -19,20 +19,37 @@ from the live `eztuf` source tree.
 
 ```mermaid
 graph TD
+    __main__["__main__/"]
+    _cli_main["_cli_main/"]
     client["client/"]
     repo["repo/"]
     common["common/"]
+    updater["updater/"]
     _utils["_utils/"]
+    exceptions["exceptions/"]
+    types["types/"]
 
+    __main__ --> _cli_main
+    _cli_main --> repo
     client --> _utils
     client --> common
+    client --> exceptions
+    client --> types
+    client --> updater
     repo --> _utils
     repo --> common
+    repo --> types
+    updater --> types
 
-    style client fill:#4A90D9,color:#fff,stroke:#2C5F8A
-    style repo fill:#5BA85A,color:#fff,stroke:#3A6B39
-    style common fill:#E8922A,color:#fff,stroke:#A3621B
-    style _utils fill:#9B59B6,color:#fff,stroke:#6C3483
+    style __main__ fill:#4A90D9,color:#fff,stroke:#2C5F8A
+    style _cli_main fill:#5BA85A,color:#fff,stroke:#3A6B39
+    style client fill:#E8922A,color:#fff,stroke:#A3621B
+    style repo fill:#9B59B6,color:#fff,stroke:#6C3483
+    style common fill:#E74C3C,color:#fff,stroke:#A93226
+    style updater fill:#7F8C8D,color:#fff,stroke:#566573
+    style _utils fill:#1ABC9C,color:#fff,stroke:#148F77
+    style exceptions fill:#F39C12,color:#fff,stroke:#B7770D
+    style types fill:#4A90D9,color:#fff,stroke:#2C5F8A
 ```
 
 ---
@@ -41,10 +58,15 @@ graph TD
 
 | Layer | Imports from |
 |-------|--------------|
-| `client` | `_utils`, `common` |
-| `repo` | `_utils`, `common` |
+| `__main__` | `_cli_main` |
+| `_cli_main` | `repo` |
+| `client` | `_utils`, `common`, `exceptions`, `types`, `updater` |
+| `repo` | `_utils`, `common`, `types` |
 | `common` | — |
+| `updater` | `types` |
 | `_utils` | — |
+| `exceptions` | — |
+| `types` | — |
 
 ---
 
@@ -52,7 +74,12 @@ graph TD
 
 | Layer | Responsibility |
 |-------|----------------|
+| `__main__` | Python module entry point |
+| `_cli_main` | Lazy CLI dispatcher |
 | `client` | Update client: checks, downloads and applies updates |
 | `repo` | Repository tools: keys, metadata, bundles, CLI, key migration |
 | `common` | Archive and patch handling shared by client and repo |
+| `updater` | Native installer handoff and resources |
 | `_utils` | Internal helpers: prompts and platform-specific install |
+| `exceptions` | Public error hierarchy |
+| `types` | Installer, password and role setting contracts |

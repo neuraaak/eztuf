@@ -57,3 +57,9 @@ Target file names and versions, and binary patches between archives.
       merge_init_into_class: true
       docstring_style: google
       docstring_section_style: table
+
+## Callback and role setting types
+
+::: eztuf.types
+    options:
+      show_source: false

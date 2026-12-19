@@ -1,5 +1,7 @@
 """Repository internals, ported from tufup 0.9.0 (MIT, Dennis)."""
 
+from __future__ import annotations
+
 import logging
 import pathlib
 import tarfile

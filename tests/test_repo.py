@@ -1136,7 +1136,10 @@ class ConfigValidationTests(TempDirTestCase):
             {"app_name": "good", "thresholds": {"root": 0}},
             {"app_name": "good", "repo_dir": 5},
             {"app_name": "good", "encrypted_keys": "root"},
-            {"app_name": "good", "key_map": dict.fromkeys(TOP_LEVEL_ROLE_NAMES, [3])},
+            {
+                "app_name": "good",
+                "key_map": {role: [3] for role in TOP_LEVEL_ROLE_NAMES},
+            },
             {
                 "app_name": "good",
                 "expiration_days": dict.fromkeys(TOP_LEVEL_ROLE_NAMES, True),

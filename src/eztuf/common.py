@@ -4,12 +4,20 @@ Archive and patch handling shared by the client and the repository tools.
 Ported from tufup 0.9.0 (MIT License, Copyright (c) 2022 Dennis).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
+
+
 import gzip
 import hashlib
 import logging
 import pathlib
 import re
-from typing import Any, TypedDict, get_type_hints
+from typing import TypedDict, get_type_hints
 
 import bsdiff4
 from packaging.version import InvalidVersion, Version
@@ -40,7 +48,7 @@ class CustomMetadataDict(TypedDict):
     tufup: dict
 
 
-def _immutable(value):
+def _immutable(value: Any) -> Any:
     """
     Make value immutable, recursively, so the result is hashable.
 
@@ -80,12 +88,12 @@ class TargetMeta:
 
     def __init__(
         self,
-        target_path: None | str | pathlib.Path = None,
+        target_path: str | pathlib.Path | None = None,
         name: str | None = None,
         version: str | None = None,
         is_archive: bool | None = True,
         custom: dict[str, Any] | None = None,
-    ):
+    ) -> None:
         """
         Initialize either with target_path, or with name, version, archive.
 
@@ -115,7 +123,7 @@ class TargetMeta:
         self.path = pathlib.Path(target_path)
         if " " in self.filename:
             logger.critical(
-                f'invalid filename "{self.filename}": whitespace not allowed'
+                'invalid filename "%s": whitespace not allowed', self.filename
             )
         self._custom: dict[str, Any] = custom or {"user": {}, "tufup": {}}
 
@@ -141,13 +149,13 @@ class TargetMeta:
             return self._custom.get(_key)
         return {}
 
-    def __str__(self):
+    def __str__(self) -> str:
         return str(self.target_path_str)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f'{self.__class__.__name__}(target_path="{self.target_path_str}")'
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         """
         This makes the object hashable, so it can be used as dict key or set
         member.
@@ -157,17 +165,17 @@ class TargetMeta:
         """
         return hash(_immutable(self.__dict__))
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if type(other) is not type(self):
             return NotImplemented
         return vars(self) == vars(other)
 
-    def _versions(self, other) -> tuple[Version, Version]:
+    def _versions(self, other: TargetMeta) -> tuple[Version, Version]:
         if self.version is None or other.version is None:
             raise TypeError(f"cannot compare {self} and {other}: invalid version")
         return self.version, other.version
 
-    def __lt__(self, other):
+    def __lt__(self, other: object) -> bool:
         """
         This makes the object sortable, based on the *version* property,
         without having to specify an explicit sorting key. Note this
@@ -182,26 +190,26 @@ class TargetMeta:
         mine, theirs = self._versions(other)
         return mine < theirs
 
-    def __le__(self, other):
+    def __le__(self, other: object) -> bool:
         if type(other) is not type(self):
             return NotImplemented
         mine, theirs = self._versions(other)
         return mine <= theirs
 
-    def __gt__(self, other):
+    def __gt__(self, other: object) -> bool:
         if type(other) is not type(self):
             return NotImplemented
         mine, theirs = self._versions(other)
         return mine > theirs
 
-    def __ge__(self, other):
+    def __ge__(self, other: object) -> bool:
         if type(other) is not type(self):
             return NotImplemented
         mine, theirs = self._versions(other)
         return mine >= theirs
 
     @property
-    def filename(self):
+    def filename(self) -> str:
         return self.path.name
 
     @property
@@ -217,7 +225,7 @@ class TargetMeta:
             version = Version(match_dict.get("version", ""))
         except InvalidVersion:
             version = None
-            logger.critical(f"No valid version in filename: {self.filename}")
+            logger.critical("No valid version in filename: %s", self.filename)
         return version
 
     @property
@@ -282,7 +290,7 @@ class Patcher:
         }
 
     @classmethod
-    def _verify_tar_size_and_hash(cls, tar_content: bytes, expected: dict):
+    def _verify_tar_size_and_hash(cls, tar_content: bytes, expected: dict) -> None:
         """
         Verifies that size and hash of data match the expected values.
 
@@ -345,7 +353,7 @@ class Patcher:
         # apply cumulative patches (sorted by version, in ascending order)
         sorted_patches = sorted(patch_targets.items())
         for patch_meta, patch_path in sorted_patches:
-            logger.info(f"applying patch: {patch_meta.name}")
+            logger.info("applying patch: %s", patch_meta.name)
             tar_bytes = bsdiff4.patch(
                 src_bytes=tar_bytes, patch_bytes=patch_path.read_bytes()
             )

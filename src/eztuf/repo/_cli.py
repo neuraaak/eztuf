@@ -1,8 +1,17 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+    from typing import Any
+
+
 # ///////////////////////////////////////////////////////////////
 # EZTUF - Repository command line interface
 # Project: eztuf
 # ///////////////////////////////////////////////////////////////
-
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -76,7 +85,13 @@ class _StoreVersionAction(argparse.Action):
     """Validates version string before storing."""
 
     @override
-    def __call__(self, parser, namespace, values, option_string=None):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
         if values is None:
             raise argparse.ArgumentError(self, "Missing version string.")
         # The first value should comply with PEP440
@@ -229,7 +244,7 @@ def get_parser() -> argparse.ArgumentParser:
 # ------------------------------------------------
 
 
-def _print_info(message: str):
+def _print_info(message: str) -> None:
     return log_print(message=message, level=logging.INFO, logger=logger)
 
 
@@ -241,11 +256,11 @@ def _get_repo() -> Repository:
         raise
 
 
-def _add_key_dirs_argument(parser: argparse.ArgumentParser):
+def _add_key_dirs_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("key_dirs", nargs="+", help=HELP["common_key_dirs"])
 
 
-def _get_config_from_user(**kwargs) -> dict:
+def _get_config_from_user(**kwargs: Any) -> dict:
     top_level_role_names = ["root", "targets", "snapshot", "timestamp"]
     for key, example, optional in [
         ("app_name", "", False),
@@ -310,7 +325,7 @@ def _cmd_docs(_options: argparse.Namespace) -> None:
     print(f"Opened documentation: {url}" if opened else url)
 
 
-def _password_for_key(path, *, new=False):
+def _password_for_key(path: Path, *, new: bool = False) -> str | None:
     if not new and path.exists() and b"ENCRYPTED PRIVATE KEY" not in path.read_bytes():
         return None
     if not new and path.exists():
@@ -324,8 +339,8 @@ def _password_for_key(path, *, new=False):
         print("Passwords do not match, try again.")
 
 
-def _cmd_init(options: argparse.Namespace):
-    logger.debug(f"command init: {vars(options)}")
+def _cmd_init(options: argparse.Namespace) -> None:
+    logger.debug("command init: %s", vars(options))
     # try to load existing config
     config_dict = Repository.load_config()
     modify = True
@@ -352,8 +367,8 @@ def _cmd_init(options: argparse.Namespace):
     _print_info(_DONE)
 
 
-def _cmd_keys(options: argparse.Namespace):
-    logger.debug(f"command keys: {vars(options)}")
+def _cmd_keys(options: argparse.Namespace) -> None:
+    logger.debug("command keys: %s", vars(options))
     repository = _get_repo()
     keys = repository.keys
     if keys is None:  # Repository.from_config loads the keys
@@ -397,8 +412,8 @@ def _cmd_keys(options: argparse.Namespace):
     _print_info(_DONE)
 
 
-def _cmd_targets(options: argparse.Namespace):
-    logger.debug(f"command targets: {vars(options)}")
+def _cmd_targets(options: argparse.Namespace) -> None:
+    logger.debug("command targets: %s", vars(options))
     repository = _get_repo()
     if options.subcommand == "add":
         _print_info("Adding bundle...")
@@ -427,8 +442,8 @@ def _cmd_targets(options: argparse.Namespace):
     _print_info(_DONE)
 
 
-def _cmd_sign(options: argparse.Namespace):
-    logger.debug(f"command sign: {vars(options)}")
+def _cmd_sign(options: argparse.Namespace) -> None:
+    logger.debug("command sign: %s", vars(options))
     repository = _get_repo()
     if options.expiration_days is not None:
         # default or custom
@@ -455,8 +470,8 @@ def _cmd_sign(options: argparse.Namespace):
     _print_info(_DONE)
 
 
-def _cmd_migrate_keys(options: argparse.Namespace):
-    logger.debug(f"command migrate-keys: {vars(options)}")
+def _cmd_migrate_keys(options: argparse.Namespace) -> None:
+    logger.debug("command migrate-keys: %s", vars(options))
     _print_info(f"Converting tufup key files from {options.source_dir}...")
     converted = migrate_keys(
         source_dir=options.source_dir,

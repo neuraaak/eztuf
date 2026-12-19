@@ -1,8 +1,15 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
+
+
 # ///////////////////////////////////////////////////////////////
 # EZTUF - Platform-specific update installation
 # Project: eztuf
 # ///////////////////////////////////////////////////////////////
-
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -76,8 +83,8 @@ def install_update(
     dst_dir: pathlib.Path | str,
     purge_dst_dir: bool = False,
     exclude_from_purge: list[pathlib.Path | str] | None = None,
-    **kwargs,
-):
+    **kwargs: Any,
+) -> None:
     """
     Installs update files using platform specific installation script. The
     actual installation script copies the files and folders from `src_dir` to
@@ -118,7 +125,7 @@ def install_update(
     )
 
 
-def run_bat_as_admin(file_path: pathlib.Path | str):
+def run_bat_as_admin(file_path: pathlib.Path | str) -> bool:
     """
     Request elevation for windows command interpreter (opens UAC prompt) and
     then run the specified .bat file.
@@ -143,7 +150,7 @@ def run_bat_as_admin(file_path: pathlib.Path | str):
     success = result > 32
     if not success:
         logger.error(
-            f"failed to run batch script as admin (ShellExecuteW returned {result})"
+            "failed to run batch script as admin (ShellExecuteW returned %s)", result
         )
     return success
 
@@ -234,9 +241,9 @@ def _install_update_win(
     batch_template_extra_kwargs: dict | None = None,
     log_file_name: str | None = None,
     robocopy_options_override: list[str] | None = None,
-    process_creation_flags=None,
-    **kwargs,  # noqa
-):
+    process_creation_flags: int | None = None,
+    **kwargs: Any,  # noqa
+) -> None:
     """
     Create a batch script that moves files from src to dst, then run the
     script in a new console, and exit the current process.
@@ -293,7 +300,7 @@ def _install_update_win(
     if log_file_name:
         log_file_path = pathlib.Path(dst_dir) / log_file_name
         log_lines = WIN_LOG_LINES.format(log_file_path=_batch_path(log_file_path))
-        logger.info(f"logging install script output to {log_file_path}")
+        logger.info("logging install script output to %s", log_file_path)
     # write temporary batch file (NOTE: The file is placed in the system
     # default temporary dir, but the file is not removed automatically. So,
     # either the batch file should self-delete when done, or it should be
@@ -307,14 +314,14 @@ def _install_update_win(
         delete_self=WIN_BATCH_DELETE_SELF,
         **batch_template_extra_kwargs,
     )
-    logger.debug(f"writing windows batch script:\n{script_content}")
+    logger.debug("writing windows batch script:\n%s", script_content)
     with NamedTemporaryFile(
         mode="w", prefix=WIN_BATCH_PREFIX, suffix=WIN_BATCH_SUFFIX, delete=False
     ) as temp_file:
         temp_file.write(script_content)
-    logger.debug(f"temporary batch script created: {temp_file.name}")
+    logger.debug("temporary batch script created: %s", temp_file.name)
     script_path = pathlib.Path(temp_file.name).resolve()
-    logger.debug(f"starting script in new console: {script_path}")
+    logger.debug("starting script in new console: %s", script_path)
     # start the script in a separate process, non-blocking
     if as_admin:
         logger.debug("as admin")
@@ -348,15 +355,15 @@ def _install_update_mac(
     purge_dst_dir: bool,
     exclude_from_purge: list[pathlib.Path | str] | None,
     symlinks: bool = False,
-    **kwargs,
-):
+    **kwargs: Any,
+) -> None:
     """
     The symlinks arg is passed on to shutil.copytree()
 
     [1]: https://docs.python.org/3/library/shutil.html#shutil.copytree
     """
     # todo: implement as_admin and debug kwargs for mac
-    logger.debug(f"Kwargs not used: {kwargs}")
+    logger.debug("Kwargs not used: %s", kwargs)
     if purge_dst_dir:
         exclude_from_purge = (
             [  # enforce path objects
@@ -365,17 +372,17 @@ def _install_update_mac(
             if exclude_from_purge
             else []
         )
-        logger.debug(f"Purging content of {dst_dir}")
+        logger.debug("Purging content of %s", dst_dir)
         for path in pathlib.Path(dst_dir).iterdir():
             if path not in exclude_from_purge:
                 remove_path(path=path)
-    logger.debug(f"Moving content of {src_dir} to {dst_dir}.")
+    logger.debug("Moving content of %s to %s.", src_dir, dst_dir)
     shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True, symlinks=symlinks)
     # Note: the src_dir is typically a temporary directory, but we'll clear
     # it anyway just to be consistent with the windows implementation
     for path in pathlib.Path(src_dir).iterdir():
         remove_path(path=path)
-    logger.debug(f"Restarting application, running {sys.executable}.")
+    logger.debug("Restarting application, running %s.", sys.executable)
     # restart the running interpreter (or frozen app): no user input involved
     subprocess.Popen([sys.executable])  # nosec B603
     sys.exit(0)

@@ -23,6 +23,18 @@ Legacy formats:
   (hex values)
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any
+
+    from cryptography.hazmat.primitives.serialization import KeySerializationEncryption
+
+    from eztuf.types import PasswordProvider
+
+
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
@@ -32,7 +44,6 @@ import hmac
 import json
 import logging
 import pathlib
-from typing import Any
 
 # Third-party imports
 from cryptography.hazmat.primitives import hashes
@@ -42,7 +53,6 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives.serialization import (
     BestAvailableEncryption,
     Encoding,
-    KeySerializationEncryption,
     NoEncryption,
     PrivateFormat,
 )
@@ -176,7 +186,7 @@ def migrate_keys(
     source_dir: pathlib.Path | str,
     target_dir: pathlib.Path | str,
     *,
-    password_provider=None,
+    password_provider: PasswordProvider | None = None,
 ) -> list[pathlib.Path]:
     """
     Convert all legacy key files in source_dir, recursively, to target_dir.
@@ -208,10 +218,10 @@ def migrate_keys(
         except LegacyKeyError as error:
             raise LegacyKeyError(f"cannot convert {source_path}: {error}") from error
         if is_key:
-            logger.info(f"key file converted: {source_path} -> {target_path}")
+            logger.info("key file converted: %s -> %s", source_path, target_path)
             converted.append(target_path)
         else:
-            logger.info(f"skipped, not a legacy key file: {source_path}")
+            logger.info("skipped, not a legacy key file: %s", source_path)
     return converted
 
 
@@ -240,7 +250,10 @@ def _check_key_dict(key_dict: Any) -> None:
 
 
 def _convert_file(
-    source_path: pathlib.Path, target_path: pathlib.Path, *, password_provider=None
+    source_path: pathlib.Path,
+    target_path: pathlib.Path,
+    *,
+    password_provider: PasswordProvider | None = None,
 ) -> bool:
     """
     Convert one legacy key file. Returns False if the file is not a key.
@@ -260,6 +273,10 @@ def _convert_file(
                 "A password provider is required for encrypted legacy keys"
             ) from None
         password = password_provider(source_path)
+        if password is None:
+            raise LegacyKeyError(
+                "A password is required for encrypted legacy keys"
+            ) from None
         key_dict = decrypt_legacy_private_key(content, password)
     if not isinstance(key_dict, dict) or "keyval" not in key_dict:
         return False

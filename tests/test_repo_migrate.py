@@ -44,7 +44,7 @@ from tests import BASE_DIR, TempDirTestCase
 TUFUP_DATA_DIR = BASE_DIR / "data" / "tufup"
 TUFUP_KEYSTORE_DIR = TUFUP_DATA_DIR / "keystore"
 TUFUP_ROOT_PATH = TUFUP_DATA_DIR / "root.json"
-TUFUP_PASSWORD = "tufup"  # noqa: S105
+TUFUP_PASSWORD = "tufup"
 PRIVATE_KEY_PATHS = {
     "root": "offline_secrets_1/root",
     "targets": "offline_secrets_1/targets",

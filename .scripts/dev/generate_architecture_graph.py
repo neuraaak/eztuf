@@ -44,11 +44,26 @@ from rich.text import Text
 # Optional: set an explicit layer order to control graph node ordering.
 # Set to None to auto-discover layers alphabetically from src/<package>/.
 # Matches the import-linter contracts in pyproject.toml ([tool.importlinter]).
-LAYER_ORDER: list[str] | None = ["client", "repo", "common", "_utils"]
+LAYER_ORDER: list[str] | None = [
+    "__main__",
+    "_cli_main",
+    "client",
+    "repo",
+    "common",
+    "updater",
+    "_utils",
+    "exceptions",
+    "types",
+]
 
 # Optional: human-readable role descriptions shown in the responsibilities table.
 # Keys are layer names; missing layers get an empty description.
 LAYER_ROLES: dict[str, str] = {
+    "__main__": "Python module entry point",
+    "_cli_main": "Lazy CLI dispatcher",
+    "updater": "Native installer handoff and resources",
+    "exceptions": "Public error hierarchy",
+    "types": "Installer, password and role setting contracts",
     "client": "Update client: checks, downloads and applies updates",
     "repo": "Repository tools: keys, metadata, bundles, CLI, key migration",
     "common": "Archive and patch handling shared by client and repo",
@@ -174,7 +189,7 @@ def build_layer_edges(package: str, layers: list[str]) -> dict[str, set[str]]:
         dict mapping each layer to the set of layers it directly imports.
     """
     try:
-        import grimp  # noqa: PLC0415
+        import grimp
     except ImportError:
         console.print(
             "[red]❌[/red] grimp is required. Install with: [cyan]uv add --dev grimp[/cyan]"
@@ -202,7 +217,7 @@ def build_layer_edges(package: str, layers: list[str]) -> dict[str, set[str]]:
         for src_module in sorted(src_modules):
             try:
                 imported = graph.find_modules_directly_imported_by(src_module)
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 warnings.warn(
                     f"Could not resolve imports for {src_module}: {e}", stacklevel=2
                 )

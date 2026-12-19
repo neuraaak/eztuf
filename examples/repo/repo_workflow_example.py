@@ -82,7 +82,7 @@ if _UPDATE_TEST_DATA is not None:
     TEST_DATA_EXPIRATION_DAYS = 10000
     PROJECT_DIR = EXAMPLE_DIR.parent.parent
     BASE_DIR = PROJECT_DIR / "tests" / "data"
-    logger.warning(f"updating test data in {BASE_DIR}")
+    logger.warning("updating test data in %s", BASE_DIR)
 
 # Local example paths
 KEYS_DIR = BASE_DIR / DEFAULT_KEYS_DIR_NAME
@@ -120,7 +120,7 @@ DUMMY_DELTA_SIZE = int(1e2)
 # ///////////////////////////////////////////////////////////////
 
 
-def _key_password(path):
+def _key_password(path: pathlib.Path) -> str | None:
     if path.exists() and b"ENCRYPTED PRIVATE KEY" not in path.read_bytes():
         return None
     return getpass.getpass(f"Password for {path}: ")

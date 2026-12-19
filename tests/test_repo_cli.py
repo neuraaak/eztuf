@@ -87,15 +87,15 @@ class ParserTests(unittest.TestCase):
             self.assertIsNone(parser.parse_args(args).meta)
         json_object = '{"changes": ["line 1", "line2"]}'
         with self.subTest(msg="valid json object"):
-            options = parser.parse_args(args + ["-m", json_object])
+            options = parser.parse_args([*args, "-m", json_object])
             self.assertEqual(json.loads(json_object), options.meta)
         with self.subTest(msg="invalid json"), self.assertRaises(SystemExit):
-            parser.parse_args(args + ["-m", "{"])
+            parser.parse_args([*args, "-m", "{"])
         with (
             self.subTest(msg="valid json but not an object"),
             self.assertRaises(SystemExit),
         ):
-            parser.parse_args(args + ["-m", '["item 1", "item 2"]'])
+            parser.parse_args([*args, "-m", '["item 1", "item 2"]'])
 
 
 class CommandTests(TempDirTestCase):
@@ -130,7 +130,7 @@ class CommandTests(TempDirTestCase):
         mock_repo.refresh_expiration_date = Mock()
         mock_repo.threshold_sign = Mock()
         mock_repo.publish_changes = Mock()
-        MockRepository = Mock(return_value=mock_repo)  # noqa
+        MockRepository = Mock(return_value=mock_repo)
         MockRepository.load_config = mock_return_config
         MockRepository.from_config = Mock(return_value=mock_repo)
         mock_repo.targets_dir = self.temp_dir_path / "targets"

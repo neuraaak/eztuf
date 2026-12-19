@@ -101,7 +101,7 @@ def test_bad_options_do_not_launch_or_fall_back(staging, monkeypatch, options):
     source, destination, _ = staging
     start, fallback = Mock(), Mock()
     monkeypatch.setattr(updater, "_start_gui", start)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"theme|accent|restart|timeout"):
         updater.install_gui_update(source, destination, fallback=fallback, **options)
     start.assert_not_called()
     fallback.assert_not_called()

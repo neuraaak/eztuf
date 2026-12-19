@@ -3,6 +3,17 @@
 eztuf is a fork of tufup (MIT License, Copyright (c) 2022 Dennis).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing import Any
+
+    from eztuf.types import Installer, Theme
+
+
 import atexit
 import json
 import logging
@@ -83,7 +94,7 @@ def install_gui_update(
     src_dir: Path,
     dst_dir: Path,
     *,
-    theme: str = "system",
+    theme: Theme = "system",
     accent: str = "#6C63FF",
     app_name: str = "Application",
     current_version: str = "",
@@ -92,9 +103,9 @@ def install_gui_update(
     auto_start: bool = False,
     backup_dir: Path | None = None,
     startup_timeout: float = 15.0,
-    fallback=None,
-    confirm=None,
-    **legacy_options,
+    fallback: Installer | None = None,
+    confirm: Callable[[str], bool] | None = None,
+    **legacy_options: Any,
 ) -> None:
     """Install verified, extracted files with the standalone GUI.
 
@@ -168,7 +179,7 @@ def install_gui_update(
         raise SystemExit(0)
 
 
-def _prepare_backup(source, destination, backup_dir):
+def _prepare_backup(source: Path, destination: Path, backup_dir: Path | None) -> Path:
     if not source.is_dir() or not destination.is_dir():
         raise ValueError("Source and destination must be existing directories")
     if (
@@ -199,7 +210,9 @@ class GuiStartupError(RuntimeError):
     """The native window failed before accepting installation ownership."""
 
 
-def _validate_gui_options(theme, accent, restart_command, startup_timeout):
+def _validate_gui_options(
+    theme: Theme, accent: str, restart_command: list[str] | None, startup_timeout: float
+) -> None:
     if theme not in {"light", "dark", "system"}:
         raise ValueError("theme must be light, dark or system")
     if not isinstance(accent, str) or re.fullmatch(r"#?[0-9a-fA-F]{6}", accent) is None:
@@ -215,7 +228,9 @@ def _validate_gui_options(theme, accent, restart_command, startup_timeout):
         raise ValueError("restart_command must be a nonempty list of arguments")
 
 
-def _start_gui(executable, request_path, theme, accent, timeout):
+def _start_gui(
+    executable: Path, request_path: Path, theme: Theme, accent: str, timeout: float
+) -> subprocess.Popen[bytes] | None:
     job = request_path.parent
     with (job / "gui.log").open("wb") as log:
         process = subprocess.Popen(  # nosec B603
@@ -245,7 +260,7 @@ def _start_gui(executable, request_path, theme, accent, timeout):
         raise
 
 
-def _read_gui_state(job):
+def _read_gui_state(job: Path) -> str | None:
     path = job / "state.json"
     if not path.is_file():
         return None
@@ -260,7 +275,7 @@ def _read_gui_state(job):
     return value
 
 
-def _gui_exited(process, job, ready):
+def _gui_exited(process: subprocess.Popen[bytes], job: Path, ready: bool) -> bool:
     if process.poll() is None:
         return False
     if ready and process.returncode == 0:
@@ -269,7 +284,9 @@ def _gui_exited(process, job, ready):
     raise GuiStartupError(f"GUI exited before installation; see {job / 'gui.log'}")
 
 
-def _wait_for_acceptance(process, job, timeout):
+def _wait_for_acceptance(
+    process: subprocess.Popen[bytes], job: Path, timeout: float
+) -> subprocess.Popen[bytes] | None:
     ready = False
     deadline = time.monotonic() + timeout
     try:
@@ -289,14 +306,20 @@ def _wait_for_acceptance(process, job, timeout):
         raise
 
 
-def _release_gate(process):
+def _release_gate(process: subprocess.Popen[bytes]) -> None:
     if process.stdin is not None:
         process.stdin.close()
 
 
 def _use_fallback(
-    error, fallback, source, destination, auto_start, options, confirm=None
-):
+    error: Exception,
+    fallback: Installer | None,
+    source: Path,
+    destination: Path,
+    auto_start: bool,
+    options: dict[str, Any],
+    confirm: Callable[[str], bool] | None = None,
+) -> None:
     if fallback is None:
         raise error
     logger.warning("GUI unavailable before installation: %s", error)

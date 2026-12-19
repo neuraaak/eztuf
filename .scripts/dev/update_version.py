@@ -108,7 +108,7 @@ def main() -> None:
         console.print(
             Panel.fit(
                 f"[bold red]❌ Version synchronization failed![/bold red]\n"
-                f"[red]{str(e)}[/red]",
+                f"[red]{e!s}[/red]",
                 border_style="red",
             )
         )

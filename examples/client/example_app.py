@@ -116,7 +116,7 @@ def main() -> None:
 def _copy_install(src_dir: pathlib.Path, dst_dir: pathlib.Path) -> None:
     """Copy the extracted update into place (no restart): demo only."""
     shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True)
-    logger.info(f"update installed in {dst_dir}")
+    logger.info("update installed in %s", dst_dir)
 
 
 # ///////////////////////////////////////////////////////////////

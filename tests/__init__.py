@@ -46,16 +46,16 @@ def _create_cwd_change_generator():
     https://docs.python.org/3/library/contextlib.html#contextlib.contextmanager
     """
     # based on the pytest cleandir trick
-    original_cwd = os.getcwd()
+    original_cwd = str(pathlib.Path.cwd())
     with TemporaryDirectory() as temp_dir:
         os.chdir(temp_dir)
-        logger.debug(f"cwd changed temporarily to {temp_dir}")
+        logger.debug("cwd changed temporarily to %s", temp_dir)
         yield temp_dir
         # the first time next() is called, we stop here, so the temp dir will
         # remain in context until the second call to next(), which will raise
         # StopIteration
         os.chdir(original_cwd)
-        logger.debug(f"cwd changed back to {original_cwd}")
+        logger.debug("cwd changed back to %s", original_cwd)
 
 
 # ///////////////////////////////////////////////////////////////

@@ -1,12 +1,19 @@
 """Repository internals, ported from tufup 0.9.0 (MIT, Dennis)."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from importlib.machinery import ModuleSpec
+    from typing import Any
+
+
 import ast
 import importlib.util
 import logging
 import pathlib
 import sys
-from importlib.machinery import ModuleSpec
-from typing import Any
 
 # Third-party imports
 # Local imports

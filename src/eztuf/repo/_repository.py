@@ -1,5 +1,16 @@
 """Repository internals, ported from tufup 0.9.0 (MIT, Dennis)."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Any, Self
+
+    from eztuf.repo._types import RolesDict
+    from eztuf.types import PasswordProvider
+
+
 import inspect
 import json
 import logging
@@ -27,7 +38,6 @@ from eztuf.repo._types import (
     DEFAULT_TARGETS_DIR_NAME,
     DEFAULT_THRESHOLDS,
     FILENAME_TARGETS,
-    RolesDict,
 )
 
 logger = logging.getLogger(__name__)
@@ -48,11 +58,11 @@ class Repository:
         app_version_attr: str | None = None,
         repo_dir: pathlib.Path | str | None = None,
         keys_dir: pathlib.Path | str | None = None,
-        key_map: RolesDict | None = None,
+        key_map: RolesDict[list[str]] | dict[str, list[str]] | None = None,
         encrypted_keys: list[str] | None = None,
-        expiration_days: RolesDict | None = None,
-        thresholds: RolesDict | None = None,
-    ):
+        expiration_days: RolesDict[int] | dict[str, int] | None = None,
+        thresholds: RolesDict[int] | dict[str, int] | None = None,
+    ) -> None:
         validate_config(
             {
                 "app_name": app_name,
@@ -82,10 +92,18 @@ class Repository:
         # force path object and resolve, in case of relative paths
         self.repo_dir = pathlib.Path(repo_dir).resolve()
         self.keys_dir = pathlib.Path(keys_dir).resolve()
-        self.key_map = key_map
+        self.key_map: dict[str, list[str]] = {
+            role: key_map[role] for role in ("root", "targets", "snapshot", "timestamp")
+        }
         self.encrypted_keys = encrypted_keys
-        self.expiration_days = expiration_days
-        self.thresholds = thresholds
+        self.expiration_days: dict[str, int] = {
+            role: expiration_days[role]
+            for role in ("root", "targets", "snapshot", "timestamp")
+        }
+        self.thresholds: dict[str, int] = {
+            role: thresholds[role]
+            for role in ("root", "targets", "snapshot", "timestamp")
+        }
         # keys and roles
         self.keys: Keys | None = None
         self.roles: Roles | None = None
@@ -96,7 +114,7 @@ class Repository:
     # ///////////////////////////////////////////////////////////////
 
     @property
-    def config_dict(self):
+    def config_dict(self) -> dict[str, Any]:
         """Dict to be saved to configuration file."""
         # attributes matching __init__ arguments are stored as configuration
         config_items = inspect.signature(self.__init__).parameters.keys()
@@ -127,7 +145,7 @@ class Repository:
         # config must be stored in current working directory
         return pathlib.Path.cwd() / cls.config_filename
 
-    def save_config(self):
+    def save_config(self) -> None:
         """Save current configuration."""
         config_file_path = self.get_config_file_path()
         # make paths relative to current working directory (cwd),
@@ -150,9 +168,9 @@ class Repository:
                 )
             except ValueError:
                 logger.warning(
-                    f"Saving *absolute* path to config, because the path"
-                    f" ({temp_config_dict[key]}) is not relative to cwd"
-                    f" ({pathlib.Path.cwd()})"
+                    "Saving *absolute* path to config, because the path (%s) is not relative to cwd (%s)",
+                    temp_config_dict[key],
+                    pathlib.Path.cwd(),
                 )
                 temp_config_dict[key] = temp_config_dict[key].as_posix()
         # write file
@@ -169,7 +187,7 @@ class Repository:
         try:
             config_dict = json.loads(file_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            logger.warning(f"config file not found: {file_path}")
+            logger.warning("config file not found: %s", file_path)
             return {}
         except json.JSONDecodeError as error:
             raise ValueError(
@@ -185,7 +203,7 @@ class Repository:
         return config_dict
 
     @classmethod
-    def from_config(cls):
+    def from_config(cls) -> Self:
         """Create Repository instance from configuration file."""
         config = cls.load_config()
         validate_config(config)
@@ -197,8 +215,8 @@ class Repository:
         self,
         extra_key_dirs: list[pathlib.Path] | None = None,
         *,
-        password_provider=None,
-    ):
+        password_provider: PasswordProvider | None = None,
+    ) -> None:
         """
         Initialize (or update) the local repository.
 
@@ -227,7 +245,7 @@ class Repository:
                 password_provider=password_provider,
             )
 
-    def refresh_expiration_date(self, role_name: str, days: int | None = None):
+    def refresh_expiration_date(self, role_name: str, days: int | None = None) -> None:
         """
         Set the expiration date of a role, `days` from now.
 
@@ -244,7 +262,7 @@ class Repository:
         old_key_name: str,
         new_public_key_path: pathlib.Path | str,
         new_private_key_encrypted: bool,
-    ):
+    ) -> None:
         """
         Replace an existing key by a new one, e.g. after a key compromise.
 
@@ -270,9 +288,9 @@ class Repository:
                 # with the new key and the old key (in addition to unmodified
                 # keys), so we keep track of revoked keys until signed
                 self.revoked_key_names.append(old_key_name)
-                logger.debug(f"Key revoked for {role_name}: {old_key_name}")
+                logger.debug("Key revoked for %s: %s", role_name, old_key_name)
             except ValueError:
-                logger.debug(f"{role_name} does not have key {old_key_name}")
+                logger.debug("%s does not have key %s", role_name, old_key_name)
             else:
                 # add new key_id
                 self.add_key(
@@ -286,7 +304,7 @@ class Repository:
         role_name: str,
         public_key_path: pathlib.Path | str,
         encrypted: bool,
-    ):
+    ) -> None:
         """
         Register a new public key for the specified role.
 
@@ -315,7 +333,7 @@ class Repository:
         required: bool = False,
         *,
         overwrite: bool = False,
-    ):
+    ) -> None:
         """
         Adds a new application bundle to the local repository.
 
@@ -342,7 +360,7 @@ class Repository:
             # todo: should we check for a valid version string?
             new_version = self.app_version
         # create archive from latest app bundle
-        logger.info(f"Creating new archive from bundle: {new_bundle_dir}")
+        logger.info("Creating new archive from bundle: %s", new_bundle_dir)
         new_archive = make_gztar_archive(
             src_dir=new_bundle_dir,
             dst_dir=self.targets_dir,
@@ -350,7 +368,7 @@ class Repository:
             version=new_version,
             overwrite=overwrite,
         )
-        logger.info(f"Archive ready: {new_archive}")
+        logger.info("Archive ready: %s", new_archive)
         # check latest archive before registering the new one
         latest_archive = self._loaded_roles.get_latest_archive()
         if not latest_archive or latest_archive < new_archive:
@@ -377,11 +395,12 @@ class Repository:
                 )
         else:
             logger.warning(
-                f"bundle not added: version {new_archive.version} must be greater than"
-                f"that of latest archive ({latest_archive.version})"
+                "bundle not added: version %s must be greater thanthat of latest archive (%s)",
+                new_archive.version,
+                latest_archive.version,
             )
 
-    def remove_latest_bundle(self):
+    def remove_latest_bundle(self) -> None:
         """
         Removes the *latest* app bundle from the local repository.
 
@@ -400,12 +419,15 @@ class Repository:
             for target_path in [archive_path, patch_path]:
                 removed = self._loaded_roles.remove_target(local_path=target_path)
                 logger.info(
-                    f"target {'removed' if removed else 'not found'}: {target_path}"
+                    "target %s: %s", "removed" if removed else "not found", target_path
                 )
 
     def publish_changes(
-        self, private_key_dirs: list[pathlib.Path | str], *, password_provider=None
-    ):
+        self,
+        private_key_dirs: list[pathlib.Path | str],
+        *,
+        password_provider: PasswordProvider | None = None,
+    ) -> None:
         """
         Publish all modified roles. That is, if a role has changed w.r.t. to
         the version on disk:
@@ -482,20 +504,20 @@ class Repository:
                     dependent = timestamp.signed.snapshot_meta
                 if dependent:
                     dependent.version = role.signed.version
-                logger.info(f"Published changes for {role_name}.")
+                logger.info("Published changes for %s.", role_name)
             else:
-                logger.info(f"No changes detected for {role_name}.")
+                logger.info("No changes detected for %s.", role_name)
                 # Check if signature count meets threshold
                 root = _require(self._loaded_roles.root, _ROOT_METADATA)
                 threshold = root.signed.roles[role_name].threshold
                 if len(role.signatures) < threshold:
-                    logger.info(f"{role_name} threshold not met. Trying to sign...")
+                    logger.info("%s threshold not met. Trying to sign...", role_name)
                     signature_count = self.threshold_sign(
                         role_name=role_name,
                         private_key_dirs=private_key_dirs,
                         password_provider=password_provider,
                     )
-                    logger.info(f"Added {signature_count} signatures.")
+                    logger.info("Added %s signatures.", signature_count)
         # update config if key_map has changed
         if self.config_dict != self.load_config():
             self.save_config()
@@ -506,7 +528,7 @@ class Repository:
         role_name: str,
         private_key_dirs: list[pathlib.Path | str],
         *,
-        password_provider=None,
+        password_provider: PasswordProvider | None = None,
     ) -> int:
         """
         Sign the metadata file for a specific role, and save changes to disk.
@@ -546,7 +568,7 @@ class Repository:
                     if key_name in self.encrypted_keys:
                         self.encrypted_keys.remove(key_name)
             else:
-                logger.warning(f"Private key not found: {key_name}")
+                logger.warning("Private key not found: %s", key_name)
         if not signature_count:
             raise LookupError(f"No private keys found for {role_name}.")
         # save changes to disk
@@ -566,8 +588,11 @@ class Repository:
         return _require(self.roles, "roles")
 
     def _load_keys_and_roles(
-        self, create_keys: bool = False, *, password_provider=None
-    ):
+        self,
+        create_keys: bool = False,
+        *,
+        password_provider: PasswordProvider | None = None,
+    ) -> None:
         # todo: make public, rename load_keys_and_metadata
         # todo: check import success (now says "metadata imported" even if files not found)
         if self.keys is None:

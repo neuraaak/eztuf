@@ -1,5 +1,7 @@
 """Repository internals, ported from tufup 0.9.0 (MIT, Dennis)."""
 
+from __future__ import annotations
+
 import logging
 import pathlib
 
@@ -14,7 +16,7 @@ logger = logging.getLogger(__name__)
 class _Base:
     def __init__(
         self, dir_path: pathlib.Path | str | None, *, create_dirs: bool = False
-    ):
+    ) -> None:
         """
         dir_path: directory where all key files are stored
         encrypted: names of the keys that are (to be) encrypted

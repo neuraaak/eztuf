@@ -24,7 +24,7 @@ def binaries(tmp_path, monkeypatch):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "system,machine,target",
+    ("system", "machine", "target"),
     [
         ("Windows", "AMD64", "x86_64-pc-windows-msvc"),
         ("Windows", "x86_64", "x86_64-pc-windows-msvc"),
@@ -47,7 +47,7 @@ def test_detects_host_target(binaries, system, machine, target):
 @pytest.mark.unit
 @pytest.mark.parametrize("gui", [False, True])
 @pytest.mark.parametrize(
-    "target,suffix",
+    ("target", "suffix"),
     [("x86_64-pc-windows-msvc", ".exe"), ("x86_64-unknown-linux-gnu", "")],
 )
 def test_explicit_target_ignores_host_and_selects_component(
@@ -64,7 +64,7 @@ def test_explicit_target_ignores_host_and_selects_component(
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "system,machine",
+    ("system", "machine"),
     [
         ("Darwin", "x86_64"),
         ("Linux", "aarch64"),

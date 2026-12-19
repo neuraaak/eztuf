@@ -11,13 +11,14 @@
 # Standard library
 import sys
 import tomllib
+from pathlib import Path
 
 # ///////////////////////////////////////////////////////////////
 
 rc = 0
 for path in sys.argv[1:]:
     try:
-        with open(path, "rb") as f:
+        with Path(path).open("rb") as f:
             tomllib.load(f)
     except (tomllib.TOMLDecodeError, OSError) as exc:
         print(f"{path}: {exc}")

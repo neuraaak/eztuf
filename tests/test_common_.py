@@ -19,7 +19,7 @@ import bsdiff4
 from packaging.version import Version
 
 # Local imports
-from eztuf.common import Patcher, TargetMeta, _immutable  # noqa
+from eztuf.common import Patcher, TargetMeta, _immutable
 from tests import TempDirTestCase
 
 # ///////////////////////////////////////////////////////////////
@@ -189,7 +189,7 @@ class TargetMetaTests(TempDirTestCase):
     def test_custom_metadata_backward_compatibility(self):
         # older versions of tufup did not distinguish between user and internal metadata
         custom_metadata = {"foo": "bar"}
-        target_meta = TargetMeta(target_path="None-None.tar.gz", custom=custom_metadata)  # noqa
+        target_meta = TargetMeta(target_path="None-None.tar.gz", custom=custom_metadata)
         self.assertEqual(custom_metadata, target_meta.custom)
         self.assertEqual(custom_metadata, target_meta.custom_internal)
 

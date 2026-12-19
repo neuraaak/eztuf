@@ -1,5 +1,7 @@
 """CLI dispatcher, ported from tufup 0.9.0 (MIT, Dennis)."""
 
+from __future__ import annotations
+
 import logging
 import sys
 
@@ -9,7 +11,7 @@ from eztuf.repo import _cli
 logger = logging.getLogger(__name__)
 
 
-def main(args=None) -> int:
+def main(args: list[str] | None = None) -> int:
     # show version before anything else
     print(f"eztuf {__version__}")
 

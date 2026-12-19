@@ -1,17 +1,30 @@
 """Repository internals, ported from tufup 0.9.0 (MIT, Dennis)."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from typing import Any
+
+    from eztuf.common import CustomMetadataDict
+    from eztuf.repo._keys import Keys
+    from eztuf.repo._types import RolesDict
+
+
 import logging
 import pathlib
 import shutil
-from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import cast
 
 # Third-party imports
 from tuf.api.metadata import (
     TOP_LEVEL_ROLE_NAMES,
     Metadata,
     MetaFile,
+    Role,
     Root,
     Snapshot,
     TargetFile,
@@ -21,9 +34,9 @@ from tuf.api.metadata import (
 from tuf.api.serialization.json import JSONSerializer
 
 # Local imports
-from eztuf.common import CustomMetadataDict, TargetMeta
+from eztuf.common import TargetMeta
 from eztuf.repo._base import _Base, _require
-from eztuf.repo._keys import Keys, load_signer, read_public_key
+from eztuf.repo._keys import load_signer, read_public_key
 from eztuf.repo._types import (
     _ROOT_METADATA,
     _TARGETS_METADATA,
@@ -32,7 +45,6 @@ from eztuf.repo._types import (
     FILENAME_TARGETS,
     SPEC_VERSION,
     SUFFIX_JSON,
-    RolesDict,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,7 +61,7 @@ class Roles(_Base):
 
     def __init__(
         self, dir_path: pathlib.Path | str | None = None, *, create_dirs: bool = False
-    ):
+    ) -> None:
         """
         TUF roles
 
@@ -80,7 +92,9 @@ class Roles(_Base):
     # PUBLIC METHODS
     # ///////////////////////////////////////////////////////////////
 
-    def initialize(self, keys: Keys, expiration_days: RolesDict | None = None):
+    def initialize(
+        self, keys: Keys, expiration_days: RolesDict[int] | dict[str, int] | None = None
+    ) -> None:
         if expiration_days is None:
             expiration_days = DEFAULT_EXPIRATION_DAYS.copy()
         # based on python-tuf basic_repo.py
@@ -92,7 +106,9 @@ class Roles(_Base):
                     **common_kwargs,
                     expires=in_(expiration_days["root"]),
                     keys=keys.public(),
-                    roles=keys.roles(),
+                    # Keep the inherited in-memory skeleton before keys are added;
+                    # complete role entries are required when metadata is signed.
+                    roles=cast(dict[str, Role], keys.roles()),
                     # repo is relatively static, no need for consistent snapshots
                     consistent_snapshot=False,
                 ),
@@ -131,7 +147,7 @@ class Roles(_Base):
         local_path: pathlib.Path | str,
         url_path_segments: list[str] | None = None,
         custom: CustomMetadataDict | None = None,
-    ):
+    ) -> None:
         # based on python-tuf basic_repo.py
         local_path = pathlib.Path(local_path)
         # build url path
@@ -162,18 +178,20 @@ class Roles(_Base):
             local_path.unlink()
         return removed
 
-    def add_public_key(self, role_name: str, public_key_path: pathlib.Path | str):
+    def add_public_key(
+        self, role_name: str, public_key_path: pathlib.Path | str
+    ) -> None:
         """Import a public key from file and add it to the specified role."""
         # based on python-tuf basic_repo.py
         root = _require(self.root, _ROOT_METADATA)
         root.signed.add_key(role=role_name, key=read_public_key(public_key_path))
 
-    def set_signature_threshold(self, role_name: str, threshold: int):
+    def set_signature_threshold(self, role_name: str, threshold: int) -> None:
         _require(self.root, _ROOT_METADATA).signed.roles[
             role_name
         ].threshold = threshold
 
-    def set_expiration_date(self, role_name: str, days: int):
+    def set_expiration_date(self, role_name: str, days: int) -> None:
         role = getattr(self, role_name)
         if hasattr(role, "signed"):
             role.signed.expires = in_(days)
@@ -185,7 +203,7 @@ class Roles(_Base):
         public_key_path: pathlib.Path | str | None = None,
         *,
         password: str | None = None,
-    ):
+    ) -> None:
         """
         Sign role using specified private key.
 
@@ -204,7 +222,7 @@ class Roles(_Base):
         )
         getattr(self, role_name).sign(signer, append=True)
 
-    def file_path(self, role_name: str, version: int | None = None):
+    def file_path(self, role_name: str, version: int | None = None) -> pathlib.Path:
         version_str = ""
         if role_name == Root.type and version is not None:
             # "... all released versions of root metadata files MUST always
@@ -216,7 +234,7 @@ class Roles(_Base):
             version=version_str, role_name=role_name, suffix=SUFFIX_JSON
         )
 
-    def file_exists(self, role_name: str):
+    def file_exists(self, role_name: str) -> bool:
         """
         Return True if any metadata file exists for the specified role,
         ignoring any versions in the filename.
@@ -227,7 +245,7 @@ class Roles(_Base):
             if path.is_file() and role_name in path.name
         )
 
-    def persist_role(self, role_name: str):
+    def persist_role(self, role_name: str) -> None:
         """
         Save specified role to corresponding metadata file.
 
@@ -275,7 +293,7 @@ class Roles(_Base):
     # PRIVATE METHODS
     # ------------------------------------------------
 
-    def _import_roles(self, role_names: Iterable[str]):
+    def _import_roles(self, role_names: Iterable[str]) -> None:
         """Import roles from metadata files."""
         file_paths = []
         if self.dir_path.exists():

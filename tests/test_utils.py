@@ -66,7 +66,7 @@ class InputTests(unittest.TestCase):
                 lambda *_, **__: next(text_inputs) or item_default,
             ),
         ):
-            expected = default + [item_default, new_item]
+            expected = [*default, item_default, new_item]
             self.assertEqual(
                 expected,
                 eztuf._utils.input_list(

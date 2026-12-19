@@ -76,9 +76,9 @@ def test_legacy_names_are_deprecated_without_breaking_imports():
     import eztuf.client
     import eztuf.repo
 
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(DeprecationWarning, match="TOP_LEVEL_ROLE_NAMES"):
         assert eztuf.repo.TOP_LEVEL_ROLE_NAMES == TOP_LEVEL_ROLE_NAMES
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(DeprecationWarning, match="repo.Base"):
         assert eztuf.repo.Base is not None
-    with pytest.warns(DeprecationWarning):
+    with pytest.warns(DeprecationWarning, match="DEFAULT_EXTRACT_DIR"):
         assert eztuf.client.DEFAULT_EXTRACT_DIR.name == "tufup"
