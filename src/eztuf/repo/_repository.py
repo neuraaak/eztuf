@@ -13,7 +13,7 @@ from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES, Metadata
 from eztuf.common import KEY_REQUIRED, SUFFIX_PATCH, Patcher
 from eztuf.repo._archive import make_gztar_archive
 from eztuf.repo._base import _require
-from eztuf.repo._config import _read_attr
+from eztuf.repo._config import _read_attr, validate_config
 from eztuf.repo._keys import Keys, read_public_key
 from eztuf.repo._roles import Roles
 from eztuf.repo._types import (
@@ -53,6 +53,18 @@ class Repository:
         expiration_days: RolesDict | None = None,
         thresholds: RolesDict | None = None,
     ):
+        validate_config(
+            {
+                "app_name": app_name,
+                "app_version_attr": app_version_attr,
+                "repo_dir": repo_dir,
+                "keys_dir": keys_dir,
+                "key_map": key_map,
+                "encrypted_keys": encrypted_keys,
+                "expiration_days": expiration_days,
+                "thresholds": thresholds,
+            }
+        )
         if repo_dir is None:
             repo_dir = DEFAULT_REPO_DIR_NAME
         if keys_dir is None:
@@ -155,11 +167,15 @@ class Repository:
         file_path = cls.get_config_file_path()
         config_dict = {}
         try:
-            config_dict = json.loads(file_path.read_text())
+            config_dict = json.loads(file_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             logger.warning(f"config file not found: {file_path}")
-        except json.JSONDecodeError:
-            logger.warning(f"config file invalid: {file_path}")
+            return {}
+        except json.JSONDecodeError as error:
+            raise ValueError(
+                f"Invalid repository configuration in {file_path}: {error.msg}"
+            ) from error
+        validate_config(config_dict)
         # enforce posix paths (for legacy windows configs loaded on linux, see #147)
         for key in ["repo_dir", "keys_dir"]:
             value = config_dict.get(key)
@@ -171,7 +187,9 @@ class Repository:
     @classmethod
     def from_config(cls):
         """Create Repository instance from configuration file."""
-        instance = cls(**cls.load_config())
+        config = cls.load_config()
+        validate_config(config)
+        instance = cls(**config)
         instance._load_keys_and_roles(create_keys=False)
         return instance
 

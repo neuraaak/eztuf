@@ -624,6 +624,21 @@ class AuthUrllib3FetcherTests(unittest.TestCase):
         fetcher = AuthUrllib3Fetcher(socket_timeout=5, chunk_size=10)
         self.assertEqual((5, 10), (fetcher.socket_timeout, fetcher.chunk_size))
 
+    def test_plain_http_basic_auth_warns_without_credentials(self):
+        with self.assertLogs("eztuf.client", level="WARNING") as logs:
+            AuthUrllib3Fetcher(
+                session_auth={"http://example.org": ("user", "secret-password")}
+            )
+        self.assertIn("unencrypted transport", logs.output[0])
+        self.assertNotIn("secret-password", logs.output[0])
+        with self.assertNoLogs("eztuf.client", level="WARNING"):
+            AuthUrllib3Fetcher(
+                session_auth={"http://localhost:8000": ("user", "secret-password")}
+            )
+            AuthUrllib3Fetcher(
+                session_auth={"https://example.org": ("user", "secret-password")}
+            )
+
     def test_auth_headers(self):
         fetcher = AuthUrllib3Fetcher(session_auth=self.session_auth)
         basic = {"Authorization": "Basic dXNlcm5hbWU6cGFzc3dvcmQ="}

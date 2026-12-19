@@ -79,3 +79,64 @@ def _read_attr(attr_desc: str, root_dir: pathlib.Path | None = None) -> Any:
             raise ImportError(f"no loader for module {module_name}")
         spec.loader.exec_module(module)
     return getattr(module, attr_name)
+
+
+def validate_config(config: dict) -> None:
+    """Reject unsupported settings and invalid values before filesystem changes."""
+    from tuf.api.metadata import TOP_LEVEL_ROLE_NAMES
+
+    from eztuf.common import TargetMeta
+
+    allowed = {
+        "app_name",
+        "app_version_attr",
+        "repo_dir",
+        "keys_dir",
+        "key_map",
+        "encrypted_keys",
+        "expiration_days",
+        "thresholds",
+    }
+    if not isinstance(config, dict):
+        raise ValueError("Repository configuration must be a JSON object")
+    unknown = config.keys() - allowed
+    if unknown:
+        raise ValueError(f"Unknown repository settings: {sorted(unknown)}")
+    name = config.get("app_name")
+    if not isinstance(name, str) or not name:
+        raise ValueError("app_name must be a nonempty string")
+    TargetMeta(name=name, version="0")
+    attr = config.get("app_version_attr")
+    if attr is not None and not isinstance(attr, str):
+        raise ValueError("app_version_attr must be a string or null")
+    for key in ("repo_dir", "keys_dir"):
+        value = config.get(key)
+        if value is not None and (
+            not isinstance(value, (str, pathlib.Path)) or not str(value).strip()
+        ):
+            raise ValueError(f"{key} must be a nonempty path or null")
+    encrypted = config.get("encrypted_keys")
+    if encrypted is not None and (
+        not isinstance(encrypted, list)
+        or not all(isinstance(item, str) and item for item in encrypted)
+    ):
+        raise ValueError("encrypted_keys must be a list of nonempty names")
+    for key in ("key_map", "expiration_days", "thresholds"):
+        value = config.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, dict) or set(value) != set(TOP_LEVEL_ROLE_NAMES):
+            raise ValueError(f"{key} must define root, targets, snapshot and timestamp")
+        for role, setting in value.items():
+            if key == "key_map":
+                valid = (
+                    isinstance(setting, list)
+                    and bool(setting)
+                    and all(isinstance(item, str) and bool(item) for item in setting)
+                )
+            else:
+                valid = type(setting) is int and setting > 0
+            if not valid:
+                raise ValueError(
+                    f"Invalid {key}.{role}: expected {'a nonempty list of key names' if key == 'key_map' else 'a positive integer'}"
+                )

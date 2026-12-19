@@ -48,16 +48,18 @@ class ImmutableTests(TestCase):
 
 class TargetMetaTests(TempDirTestCase):
     def test_init_whitespace(self):
-        for kwargs in [
-            {"target_path": "w h i t e s p a c e-1.2.3.tar.gz"},
-            {"name": "w h i t e s p a c e"},
-        ]:
-            with self.subTest(msg=kwargs), self.assertLogs(level=logging.CRITICAL):
-                TargetMeta(**kwargs)
+        with self.assertLogs(level=logging.CRITICAL):
+            TargetMeta(target_path="w h i t e s p a c e-1.2.3.tar.gz")
+        for name, version in (("bad name", "1"), ("good", "invalid"), ("good", "1\t")):
+            with (
+                self.subTest(name=name, version=version),
+                self.assertRaises(ValueError),
+            ):
+                TargetMeta(name=name, version=version)
 
     def test_eq_ne(self):
-        target_meta = TargetMeta()
-        self.assertEqual(target_meta, TargetMeta())
+        target_meta = TargetMeta(target_path="None-None.tar.gz")
+        self.assertEqual(target_meta, TargetMeta(target_path="None-None.tar.gz"))
         self.assertNotEqual(target_meta, TargetMeta(target_path="something"))
         # two ways to initialize a TargetMeta instance:
         self.assertEqual(
@@ -80,7 +82,7 @@ class TargetMetaTests(TempDirTestCase):
                 )
 
     def test_hashable(self):
-        obj = TargetMeta()
+        obj = TargetMeta(target_path="None-None.tar.gz")
         obj.__hash__()
         expected_obj_hashable = (
             ("target_path_str", "None-None.tar.gz"),
@@ -178,7 +180,8 @@ class TargetMetaTests(TempDirTestCase):
         user_metadata = {"foo": "bar"}
         internal_metadata = {"something": True}
         target_meta = TargetMeta(
-            custom={"user": user_metadata, "tufup": internal_metadata}
+            target_path="None-None.tar.gz",
+            custom={"user": user_metadata, "tufup": internal_metadata},
         )
         self.assertEqual(user_metadata, target_meta.custom)
         self.assertEqual(internal_metadata, target_meta.custom_internal)
@@ -186,12 +189,12 @@ class TargetMetaTests(TempDirTestCase):
     def test_custom_metadata_backward_compatibility(self):
         # older versions of tufup did not distinguish between user and internal metadata
         custom_metadata = {"foo": "bar"}
-        target_meta = TargetMeta(custom=custom_metadata)  # noqa
+        target_meta = TargetMeta(target_path="None-None.tar.gz", custom=custom_metadata)  # noqa
         self.assertEqual(custom_metadata, target_meta.custom)
         self.assertEqual(custom_metadata, target_meta.custom_internal)
 
     def test_custom_metadata_not_specified(self):
-        target_meta = TargetMeta()
+        target_meta = TargetMeta(target_path="None-None.tar.gz")
         self.assertIsInstance(target_meta.custom, dict)
         self.assertIsInstance(target_meta.custom_internal, dict)
         # user overrides _custom attr

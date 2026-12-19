@@ -94,6 +94,20 @@ class TargetMeta:
         """
         super().__init__()
         if target_path is None:
+            if not isinstance(name, str) or not re.fullmatch(r"[\w-]+", name):
+                raise ValueError(
+                    "Application name must contain only letters, digits, underscores or hyphens"
+                )
+            if not isinstance(version, str) or any(
+                character.isspace() for character in version
+            ):
+                raise ValueError(
+                    "Application version must be a PEP 440 string without whitespace"
+                )
+            try:
+                Version(version)
+            except InvalidVersion as error:
+                raise ValueError(f"Invalid application version: {version}") from error
             target_path = TargetMeta.compose_filename(
                 name=name, version=version, is_archive=is_archive
             )

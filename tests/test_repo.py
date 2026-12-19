@@ -37,6 +37,9 @@ import eztuf.repo  # for patching
 from eztuf._utils.platform_specific import ON_WINDOWS
 from eztuf.common import KEY_REQUIRED, TargetMeta
 from eztuf.repo import (
+    DEFAULT_EXPIRATION_DAYS,
+    DEFAULT_KEY_MAP,
+    DEFAULT_THRESHOLDS,
     SUFFIX_PATCH,
     SUFFIX_PUB,
     Keys,
@@ -695,12 +698,17 @@ class RepositoryTests(TempDirTestCase):
         # file exists but invalid
         Repository.get_config_file_path().touch()
         # test
-        self.assertEqual({}, Repository.load_config())
+        with self.assertRaisesRegex(ValueError, "Invalid repository configuration"):
+            Repository.load_config()
 
     @unittest.skipIf(condition=ON_WINDOWS, reason="posix only")
     def test_load_config_windows_paths(self):
         # prepare (mix windows paths and posix paths for convenience)
-        mock_config = {"repo_dir": "foo\\repo", "keys_dir": "/srv/bar/keys"}
+        mock_config = {
+            "app_name": "test",
+            "repo_dir": "foo\\repo",
+            "keys_dir": "/srv/bar/keys",
+        }
         config_path = Repository.get_config_file_path()
         config_path.write_text(json.dumps(mock_config))
         print(config_path.read_text())
@@ -730,10 +738,10 @@ class RepositoryTests(TempDirTestCase):
                     "app_version_attr": "my_app.__version__",
                     "repo_dir": repo_dir,
                     "keys_dir": keys_dir,
-                    "key_map": {},
+                    "key_map": DEFAULT_KEY_MAP,
                     "encrypted_keys": [],
-                    "expiration_days": {},
-                    "thresholds": {},
+                    "expiration_days": DEFAULT_EXPIRATION_DAYS,
+                    "thresholds": DEFAULT_THRESHOLDS,
                 }
                 Repository.get_config_file_path().write_text(
                     json.dumps(config_data, default=str)
@@ -1117,3 +1125,27 @@ class NonInteractiveTests(TempDirTestCase):
                 load_signer(encrypted)
             with self.assertRaises(ValueError):
                 Keys.create_key_pair(keys.dir_path / "missing-password", True)
+
+
+class ConfigValidationTests(TempDirTestCase):
+    def test_invalid_configuration_is_rejected_without_overwrite(self):
+        cases = [
+            [],
+            {"app_name": "good", "unknown": 1},
+            {"app_name": "bad name"},
+            {"app_name": "good", "thresholds": {"root": 0}},
+            {"app_name": "good", "repo_dir": 5},
+            {"app_name": "good", "encrypted_keys": "root"},
+            {"app_name": "good", "key_map": dict.fromkeys(TOP_LEVEL_ROLE_NAMES, [3])},
+            {
+                "app_name": "good",
+                "expiration_days": dict.fromkeys(TOP_LEVEL_ROLE_NAMES, True),
+            },
+        ]
+        path = Repository.get_config_file_path()
+        for value in cases:
+            original = json.dumps(value)
+            path.write_text(original, encoding="utf-8")
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                Repository.from_config()
+            self.assertEqual(original, path.read_text(encoding="utf-8"))

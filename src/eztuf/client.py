@@ -591,6 +591,17 @@ class AuthUrllib3Fetcher(Urllib3Fetcher):
         """
         super().__init__(**kwargs)
         self.session_auth = session_auth or {}
+        for origin, auth in self.session_auth.items():
+            url = parse.urlparse(origin)
+            if (
+                isinstance(auth, tuple)
+                and url.scheme != "https"
+                and url.hostname not in {"localhost", "127.0.0.1", "::1"}
+            ):
+                logger.warning(
+                    "Basic authentication for %s uses an unencrypted transport",
+                    url.hostname,
+                )
         self._progress: Callable[..., Any] = _no_progress
         # Urllib3Fetcher._fetch sends its requests through the private
         # _proxy_env; wrapping it adds the headers while keeping upstream's
