@@ -10,7 +10,7 @@
 import sys
 
 # Local imports
-from eztuf import main
+from eztuf._cli_main import main
 
 # ///////////////////////////////////////////////////////////////
 # MAIN ENTRY POINT

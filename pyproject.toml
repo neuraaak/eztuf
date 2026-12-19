@@ -304,10 +304,18 @@ name = "package layers"
 type = "layers"
 containers = ["eztuf"]
 layers = [
+    "__main__",
+    "_cli_main",
     "client | repo",
-    "common",
-    "_utils",
+    "common | updater",
+    "_utils | exceptions",
 ]
+
+[[tool.importlinter.contracts]]
+name = "client does not depend on repository tools"
+type = "forbidden"
+source_modules = ["eztuf.client", "eztuf.updater"]
+forbidden_modules = ["eztuf.repo"]
 
 # Inside eztuf.repo: the CLI drives the key migration, never the reverse.
 [[tool.importlinter.contracts]]

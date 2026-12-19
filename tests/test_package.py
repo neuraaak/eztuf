@@ -50,3 +50,20 @@ class PackageTests(TestCase):
     def test_tuf_version(self):
         # quick & dirty regression test for issue 44
         self.assertGreaterEqual(Version(tuf.__version__), Version("2"))
+
+
+@pytest.mark.unit
+def test_client_import_does_not_load_repository_tools():
+    import subprocess
+    import sys
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import eztuf.client; assert not any(name == 'eztuf.repo' or name.startswith('eztuf.repo.') for name in sys.modules)",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
