@@ -2,8 +2,13 @@
 
 ## 📍 Current state
 
-The port of tufup 0.9.0 to python-tuf 7 is complete and shipped as 0.1.0: code,
-test suite, key migration, documentation and examples.
+Version 1.0 establishes a stable documented Python API after the python-tuf 7
+port, explicit library interactions, type annotations, packaging corrections
+and conservative archive cache retention. Windows and Linux CI cover Python
+3.13–3.15, native updater builds and distribution verification.
+
+The optional Rust installer remains experimental; native graphical validation
+on Windows is still required. See the [API compatibility policy](api/index.md#compatibility-policy).
 
 ## ✅ tufup port (0.1.0)
 
@@ -17,7 +22,9 @@ test suite, key migration, documentation and examples.
 
 ## 🧭 Next steps
 
-- [ ] Run the test matrix on macOS again.
+- [ ] Run the test matrix on macOS again ([#23](https://github.com/neuraaak/eztuf/issues/23)).
+- [ ] Add a terminal demo and an interactive configuration generator
+  ([#34](https://github.com/neuraaak/eztuf/issues/34)).
 
 Progress is tracked in the
 [issues](https://github.com/neuraaak/eztuf/issues) of the repository.

@@ -5,6 +5,17 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 1.0.0
+
+- Promote the documented Python API to stable and declare
+  `Development Status :: 5 - Production/Stable`.
+- Establish compatibility within 1.x, retaining existing deprecated aliases.
+- Keep runtime behavior unchanged from 0.5.1. Windows and Linux remain the
+  tested platforms; the optional Rust installer remains experimental.
+
+Users upgrading from before 0.5 should review the
+[0.5 migration guide](guides/migrating-to-0.5.md).
+
 ## 0.5.1
 
 - Restrict source distributions to release inputs, include native Rust sources,

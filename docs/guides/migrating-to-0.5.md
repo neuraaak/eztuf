@@ -72,5 +72,6 @@ The old `eztuf.repo.Base`, `eztuf.repo.TOP_LEVEL_ROLE_NAMES` and
 `DeprecationWarning`. Use `Keys`/`Roles`, import role names from
 `tuf.api.metadata`, and pass an explicit extraction parent through `extract_dir`
 instead. The old constant never controlled the current per-attempt extraction
-directory. Superseded archive cleanup is tracked separately in
-[#58](https://github.com/neuraaak/eztuf/issues/58).
+directory. Version 0.5.1 adds conservative
+[archive cache retention](client.md#conservative-archive-cache-retention).
+These compatibility aliases and their warnings remain in 1.x.

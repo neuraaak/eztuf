@@ -10,7 +10,7 @@ Lire entièrement avant toute modification.
 | Champ           | Valeur                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | **Nom**         | eztuf                                                                                           |
-| **Version**     | 0.5.1 (source de vérité : `pyproject.toml`)                     |
+| **Version**     | 1.0.0 (source de vérité : `pyproject.toml`)                     |
 | **Python**      | ≥ 3.13                                                                                          |
 | **Licence**     | MIT (notice d'origine de tufup conservée dans `LICENSE`)                                        |
 | **Description** | Mises à jour automatiques d'applications sur python-tuf. Fork de tufup porté vers python-tuf 7. |
@@ -21,12 +21,16 @@ Lire entièrement avant toute modification.
 
 ---
 
-## État : portage terminé, maintenance active
+## État : API Python stable, maintenance active
 
 Le portage de tufup 0.9.0 vers python-tuf 7 est terminé. Le client vérifie les
 mises à jour avec TUF, extrait les archives dans un répertoire isolé par
 installation et peut passer la main à un installateur Rust autonome avec GUI.
 Les corrections de sécurité et de gestion des erreurs sont livrées en 0.4.1.
+La version 1.0 stabilise l’API Python documentée pour la série 1.x, sans
+changement de comportement depuis 0.5.1. Les alias dépréciés restent présents
+en 1.x. Les interfaces internes et l’installateur Rust expérimental sont hors
+de cet engagement. Windows et Linux sont testés ; la CI macOS reste différée.
 La feuille de route et les issues ouvertes sont dans [TODO.md](TODO.md).
 
 Par défaut, garder une PR ciblée. Un regroupement explicitement demandé peut
