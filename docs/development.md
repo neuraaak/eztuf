@@ -70,3 +70,20 @@ uv run poe docs         # local preview server
 
 - [ ] `uv run poe check` passes.
 - [ ] `uv run poe docs-build` passes when the documentation changes.
+
+## Local package inspection and release recovery
+
+Use `uv run poe build` to inspect a local wheel and source archive, then
+`uv run twine check dist/*` to validate metadata. The former build/upload
+wrapper scripts have been retired. A local build with an empty `bin/` is
+not a publishable release: workflow `05` supplies and verifies the native
+binaries, and workflow `03` publishes those exact artifacts with OIDC.
+
+To recover an approved release after a failed upload, run:
+
+```sh
+gh workflow run 03-publish.yml --repo neuraaak/eztuf --ref vX.Y.Z -f tag_action=create
+```
+
+This performs a production upload after the workflow's validation gates.
+Use `tag_action=preview` on a branch for build-only validation.

@@ -162,6 +162,8 @@ jobs:
           # release whose upload failed is recovered by dispatching 03 again.
           # Without this, the replay would 409 on the already-present version.
           skip-existing: true
+          # PyPI provenance for the 0.4.0 wheel and sdist confirms this
+          # workflow (03-publish.yml), repository and pypi environment.
           attestations: true
 
       - name: Summary

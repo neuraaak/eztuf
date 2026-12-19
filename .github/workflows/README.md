@@ -54,6 +54,19 @@ GitHub executes the workflow definition stored at the selected ref. Old tags
 retain their old pipeline; this architecture applies to tags containing this
 change. Never move an old release tag to retrofit its workflow.
 
+The local build and token-upload wrapper scripts have been retired. For local
+package inspection use `uv run poe build` and `uv run twine check dist/*`.
+A local build without the native binaries is not a release artifact; only
+`05-build-updater.yml` assembles and verifies the supported binary set.
+Production publishing always uses the gated OIDC workflow, including recovery:
+
+```sh
+gh workflow run 03-publish.yml --repo neuraaak/eztuf --ref vX.Y.Z -f tag_action=create
+```
+
+This command publishes to PyPI; use it only to recover an approved release.
+For build-only validation, dispatch `03` with `tag_action=preview` instead.
+
 ## Trusted Publishing and attestations
 
 The sole publisher for new releases and recovery is:
@@ -61,6 +74,9 @@ The sole publisher for new releases and recovery is:
 | Owner | Repository | Workflow | Environment |
 | --- | --- | --- | --- |
 | neuraaak | eztuf | `03-publish.yml` | `pypi` |
+
+The public PyPI provenance for both 0.4.0 distributions confirms this publisher
+and includes PEP 740 attestations (checked 2026-12-19).
 
 Keep this publisher registered in PyPI. The publisher for `02-tag-sync.yml`
 is unused by the new pipeline; retain it if recovery of older releases still
