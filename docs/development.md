@@ -103,3 +103,36 @@ gh workflow run 03-publish.yml --repo neuraaak/eztuf --ref vX.Y.Z -f tag_action=
 
 This performs a production upload after the workflow's validation gates.
 Use `tag_action=preview` on a branch for build-only validation.
+
+## Distribution contents and native inventories
+
+The wheel bundles Windows x86_64 and Linux x86_64/glibc updater executables.
+Other platforms can use the Python APIs and supported legacy installers, but
+`get_updater_path()` has no bundled binary for macOS, ARM or musl Linux.
+
+The sdist includes the same prebuilt binaries when present, both Rust crates'
+manifests, lockfiles and source directories, the pinned toolchain and the Python
+build hook. It deliberately omits test fixtures/keys, CI scripts, development
+tracking files and `uv.lock`. Hatchling also retains `.gitignore` for source
+rebuild selection. Build a wheel from the sdist with `uv build --wheel`; to
+rebuild native executables first, install rustup and the GUI system libraries
+listed in CONTRIBUTING, then use:
+
+```sh
+cargo build --release --locked --manifest-path src/updater/Cargo.toml
+cargo build --release --locked --manifest-path src/updater/gui/Cargo.toml
+```
+
+Place the resulting CLI and GUI executables in `bin/<target>/`, alongside their
+SHA-256 sidecars, before building the Python wheel. CI performs this assembly
+and verifies every supported target before publication. Source builds do not
+automatically cross-compile missing platforms.
+
+Every non-editable wheel contains `eztuf-updater.cdx.json` and
+`eztuf-updater-gui.cdx.json` in `.dist-info/sboms/` (PEP 770), covered by RECORD.
+The build hook deterministically generates CycloneDX 1.6 inventories from both
+Cargo locks, including package URLs, registry checksums and dependency edges.
+These inventories cover all locked features, development and target-specific
+dependencies; they are not a claim that every component is linked into every
+binary. A wheel rebuilt from the sdist regenerates the same inventories. The
+build hook needs Hatchling 1.33 or later; runtime dependencies are unchanged.

@@ -118,3 +118,27 @@ uses the callback too. A terminal application can opt in explicitly:
 ```python
 client.download_and_apply_update(confirm=lambda prompt: input(prompt) in {"", "y"})
 ```
+
+## Conservative archive cache retention
+
+After `check_for_updates()` successfully refreshes trusted metadata, eztuf may
+remove cached archives **strictly older than the application's reported current
+version**. A candidate must belong to this application, appear in the trusted
+top-level targets metadata, and still match its signed length and hashes.
+The cache filename follows python-tuf's URL-encoded target-path convention.
+
+No cleanup runs during installer handoff. Returning from a custom installer,
+cancelling a confirmation or starting an asynchronous installer does not advance
+the client's current version. A restarted application must report the version
+actually installed; until then the current patch base and downloaded future
+archives remain available for retry. A failed metadata refresh does not clean
+anything. A fresh client instance is used for each update check, as required by
+the underlying python-tuf updater lifecycle.
+
+Cleanup retains the current archive, selected/downloaded inputs, all patches,
+`.failed` markers, unknown or modified files, symlinks, other applications'
+files and every extraction/staging directory. Older files no longer listed in
+trusted metadata are retained rather than guessed from their names. Deletion
+errors are logged and do not block checking for an update. Use a separate target
+cache per application installation/version; a cache shared by distinct installed
+versions cannot identify which patch bases the other installation still needs.

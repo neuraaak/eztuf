@@ -421,11 +421,63 @@ class Client(tuf.ngclient.Updater):
         else:
             self.new_targets = {}
             logger.debug("no new archives found")
+        self._cleanup_superseded_archives()
         return new_archive_meta
 
     # ------------------------------------------------
     # PRIVATE METHODS
     # ------------------------------------------------
+
+    def _cleanup_superseded_archives(self) -> None:
+        """Remove only verified, older archives after a successful refresh.
+
+        Installer handoff never cleans the cache: the application must first
+        restart and report its installed version. Unknown files, failed markers,
+        patch targets and extraction directories are intentionally retained.
+        """
+        targets = self._trusted_targets()
+        current = self.current_archive.version
+        if targets is None or current is None:
+            return
+        protected = {self.current_archive_local_path.absolute()}
+        if self.new_archive_local_path is not None:
+            protected.add(self.new_archive_local_path.absolute())
+        protected.update(
+            path.absolute() for path in self.downloaded_target_files.values()
+        )
+        cache = pathlib.Path(self.target_dir)
+        for name, info in targets.targets.items():
+            target = TargetMeta(target_path=name)
+            if not target.is_archive or target.name != self.current_archive.name:
+                continue
+            version = target.version
+            if version is None or version >= current:
+                continue
+            # Match python-tuf's public cache filename convention, without
+            # allowing metadata paths to address anything outside this folder.
+            path = cache / parse.quote(info.path, "")
+            try:
+                if (
+                    path.is_symlink()
+                    or not path.is_file()
+                    or path.absolute() in protected
+                ):
+                    continue
+                before = path.stat()
+                if self.find_cached_target(info, filepath=str(path)) is None:
+                    continue
+                after = path.stat(follow_symlinks=False)
+                if (
+                    before.st_dev,
+                    before.st_ino,
+                    before.st_size,
+                    before.st_mtime_ns,
+                ) != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns):
+                    continue
+                path.unlink()
+                logger.debug("Removed superseded cached archive: %s", path)
+            except OSError as error:
+                logger.warning("Could not clean cached archive %s: %s", path, error)
 
     def _trusted_targets(self) -> Targets | None:
         """
@@ -548,8 +600,6 @@ class Client(tuf.ngclient.Updater):
         else:
             logger.warning("Installation aborted.")
             return False
-
-        # Archive cache retention is tracked in neuraaak/eztuf#58.
 
 
 class AuthUrllib3Fetcher(Urllib3Fetcher):

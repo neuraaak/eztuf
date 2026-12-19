@@ -4,7 +4,7 @@
 # ///////////////////////////////////////////////////////////////
 
 [build-system]
-requires = ["hatchling>=1.27,<2"]
+requires = ["hatchling>=1.33,<2"]
 build-backend = "hatchling.build"
 
 # ///////////////////////////////////////////////////////////////
@@ -14,7 +14,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eztuf"
-version = "0.5.0"
+version = "0.5.1"
 description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -26,7 +26,11 @@ keywords = ["tuf", "update", "updater", "auto-update", "security", "tufup"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
-    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Topic :: Software Development :: Libraries :: Python Modules",
@@ -59,6 +63,7 @@ eztuf = "eztuf:main"
 
 [dependency-groups]
 test = [
+    "hatchling>=1.33,<2",
     "pytest>=9.1,<10",
     "pytest-cov>=7.0,<8",
     "pytest-mock>=3.15,<4",
@@ -182,33 +187,19 @@ only-include = ["src/eztuf", "bin"]
 exclude = ["/bin/.gitignore"]
 sources = { "src" = "", "bin" = "eztuf/bin" }
 
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
 [tool.hatch.build.targets.sdist]
-exclude = [
-    "/bin/.gitignore",
-    "src/updater", # standalone Rust component, built and distributed separately
-    ".shared-session",
-    ".remember",
-    ".claude",
-    "tests",
-    "docs",
-    "examples",
-    "htmlcov",
-    ".hooks",
-    ".venv",
-    "venv",
-    ".git",
-    ".ruff_cache",
-    ".pytest_cache",
-    ".cursor",
-    ".tmp",
-    "*.pyc",
-    "*.pyo",
-    "*.log",
-    ".coverage",
-    "coverage.xml",
-    ".DS_Store",
-    "Thumbs.db",
+only-include = [
+    "src/eztuf", "bin", "hatch_build.py", "rust-toolchain.toml",
+    "README.md", "LICENSE", "pyproject.toml",
+    "src/updater/Cargo.toml", "src/updater/Cargo.lock", "src/updater/src",
+    "src/updater/README.md",
+    "src/updater/gui/Cargo.toml", "src/updater/gui/Cargo.lock",
+    "src/updater/gui/src", "src/updater/gui/README.md",
 ]
+exclude = ["/bin/.gitignore"]
 
 # ///////////////////////////////////////////////////////////////
 # 🎨 CODE FORMATTING & LINTING TOOLS

@@ -5,6 +5,13 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 0.5.1
+
+- Restrict source distributions to release inputs, include native Rust sources,
+  embed CycloneDX dependency inventories in wheels, and correct classifiers (#47).
+- Clean verified superseded archives after a successful update check while
+  preserving retry inputs and active installer staging (#58).
+
 ## 0.5.0
 
 - Load repository tools only when the CLI is invoked; extend import contracts (#42).

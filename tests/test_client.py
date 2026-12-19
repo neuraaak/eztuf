@@ -427,6 +427,141 @@ class ClientTests(TempDirTestCase):
                 else:
                     self.assertEqual(downloaded_path, str(local_path))
 
+    def _cache_archive(self, version):
+        filename = f"example_app-{version}.tar.gz"
+        destination = self.target_dir / filename
+        shutil.copy2(TEST_REPO_DIR / "targets" / filename, destination)
+        return destination
+
+    def _check_without_network(self, client):
+        with patch.object(client, "_download_metadata", self.mock_download_metadata):
+            return client.check_for_updates(patch=False)
+
+    def test_cleanup_waits_until_new_version_is_reported(self):
+        old = self._cache_archive("1.0")
+        current = self._cache_archive("2.0")
+        future = self._cache_archive("3.0rc0")
+        client = Client(**self.client_kwargs)
+        self._check_without_network(client)
+        self.assertTrue(
+            client.download_and_apply_update(skip_confirmation=True, install=Mock())
+        )
+        # Returning from an asynchronous installer does not prove installation.
+        self.assertTrue(old.exists())
+        self.assertTrue(current.exists())
+        staging = client.extract_dir
+        self.assertTrue(staging.is_dir())
+        kwargs = {**self.client_kwargs, "current_version": "2.0"}
+        restarted = Client(**kwargs)
+        self._check_without_network(restarted)
+        self.assertFalse(old.exists())
+        self.assertTrue(current.exists())
+        self.assertTrue(future.exists())
+        self.assertTrue(staging.is_dir())
+        restarted = Client(**kwargs)
+        self._check_without_network(restarted)
+        self.assertTrue(current.exists())
+
+    def test_cancellation_and_failed_preparation_keep_retry_inputs(self):
+        base = self._cache_archive("1.0")
+        update = self._cache_archive("2.0")
+        client = Client(**self.client_kwargs)
+        self._check_without_network(client)
+        self.assertFalse(
+            client.download_and_apply_update(
+                install=Mock(), confirm=lambda _prompt: False
+            )
+        )
+        self.assertTrue(base.exists())
+        self.assertTrue(update.exists())
+        with (
+            patch.object(
+                client, "_prepare_new_archive", side_effect=ValueError("invalid update")
+            ),
+            self.assertRaises(eztuf.client.UpdateError),
+        ):
+            client.download_and_apply_update(skip_confirmation=True, install=Mock())
+        failed = update.with_suffix(update.suffix + SUFFIX_FAILED)
+        self.assertTrue(failed.exists())
+        client = Client(**self.client_kwargs)
+        self._check_without_network(client)
+        self.assertTrue(base.exists())
+        self.assertTrue(failed.exists())
+        self._cache_archive("2.0")
+        self.assertTrue(
+            client.download_and_apply_update(skip_confirmation=True, install=Mock())
+        )
+        self.assertTrue(base.exists())
+        self.assertTrue(failed.exists())
+
+    def test_cleanup_preserves_unknown_corrupt_and_extraction_files(self):
+        old = self._cache_archive("1.0")
+        old.write_bytes(b"not the signed archive")
+        self._cache_archive("2.0")
+        preserved = [
+            self.target_dir / "notes.txt",
+            self.target_dir / "other_app-0.1.tar.gz",
+            self.target_dir / "example_app-0.1.tar.gz",
+            self.target_dir / "example_app-1.0.tar.gz.failed",
+            self.target_dir / "example_app-2.0.patch",
+            self.target_dir / "staging/app.txt",
+        ]
+        for path in preserved:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"keep")
+        client = Client(**{**self.client_kwargs, "current_version": "2.0"})
+        self._check_without_network(client)
+        self.assertEqual(b"not the signed archive", old.read_bytes())
+        self.assertTrue(all(path.exists() for path in preserved))
+
+    def test_failed_refresh_does_not_clean_old_archives(self):
+        old = self._cache_archive("1.0")
+        client = Client(**{**self.client_kwargs, "current_version": "2.0"})
+        with patch.object(client, "_download_metadata", self.mock_download_metadata):
+            client.refresh()
+        with patch.object(
+            client, "refresh", side_effect=tuf.api.exceptions.DownloadError("offline")
+        ):
+            self.assertIsNone(client.check_for_updates())
+        self.assertTrue(old.exists())
+
+    @unittest.skipIf(os.name == "nt", "symlink creation may require Windows privileges")
+    def test_cleanup_skips_symlinks_to_other_files(self):
+        outside = self.temp_dir_path / "outside.tar.gz"
+        shutil.copy2(TEST_REPO_DIR / "targets/example_app-1.0.tar.gz", outside)
+        cached = self.target_dir / "example_app-1.0.tar.gz"
+        cached.symlink_to(outside)
+        client = Client(**{**self.client_kwargs, "current_version": "2.0"})
+        self._check_without_network(client)
+        self.assertTrue(cached.is_symlink())
+        self.assertTrue(outside.exists())
+
+    def test_cleanup_preserves_a_file_replaced_during_verification(self):
+        cached = self._cache_archive("1.0")
+        replacement = self.target_dir / "replacement"
+        replacement.write_bytes(b"new unrelated content")
+        client = Client(**{**self.client_kwargs, "current_version": "2.0"})
+        verify = client.find_cached_target
+
+        def replace_after_verification(targetinfo, filepath=None):
+            result = verify(targetinfo, filepath)
+            if filepath == str(cached):
+                replacement.replace(cached)
+            return result
+
+        with patch.object(
+            client, "find_cached_target", side_effect=replace_after_verification
+        ):
+            self._check_without_network(client)
+        self.assertEqual(b"new unrelated content", cached.read_bytes())
+
+    def test_cleanup_permission_failure_does_not_block_update_check(self):
+        self._cache_archive("1.0")
+        client = Client(**{**self.client_kwargs, "current_version": "2.0"})
+        with patch.object(pathlib.Path, "unlink", side_effect=PermissionError("busy")):
+            self._check_without_network(client)
+        self.assertTrue((self.target_dir / "example_app-1.0.tar.gz").exists())
+
     def test_prepare_archive_validation_failures(self):
         client = Client(**self.client_kwargs)
         with self.assertRaisesRegex(ValueError, "no new archive selected"):
