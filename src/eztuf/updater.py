@@ -106,12 +106,13 @@ def install_gui_update(
     fallback: Installer | None = None,
     confirm: Callable[[str], bool] | None = None,
     **legacy_options: Any,
-) -> None:
+) -> bool:
     """Install verified, extracted files with the standalone GUI.
 
     Call on the application's main thread. After GUI confirmation, this exits
     Python; Rust waits for the stdin lifetime gate AND process termination before
-    applying files. Cancellation leaves the application running. Appearance is
+    applying files. Cancellation returns False and leaves the application running.
+    A legacy fallback returning None or True reports a successful handoff. Appearance is
     passed to the GUI; an explicit argument vector restarts the application
     automatically after success.
 
@@ -132,7 +133,7 @@ def install_gui_update(
     if not options.get("as_admin"):
         options.pop("as_admin", None)
     if options:
-        _use_fallback(
+        return _use_fallback(
             RuntimeError(
                 "The Rust installer does not support these options: "
                 + ", ".join(options)
@@ -144,7 +145,6 @@ def install_gui_update(
             legacy_options,
             confirm,
         )
-        return
     backup = _prepare_backup(source, destination, backup_dir)
     try:
         binary = get_updater_path(gui=True)
@@ -167,16 +167,16 @@ def install_gui_update(
         request_path.write_text(json.dumps(request), encoding="utf-8")
         process = _start_gui(executable, request_path, theme, accent, startup_timeout)
     except (OSError, GuiStartupError) as error:
-        _use_fallback(
+        return _use_fallback(
             error, fallback, source, destination, auto_start, legacy_options, confirm
         )
-        return
     if process is not None:
         # Keep the pipe open until interpreter shutdown, including if SystemExit
         # is caught or this function was incorrectly called on a worker thread.
         _active_gui = process
         atexit.register(_release_gate, process)
         raise SystemExit(0)
+    return False
 
 
 def _prepare_backup(source: Path, destination: Path, backup_dir: Path | None) -> Path:
@@ -319,12 +319,12 @@ def _use_fallback(
     auto_start: bool,
     options: dict[str, Any],
     confirm: Callable[[str], bool] | None = None,
-) -> None:
+) -> bool:
     if fallback is None:
         raise error
     logger.warning("GUI unavailable before installation: %s", error)
     if not auto_start and (
         confirm is None or not confirm(f"Install update in {destination}? [y]/n")
     ):
-        return
-    fallback(src_dir=source, dst_dir=destination, **options)
+        return False
+    return fallback(src_dir=source, dst_dir=destination, **options) is not False

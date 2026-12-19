@@ -57,19 +57,27 @@ def test_cancelled_window_keeps_application_running(staging, monkeypatch):
     source, destination, _ = staging
     monkeypatch.setattr(updater, "_start_gui", Mock(return_value=None))
     fallback = Mock()
-    updater.install_gui_update(
-        source, destination, fallback=fallback, confirm=lambda _prompt: False
+    assert (
+        updater.install_gui_update(
+            source, destination, fallback=fallback, confirm=lambda _prompt: False
+        )
+        is False
     )
     fallback.assert_not_called()
 
 
-def test_missing_gui_falls_back_before_any_files_are_changed(staging, monkeypatch):
+@pytest.mark.parametrize("outcome", [None, True, False])
+def test_missing_gui_falls_back_before_any_files_are_changed(
+    staging, monkeypatch, outcome
+):
     source, destination, _ = staging
     monkeypatch.setattr(
         updater, "get_updater_path", Mock(side_effect=FileNotFoundError("missing"))
     )
-    fallback = Mock()
-    updater.install_gui_update(source, destination, auto_start=True, fallback=fallback)
+    fallback = Mock(return_value=outcome)
+    assert updater.install_gui_update(
+        source, destination, auto_start=True, fallback=fallback
+    ) is (outcome is not False)
     fallback.assert_called_once_with(src_dir=source, dst_dir=destination)
     assert list(destination.iterdir()) == []
 
@@ -81,8 +89,11 @@ def test_fallback_still_requests_confirmation(staging, monkeypatch):
     )
     monkeypatch.setattr("builtins.input", lambda _prompt: "n")
     fallback = Mock()
-    updater.install_gui_update(
-        source, destination, fallback=fallback, confirm=lambda _prompt: False
+    assert (
+        updater.install_gui_update(
+            source, destination, fallback=fallback, confirm=lambda _prompt: False
+        )
+        is False
     )
     fallback.assert_not_called()
 

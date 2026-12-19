@@ -20,8 +20,8 @@ implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 > and Linux.
 
 Upgrading from an earlier release? Review the
-[0.5 migration guide](docs/guides/migrating-to-0.5.md). Version 1.0 introduces
-no further API changes beyond 0.5.1.
+[0.5 migration guide](docs/guides/migrating-to-0.5.md). Version 1.0
+retains the 0.5 public API and corrects reporting of GUI cancellation.
 
 ## 🙏 Origin and credits
 

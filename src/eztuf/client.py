@@ -218,6 +218,7 @@ class Client(tuf.ngclient.Updater):
 
         Return True when installation is handed off, or False when no update
         is available or confirmation is declined. Raise UpdateError on failure.
+        Closing the native GUI before confirmation also returns False.
         The default installer may exit the application after handoff.
 
         Note that `check_for_updates` must be called first.
@@ -591,12 +592,12 @@ class Client(tuf.ngclient.Updater):
         if skip_confirmation or (confirm is not None and confirm(confirmation_message)):
             # start a script that moves the extracted files to the app install
             # directory (overwrites existing files), then exit current process
-            install(
+            result = install(
                 src_dir=self.extract_dir,
                 dst_dir=self.app_install_dir,
                 **kwargs,
             )
-            return True
+            return result is not False
         else:
             logger.warning("Installation aborted.")
             return False

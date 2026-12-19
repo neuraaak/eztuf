@@ -44,7 +44,9 @@ client.download_and_apply_update(
 
 Python verifies/extracts the update first. The GUI confirms the operation, then
 Python exits and Rust waits for process termination before copying. Closing the
-window before confirmation keeps the application running. Set
+window before confirmation returns `False` from `download_and_apply_update()`
+and keeps the application running. Propagate this result in application wrappers;
+a normal return alone does not mean installation was accepted. Set
 `skip_confirmation=True` to accept automatically. The GUI shows actual progress,
 errors and rollback results. With an explicit argv list, the application
 restarts automatically 3 seconds after a successful installation; closing the

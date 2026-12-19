@@ -10,8 +10,12 @@ by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 - Promote the documented Python API to stable and declare
   `Development Status :: 5 - Production/Stable`.
 - Establish compatibility within 1.x, retaining existing deprecated aliases.
-- Keep runtime behavior unchanged from 0.5.1. Windows and Linux remain the
-  tested platforms; the optional Rust installer is also declared stable.
+- Return `False` when the native GUI is closed before confirmation, including
+  cancellation in the legacy fallback; preserve `SystemExit(0)` on acceptance.
+  Custom installers may return `False` to cancel, while existing `None` results
+  continue to report handoff.
+- Windows and Linux remain the tested platforms; the optional Rust installer
+  is also declared stable.
 
 Users upgrading from before 0.5 should review the
 [0.5 migration guide](guides/migrating-to-0.5.md).

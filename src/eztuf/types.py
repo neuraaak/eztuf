@@ -17,9 +17,11 @@ type PasswordProvider = Callable[[Path], str | None]
 
 
 class Installer(Protocol):
-    """Install an extracted update; custom backend options remain extensible."""
+    """Install an update; return False to cancel, None or True after handoff."""
 
-    def __call__(self, *, src_dir: Path, dst_dir: Path, **kwargs: Any) -> None: ...
+    def __call__(
+        self, *, src_dir: Path, dst_dir: Path, **kwargs: Any
+    ) -> bool | None: ...
 
 
 class RolesDict[T](TypedDict):

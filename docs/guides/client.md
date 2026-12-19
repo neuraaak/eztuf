@@ -101,10 +101,16 @@ The original python-tuf exception is retained as `__cause__`.
 
 `download_and_apply_update()` raises `eztuf.UpdateError` for download,
 preparation, extraction or installation failures. It returns `False` when
-there is no update or confirmation is declined, and `True` when a custom
-installer returns after handoff. The default installer can still exit the
-application as documented above. Catch `eztuf.EztufError` to handle either
+there is no update, confirmation is declined, the native window is closed
+before confirmation, or a custom installer returns `False`. A custom installer
+returning `None` or `True` reports a successful handoff for compatibility.
+The default installer can still exit the application as documented above. Catch `eztuf.EztufError` to handle either
 failure; these classes are also available from `eztuf.exceptions`.
+
+Callers must propagate the returned boolean instead of reporting success merely
+because the call returned normally. On GUI acceptance, `SystemExit(0)` requests
+application shutdown; Rust waits for the parent process to terminate before
+installing. Cancellation returns `False` and must leave the application running.
 
 ## Confirmation without stdin (0.5)
 

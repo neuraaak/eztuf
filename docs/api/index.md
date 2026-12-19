@@ -14,7 +14,9 @@ Linux and is accessed through the documented Python API. Private implementation
 details, including the internal Rust IPC protocol, are outside this Python API
 compatibility commitment.
 
-Version 1.0 promotes 0.5.1 without additional runtime API changes. For changes
+Version 1.0 retains the 0.5 public API and fixes GUI cancellation reporting.
+Installer callbacks may return `False` to cancel; existing callbacks returning
+`None` still report a successful handoff. For changes
 from earlier releases, see the [0.5 migration guide](../guides/migrating-to-0.5.md).
 
 ## 📦 Modules

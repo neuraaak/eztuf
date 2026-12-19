@@ -10,6 +10,7 @@
 import filecmp
 import gzip
 import io
+import json
 import logging
 import os
 import pathlib
@@ -297,6 +298,78 @@ class ClientTests(TempDirTestCase):
         self.assertEqual("#009978", call["accent"])
         self.assertFalse(call["auto_start"])
         self.assertIsNone(call["fallback"])
+
+    def test_gui_cancellation_and_acceptance_reach_the_public_api(self):
+        from eztuf import updater
+
+        binary = self.temp_dir_path / "eztuf-updater-gui"
+        binary.write_bytes(b"bundled GUI fixture")
+        for accepted in (False, True):
+            with self.subTest(accepted=accepted):
+                client = self.get_refreshed_client()
+                with patch.object(client, "refresh"):
+                    client.check_for_updates(patch=False)
+                archive = TEST_REPO_DIR / "targets" / client.new_archive_local_path.name
+                shutil.copy2(archive, client.new_archive_local_path)
+                unchanged = self.app_install_dir / "keep.txt"
+                unchanged.write_bytes(b"installed application")
+                process = Mock(returncode=None if accepted else 0)
+                process.poll.return_value = None if accepted else 0
+
+                def start_process(*_args, accepted=accepted, process=process, **kwargs):
+                    state = pathlib.Path(kwargs["cwd"]) / "state.json"
+                    state.write_text(
+                        json.dumps(
+                            {
+                                "protocol": 1,
+                                "state": "accepted" if accepted else "ready",
+                            }
+                        )
+                    )
+                    return process
+
+                with (
+                    patch.object(updater, "_active_gui", None),
+                    patch.object(updater, "get_updater_path", return_value=binary),
+                    patch.object(
+                        updater.subprocess, "Popen", side_effect=start_process
+                    ),
+                    patch.object(updater.atexit, "register") as register,
+                    patch("eztuf.client.install_update") as fallback,
+                ):
+                    if accepted:
+                        with self.assertRaises(SystemExit) as exited:
+                            client.download_and_apply_update(gui=True)
+                        self.assertEqual(0, exited.exception.code)
+                        register.assert_called_once_with(updater._release_gate, process)
+                        process.stdin.close.assert_not_called()
+                        self.assertIs(process, updater._active_gui)
+                    else:
+                        self.assertIs(False, client.download_and_apply_update(gui=True))
+                        process.stdin.close.assert_called_once()
+                        register.assert_not_called()
+                        self.assertIsNone(updater._active_gui)
+                    fallback.assert_not_called()
+                self.assertEqual(b"installed application", unchanged.read_bytes())
+                self.assertTrue(client.new_archive_local_path.is_file())
+                self.assertTrue(any(client.extract_dir.iterdir()))
+
+    def test_custom_installer_can_cancel_and_keep_legacy_none_result(self):
+        for outcome in (None, True, False):
+            with self.subTest(outcome=outcome):
+                client = self.get_refreshed_client()
+                with patch.object(client, "refresh"):
+                    client.check_for_updates(patch=False)
+                archive = TEST_REPO_DIR / "targets" / client.new_archive_local_path.name
+                shutil.copy2(archive, client.new_archive_local_path)
+                install = Mock(return_value=outcome)
+                self.assertIs(
+                    outcome is not False,
+                    client.download_and_apply_update(
+                        skip_confirmation=True, install=install
+                    ),
+                )
+                install.assert_called_once()
 
     def test_check_for_updates(self):
         client = self.get_refreshed_client()
