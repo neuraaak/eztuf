@@ -25,6 +25,7 @@ import shutil
 
 # Only the trusted bundled GUI is launched, with an argument vector and no shell.
 import subprocess  # nosec B404
+import sys
 import tempfile
 import time
 import uuid
@@ -106,14 +107,16 @@ def install_gui_update(
     fallback: Installer | None = None,
     confirm: Callable[[str], bool] | None = None,
     **legacy_options: Any,
-) -> None:
+) -> bool:
     """Install verified, extracted files with the standalone GUI.
 
     Call on the application's main thread. After GUI confirmation, this exits
     Python; Rust waits for the stdin lifetime gate AND process termination before
-    applying files. Cancellation leaves the application running. Appearance is
-    passed to the GUI; an explicit argument vector restarts the application
-    automatically after success.
+    applying files. Cancellation returns False and leaves the application running.
+    A legacy fallback returning None or True reports a successful handoff.
+    Appearance is passed to the GUI. By default, the application restarts with
+    its invocation arguments and current working directory. Supply a complete
+    restart_command argument list to override it, or [] to disable restarting.
 
     ``fallback`` is called only if the GUI cannot start, before acceptance or any
     installation writes. Unsupported legacy options also use this path. There is
@@ -124,6 +127,7 @@ def install_gui_update(
     if _active_gui is not None and _active_gui.poll() is None:
         raise RuntimeError("An accepted GUI handoff is already active")
     _validate_gui_options(theme, accent, restart_command, startup_timeout)
+    restart = _restart_command(restart_command)
     source, destination = Path(src_dir).resolve(), Path(dst_dir).resolve()
     options = dict(legacy_options)
     if not options.get("purge_dst_dir"):
@@ -132,7 +136,7 @@ def install_gui_update(
     if not options.get("as_admin"):
         options.pop("as_admin", None)
     if options:
-        _use_fallback(
+        return _use_fallback(
             RuntimeError(
                 "The Rust installer does not support these options: "
                 + ", ".join(options)
@@ -144,7 +148,6 @@ def install_gui_update(
             legacy_options,
             confirm,
         )
-        return
     backup = _prepare_backup(source, destination, backup_dir)
     try:
         binary = get_updater_path(gui=True)
@@ -160,23 +163,24 @@ def install_gui_update(
             "app_name": app_name,
             "current_version": current_version,
             "new_version": new_version,
-            "restart": restart_command or [],
+            "restart": restart,
+            "restart_cwd": str(Path.cwd()),
             "auto_start": auto_start,
         }
         request_path = job / "request.json"
         request_path.write_text(json.dumps(request), encoding="utf-8")
         process = _start_gui(executable, request_path, theme, accent, startup_timeout)
     except (OSError, GuiStartupError) as error:
-        _use_fallback(
+        return _use_fallback(
             error, fallback, source, destination, auto_start, legacy_options, confirm
         )
-        return
     if process is not None:
         # Keep the pipe open until interpreter shutdown, including if SystemExit
         # is caught or this function was incorrectly called on a worker thread.
         _active_gui = process
         atexit.register(_release_gate, process)
         raise SystemExit(0)
+    return False
 
 
 def _prepare_backup(source: Path, destination: Path, backup_dir: Path | None) -> Path:
@@ -210,6 +214,17 @@ class GuiStartupError(RuntimeError):
     """The native window failed before accepting installation ownership."""
 
 
+def _restart_command(command: list[str] | None) -> list[str]:
+    if command is not None:
+        return command.copy()
+    if not sys.executable:
+        raise ValueError("Cannot detect restart executable; provide restart_command")
+    # Frozen bootloaders expose application arguments through sys.argv. For an
+    # interpreter, orig_argv retains -m/-c, interpreter flags and the entry point.
+    argv = sys.argv if getattr(sys, "frozen", False) else sys.orig_argv
+    return [sys.executable, *argv[1:]]
+
+
 def _validate_gui_options(
     theme: Theme, accent: str, restart_command: list[str] | None, startup_timeout: float
 ) -> None:
@@ -221,11 +236,12 @@ def _validate_gui_options(
         raise ValueError("startup_timeout must be positive and finite")
     if restart_command is not None and (
         not isinstance(restart_command, list)
-        or not restart_command
         or any(not isinstance(arg, str) or "\0" in arg for arg in restart_command)
-        or not restart_command[0]
+        or (bool(restart_command) and not restart_command[0])
     ):
-        raise ValueError("restart_command must be a nonempty list of arguments")
+        raise ValueError(
+            "restart_command must be a list of arguments with a nonempty executable"
+        )
 
 
 def _start_gui(
@@ -319,12 +335,12 @@ def _use_fallback(
     auto_start: bool,
     options: dict[str, Any],
     confirm: Callable[[str], bool] | None = None,
-) -> None:
+) -> bool:
     if fallback is None:
         raise error
     logger.warning("GUI unavailable before installation: %s", error)
     if not auto_start and (
         confirm is None or not confirm(f"Install update in {destination}? [y]/n")
     ):
-        return
-    fallback(src_dir=source, dst_dir=destination, **options)
+        return False
+    return fallback(src_dir=source, dst_dir=destination, **options) is not False

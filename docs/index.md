@@ -14,10 +14,13 @@
 [python-tuf](https://github.com/theupdateframework/python-tuf), the reference
 implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
-!!! warning "Status: alpha"
-    0.1.0 is the first functional release: the port of tufup to python-tuf 7
-    is complete. The API may still change before 1.0. See the
-    [roadmap](roadmap.md).
+!!! info "Status: stable"
+    Version 1.0 establishes the [documented Python API](api/index.md) as stable
+    for the 1.x series. Python 3.13+ is tested on Windows and Linux; macOS CI
+    remains deferred. The optional Rust installer is stable on Windows and Linux.
+    When upgrading from earlier releases, review the
+    [0.5 migration guide](guides/migrating-to-0.5.md). Version 1.0
+    retains the 0.5 public API and corrects reporting of GUI cancellation.
 
 ## 🚀 Quick start
 

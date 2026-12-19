@@ -40,7 +40,8 @@ def metadata(rolename, length, version=None):
 client._download_metadata = metadata
 assert client.check_for_updates(patch=False) is not None
 try:
-    client.download_and_apply_update(gui=True, skip_confirmation=True, gui_fallback=False)
+    client.download_and_apply_update(gui=True, skip_confirmation=True, gui_fallback=False,
+        restart_command=[])
 except SystemExit:
     time.sleep(0.5)
     assert (root / "app" / sys.argv[4]).read_bytes() == b"old"

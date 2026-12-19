@@ -101,10 +101,16 @@ The original python-tuf exception is retained as `__cause__`.
 
 `download_and_apply_update()` raises `eztuf.UpdateError` for download,
 preparation, extraction or installation failures. It returns `False` when
-there is no update or confirmation is declined, and `True` when a custom
-installer returns after handoff. The default installer can still exit the
-application as documented above. Catch `eztuf.EztufError` to handle either
+there is no update, confirmation is declined, the native window is closed
+before confirmation, or a custom installer returns `False`. A custom installer
+returning `None` or `True` reports a successful handoff for compatibility.
+The default installer can still exit the application as documented above. Catch `eztuf.EztufError` to handle either
 failure; these classes are also available from `eztuf.exceptions`.
+
+Callers must propagate the returned boolean instead of reporting success merely
+because the call returned normally. On GUI acceptance, `SystemExit(0)` requests
+application shutdown; Rust waits for the parent process to terminate before
+installing. Cancellation returns `False` and must leave the application running.
 
 ## Confirmation without stdin (0.5)
 
@@ -118,6 +124,15 @@ uses the callback too. A terminal application can opt in explicitly:
 ```python
 client.download_and_apply_update(confirm=lambda prompt: input(prompt) in {"", "y"})
 ```
+
+## Restart after a native GUI update
+
+With `gui=True`, a successful update restarts the application with its original
+command and launch arguments by default. The working directory at handoff is
+preserved. Set `restart_command=[executable, *arguments]` to replace the complete
+command, or `restart_command=[]` to disable relaunch. See
+[native GUI installation](../api/reference/updater.md#install-with-the-native-gui)
+for examples and Python script/module invocation handling.
 
 ## Conservative archive cache retention
 

@@ -14,8 +14,14 @@
 [python-tuf](https://github.com/theupdateframework/python-tuf), the reference
 implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
-> **Status: alpha.** 0.1.0 is the first functional release: the port of tufup
-> to python-tuf 7 is complete. The API may still change before 1.0.
+> **Status: stable.** Version 1.0 establishes the documented Python API as
+> stable for the 1.x series. Python 3.13+ is tested on Windows and Linux;
+> macOS CI remains deferred. The optional Rust installer is stable on Windows
+> and Linux.
+
+Upgrading from an earlier release? Review the
+[0.5 migration guide](docs/guides/migrating-to-0.5.md). Version 1.0
+retains the 0.5 public API and corrects reporting of GUI cancellation.
 
 ## 🙏 Origin and credits
 
@@ -75,7 +81,7 @@ uv sync --group dev
 uv run poe check
 ```
 
-The experimental standalone Rust installer lives in
+The stable standalone Rust installer lives in
 [src/updater/](https://github.com/neuraaak/eztuf/tree/main/src/updater). It has its own
 build and tests. Select it from the Python client with
 `client.download_and_apply_update(gui=True)`. An optional

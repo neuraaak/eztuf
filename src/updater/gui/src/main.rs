@@ -23,6 +23,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_resizable(false);
     let native = eframe::NativeOptions {
         viewport,
+        centered: true,
         ..Default::default()
     };
     eframe::run_native(

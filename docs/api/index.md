@@ -3,6 +3,22 @@
 Curated index of the public `eztuf` API. Modules prefixed with `_` are
 internal and not part of the API.
 
+## Compatibility policy
+
+Starting with 1.0, documented public Python imports, signatures and behavior
+are stable within the 1.x series. Patch releases correct defects; minor releases
+add compatible functionality. Incompatible public API changes require a new
+major version. Deprecated compatibility aliases remain available in 1.x, with
+their existing warnings. The optional Rust installer is stable on Windows and
+Linux and is accessed through the documented Python API. Private implementation
+details, including the internal Rust IPC protocol, are outside this Python API
+compatibility commitment.
+
+Version 1.0 retains the 0.5 public API and fixes GUI cancellation reporting.
+Installer callbacks may return `False` to cancel; existing callbacks returning
+`None` still report a successful handoff. For changes
+from earlier releases, see the [0.5 migration guide](../guides/migrating-to-0.5.md).
+
 ## 📦 Modules
 
 | Component                             | Description                                                    | Page                                       |
