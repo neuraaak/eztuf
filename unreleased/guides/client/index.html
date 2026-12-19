@@ -896,6 +896,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#handling-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Handling failures
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1679,6 +1690,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#handling-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Handling failures
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1841,6 +1863,16 @@ unrelated files.</p>
 <h2 id="result">✅ Result<a class="headerlink" href="#result" title="Anchor link to this section">&para;</a></h2>
 <p>The application checks the repository, downloads verified updates (patches
 when possible) and installs them.</p>
+<h2 id="handling-failures">Handling failures<a class="headerlink" href="#handling-failures" title="Anchor link to this section">&para;</a></h2>
+<p><code>check_for_updates()</code> raises <code>eztuf.RepositoryError</code> if metadata refresh fails
+with <code>refresh_required=True</code>. With the default <code>False</code>, it returns <code>None</code>.
+The original python-tuf exception is retained as <code>__cause__</code>.</p>
+<p><code>download_and_apply_update()</code> raises <code>eztuf.UpdateError</code> for download,
+preparation, extraction or installation failures. It returns <code>False</code> when
+there is no update or confirmation is declined, and <code>True</code> when a custom
+installer returns after handoff. The default installer can still exit the
+application as documented above. Catch <code>eztuf.EztufError</code> to handle either
+failure; these classes are also available from <code>eztuf.exceptions</code>.</p>
 
 
 

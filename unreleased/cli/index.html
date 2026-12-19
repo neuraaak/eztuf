@@ -1467,6 +1467,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        docs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#init" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1605,7 +1616,7 @@
 repository configuration (<code>.tufup-repo-config</code>) in the current directory, so
 run it from the folder where <code>eztuf init</code> was run. <code>python -m eztuf</code> works
 too.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>eztuf [-h] [-v] {init,targets,keys,sign,migrate-keys} ...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>eztuf [-h] [-v] {docs,init,targets,keys,sign,migrate-keys} ...
 </span></code></pre></div>
 <table>
 <thead>
@@ -1627,6 +1638,11 @@ too.</p>
 </table>
 <p>Every command that signs takes <code>key_dirs</code>: one or more directories searched
 recursively for private keys.</p>
+<h2 id="docs">docs<a class="headerlink" href="#docs" title="Anchor link to this section">&para;</a></h2>
+<p><code>eztuf docs</code> opens <code>https://neuraaak.github.io/eztuf/&lt;version&gt;/</code>, using the
+installed package version. If no browser is available, it prints the same URL.
+The matching docs must already be published; there is no fallback to <code>latest</code>
+or <code>unreleased</code>. This command does not require repository configuration.</p>
 <h2 id="init">⚙️ init<a class="headerlink" href="#init" title="Anchor link to this section">&para;</a></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>eztuf init [-d]
 </span></code></pre></div>

@@ -1838,6 +1838,68 @@ against signed repository metadata before it is used. Ported from tufup 0.9.0
 
 
 
+<h4 id="eztuf.client.RepositoryError" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RepositoryError</span>
+
+
+<a href="#eztuf.client.RepositoryError" class="headerlink" title="Anchor link to this section">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="eztuf.exceptions.EztufError">EztufError</span></code></p>
+
+
+
+        <p>Required repository metadata could not be refreshed.</p>
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h4 id="eztuf.client.UpdateError" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">UpdateError</span>
+
+
+<a href="#eztuf.client.UpdateError" class="headerlink" title="Anchor link to this section">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="eztuf.exceptions.EztufError">EztufError</span></code></p>
+
+
+
+        <p>An update could not be downloaded, prepared or installed.</p>
+
+
+
+
+
+
+
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h4 id="eztuf.client.Client" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">Client</span>
 
@@ -2000,12 +2062,15 @@ that directory, which is passed to the installer as <code>src_dir</code>.</p>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">gui_fallback</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">restart_command</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Download and apply available updates.</p>
+<p>Return True when installation is handed off, or False when no update
+is available or confirmation is declined. Raise UpdateError on failure.
+The default installer may exit the application after handoff.</p>
 <p>Note that <code>check_for_updates</code> must be called first.</p>
 <p>Set <code>gui=True</code> for the standalone Rust installer. Python still verifies
 and extracts targets first; the GUI confirms installation and waits for
@@ -2057,7 +2122,9 @@ cause unrelated files and folders to be deleted.
     <div class="doc doc-contents ">
 
         <p>Check if any updates are available, based on current app version.</p>
-<p>Returns latest archive meta, if a new archive is found.</p>
+<p>Returns latest archive meta, if a new archive is found.
+Raises RepositoryError if refreshing metadata fails and refresh_required
+is True. Otherwise a refresh failure returns None.</p>
 <p>Final releases are always included. Pre-releases are excluded by
 default. If <code>pre</code> is specified, pre-releases are included, down to
 the specified level. Pre-release identifiers follow the PEP440
