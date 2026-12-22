@@ -1,10 +1,21 @@
 # Examples
 
-Two runnable scripts in the
+Write the code for your own project, or run the two example scripts.
+
+## 🧩 Build your own example { #build-your-own-example }
+
+Pick a task, set the options and copy the result. Fields start with the
+defaults of the current API, so the code only shows what you change.
+
+--8<-- "includes/example-generator.md"
+
+## 📂 Runnable scripts
+
+Two scripts in the
 [`examples/`](https://github.com/neuraaak/eztuf/tree/main/examples) folder of
 the repository, ported from tufup. Run them from a clone of eztuf.
 
-## 🏗️ Repository workflow
+### 🏗️ Repository workflow
 
 [`examples/repo/repo_workflow_example.py`](https://github.com/neuraaak/eztuf/blob/main/examples/repo/repo_workflow_example.py)
 creates a complete example repository: key pairs (two root keys with a
@@ -20,7 +31,7 @@ to keep a key unencrypted. The output goes to `examples/repo/` (ignored by
 git): `.tufup-repo-config`, `keystore/` and `repository/`. Delete them before
 running the script again.
 
-### Regenerating the test data
+#### Regenerating the test data
 
 The same script regenerates the test data in `tests/data`, which is never
 edited by hand. Set `UPDATE_TEST_DATA` to `keys`, `metadata`, `targets` or
@@ -33,7 +44,7 @@ UPDATE_TEST_DATA=all uv run python examples/repo/repo_workflow_example.py
 In that mode no key is encrypted and metadata expires in 10,000 days, so the
 test suite runs without prompts.
 
-## 📱 Client application
+### 📱 Client application
 
 [`examples/client/example_app.py`](https://github.com/neuraaak/eztuf/blob/main/examples/client/example_app.py)
 is a minimal app at version 1.0 that updates itself from the example

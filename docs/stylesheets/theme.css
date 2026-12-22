@@ -1,0 +1,334 @@
+/* Eztuf theme: what differs from the other ez* sites (see ez-base.css). */
+
+:root {
+  --ez-primary: #0b7a55;
+  --ez-secondary: #3f51b5;
+  --ez-button: linear-gradient(100deg, #0b7a55, #3f51b5);
+  --ez-terminal-accent: #7ff0c5;
+  --ez-warning: #a34a00;
+  --ez-soft: color-mix(in srgb, var(--ez-primary) 14%, transparent);
+}
+
+[data-md-color-scheme="slate"] {
+  --ez-primary: #3ddc9f;
+  --ez-secondary: #8fa2ff;
+  --ez-warning: #ffb066;
+  --ez-soft: color-mix(in srgb, var(--ez-primary) 14%, transparent);
+}
+
+/* ---- Hero background ---- */
+
+/* Metadata files and their digests, as eztuf checks them, around the title: the
+   last mask keeps them away from the text. */
+.ez-hero::before {
+  --lines:
+    "1.root.json       sha256 b1d1814dd9099b89f2e4d0ef83fea6b642ae0245eebcb11e351933fe712e50ed  b68f4ac0b2ab283e141546178a06e93f8a578aa0cfaa3f3bdba74f99d2f05cac\A"
+    "1.timestamp.json  sha256 161be9f7346b0efd8f9deaf93329b09b0a29060579204026227ef4fcae24ed1d  f1b47096631ed0c815e5987e23ef89e9579f82517c54261f7c15c1863a731a68\A"
+    "1.snapshot.json   sha256 5f793b6521d3e308500b05fd3623a8438b5e8c2805a29cab1b0b53b262c92573  2036e0605cd67c93055ea2f2bf647adbf5329cb725c22cf3334570df18f45868\A"
+    "1.targets.json    sha256 e214e2f5f0cfbb081fa7b4336905ccc0f847742365a9ec0ce699c83c1c286514  b1689efb560950017e13a191b93f402a27538e32addb265b39eb68506e6eb225\A"
+    "2.root.json       sha256 78989fbb463c5b5c18371fba4aa3681c80bd31a5187f99689b03dbd98f22c47f  32ed10dacf20e129b6d24c380c38b63e58a0e14fbae1511546023c60c240f526\A"
+    "2.timestamp.json  sha256 efc85c6431722cebbe8d8a3d48eeb532a61a4ff2ee0dd6381415776118988de3  5f98ae18fb588c97752ee9d8e532432ab0ce8c5a4e5aaaf9f0d2e6a28bee40d4\A"
+    "2.snapshot.json   sha256 886a8ec07c83a683e7e1b9d3811a52c829e5459ab5387c7a932dbbcbd2161cd4  8ba71a955c59f52698be88527fa967a714d67e016265f99b07f0d162cc1de318\A"
+    "2.targets.json    sha256 c7105f2af0ef97c17b22d760f8431dce8eb12f56c1a4d70e56f7cb581d8a0334  d968187d1cf9b84e6e7cf8cf1b5e8e0072ce62d4ed196e2b8bcab1976dd7edd9";
+  color: var(--ez-primary);
+  content: var(--lines);
+  content: var(--lines) / "";
+  font: 0.85rem/2.6 var(--md-code-font-family, monospace);
+  inset: 0.6rem auto auto 50%;
+  mask-image: linear-gradient(100deg, #0005 40%, #000 50%, #0005 60%),
+    radial-gradient(farthest-side, #000 65%, transparent),
+    radial-gradient(22rem 11rem at 50% 42%, #0000 60%, #000);
+  mask-composite: intersect;
+  mask-size: 300% 100%, 100% 100%, 100% 100%;
+  mask-position: 50% 0, 0 0, 0 0;
+  opacity: 0.7;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: pre;
+  z-index: -1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ez-hero::before {
+    animation: ez-read 9s linear infinite;
+  }
+}
+
+@keyframes ez-read {
+  from { mask-position: 100% 0, 0 0, 0 0; }
+  to { mask-position: 0 0, 0 0, 0 0; }
+}
+
+/* ---- Demo ---- */
+
+@container (min-width: 45rem) {
+  .ez-demo__stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+
+.ez-demo__controls {
+  margin-top: 0.8rem;
+}
+
+.md-typeset .ez-terminal {
+  --ez-line: #ffffff24;
+  display: flex;
+  flex-direction: column;
+}
+
+.md-typeset .ez-window.ez-terminal pre {
+  color: #c9d0ec;
+  flex: 1 1 0;
+  font-size: 0.62rem;
+  line-height: 1.65;
+  min-height: 17rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0.7rem 0.9rem;
+  position: relative;
+  white-space: pre-wrap;
+}
+
+.ez-terminal pre:focus-visible {
+  outline: 0.1rem solid var(--ez-terminal-accent);
+  outline-offset: -0.15rem;
+}
+
+.ez-command {
+  color: #fff;
+  font-weight: 700;
+}
+
+.ez-typed {
+  color: #ffd580;
+}
+
+.ez-command,
+.ez-demo__prompt {
+  transition: background-color 0.3s;
+}
+
+.ez-step--lit > :is(.ez-demo__prompt, .ez-command) {
+  background-color: color-mix(in srgb, var(--ez-terminal-accent) 30%, transparent);
+}
+
+::highlight(ez-demo-pending) {
+  background-color: transparent;
+  color: transparent;
+}
+
+.ez-caret {
+  animation: ez-blink 1s steps(1) infinite;
+  background-color: var(--ez-terminal-accent);
+  height: 0.85rem;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 0.35rem;
+}
+
+.ez-caret[hidden] {
+  display: none;
+}
+
+@keyframes ez-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* While the demo is live, all states share one cell so nothing jumps. */
+.ez-states {
+  display: grid;
+}
+
+.ez-state {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0.8rem;
+}
+
+.ez-demo--live .ez-state:not(.ez-state--current) {
+  visibility: hidden;
+}
+
+/* What the current command created or changed. */
+.ez-demo--live .ez-state--current .ez-changed {
+  animation: ez-land 0.6s var(--ez-ease) backwards;
+}
+
+.ez-demo--live .ez-role:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.ez-demo--live .ez-role:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.ez-demo--live .ez-role:nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+.md-typeset ol.ez-chain {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+}
+
+.md-typeset ol.ez-chain .ez-role {
+  border: 0.05rem dashed var(--ez-line);
+  border-radius: 0.5rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.56rem;
+  line-height: 1.5;
+  margin: 0;
+  padding: 0.5rem;
+  position: relative;
+}
+
+.md-typeset ol.ez-chain .ez-role--signed {
+  background-color: var(--ez-soft);
+  border: 0.05rem solid color-mix(in srgb, var(--ez-primary) 55%, transparent);
+}
+
+.ez-role :is(strong, span) {
+  display: block;
+}
+
+.ez-role strong {
+  color: var(--md-default-fg-color);
+  font-size: 0.64rem;
+}
+
+.ez-role b {
+  color: var(--ez-primary);
+  font-size: 0.9rem;
+}
+
+/* The link to the next role. */
+.ez-role:not(:last-child)::after {
+  background-color: var(--ez-line);
+  content: "";
+  height: 0.1rem;
+  left: calc(100% + 0.1rem);
+  position: absolute;
+  top: 50%;
+  width: 0.8rem;
+}
+
+.ez-role--signed:not(:last-child)::after {
+  background-color: var(--ez-primary);
+}
+
+@container (max-width: 30rem) {
+  .md-typeset ol.ez-chain {
+    gap: 0.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ez-role::after {
+    display: none;
+  }
+}
+
+.md-typeset .ez-files {
+  font: 0.58rem/1.6 var(--md-code-font-family, monospace);
+  margin: 0.9rem 0 0;
+}
+
+.md-typeset .ez-files dt {
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset dl.ez-files dd {
+  margin: 0.1rem 0 0.5rem;
+}
+
+.md-typeset dl.ez-files ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+}
+
+.md-typeset dl.ez-files ul li {
+  background-color: var(--md-code-bg-color);
+  border-radius: 0.25rem;
+  margin: 0;
+  padding: 0 0.35rem;
+}
+
+.md-typeset .ez-demo--live .ez-files li.ez-changed {
+  background-color: var(--ez-soft);
+  box-shadow: 0 0 0 0.05rem var(--ez-primary);
+}
+
+.md-typeset .ez-demo--live .ez-chain .ez-role.ez-changed {
+  box-shadow: 0 0 0 0.1rem var(--ez-primary);
+}
+
+@keyframes ez-land {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.94);
+  }
+}
+
+/* The transcript is one text that wraps, not a list of lines. */
+.ez-terminal pre > :is(.ez-step, span:not([class])) {
+  display: inline;
+  min-width: 0;
+  padding: 0;
+}
+
+/* ---- Example generator ---- */
+
+.md-typeset .ez-generator__groups {
+  margin-bottom: 0.6rem;
+}
+
+/* Short choices and key settings: several of them fit on a row. */
+.ez-generator__options fieldset {
+  grid-column: auto;
+}
+
+/* An odd number of tasks: the last one takes the row. */
+@container (max-width: 44.99rem) {
+  .ez-generator__cases label:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.ez-text input[type="color"] {
+  cursor: pointer;
+  padding: 0.2rem;
+}
+
+.ez-text input:invalid {
+  border-color: var(--ez-warning);
+  outline: 0.05rem solid var(--ez-warning);
+}
+
+.ez-text:has(:invalid)::after {
+  color: var(--ez-warning);
+  content: "Not valid here: the default is used.";
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.4;
+  margin-top: 0.2rem;
+}
+
+.ez-note--warning::before {
+  color: var(--ez-warning);
+  content: "Security: ";
+  font-weight: 700;
+}
+
+.md-typeset .ez-note--warning {
+  border-color: var(--ez-warning);
+}

@@ -154,6 +154,7 @@ test-fast = "pytest -n auto -m 'not slow'"
 docs = "zensical serve"
 docs-build = "zensical build --clean --strict"
 docs-coverage = "pytest --cov=src/eztuf --cov-report=html:docs/coverage/report --cov-report=xml -q"
+docs-widgets = "python .scripts/dev/generate_docs_widgets.py"
 graph = "python .scripts/dev/generate_architecture_graph.py"
 version = "python .scripts/dev/update_version.py"
 read-version = '''python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text(encoding='utf-8'))['project']['version'])"'''

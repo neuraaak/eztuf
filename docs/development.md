@@ -67,6 +67,15 @@ uv run poe docs-build   # strict build, fails on any warning
 uv run poe docs         # local preview server
 ```
 
+The [release demo](getting-started.md#3-see-a-release-cycle) and the
+[example generator](examples/index.md#build-your-own-example) are generated in
+`includes/` from the `eztuf` command and the library defaults. A test fails
+while they are out of date. Regenerate them with:
+
+```bash
+uv run poe docs-widgets
+```
+
 ## Rust and test prerequisites
 
 Install rustup to use the exact toolchain in `rust-toolchain.toml`. The
