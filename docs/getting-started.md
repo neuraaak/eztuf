@@ -30,7 +30,18 @@ import eztuf
 print(eztuf.__version__)
 ```
 
-### 3. Pick your side
+### 3. See a release cycle
+
+Four commands create a repository, publish two releases and renew a signature.
+The panel shows the signed metadata and the files found on disk after each one.
+
+--8<-- "includes/release-demo.md"
+
+This is a real run of the `eztuf` command, with the folder path shortened. The
+root key gets a password, which the terminal does not show.
+{ .ezt-caption }
+
+### 4. Pick your side
 
 - **Publishing updates**: read the [Concepts](concepts/index.md), then the
   [Repository workflow](guides/repository.md).
@@ -39,5 +50,6 @@ print(eztuf.__version__)
 
 ## ✅ Result
 
-eztuf is installed, and the [examples](examples/index.md) let you run a
-complete repository and client locally.
+eztuf is installed. Next, [write the code for your own
+project](examples/index.md#build-your-own-example), or run a complete
+repository and client locally with the [examples](examples/index.md).

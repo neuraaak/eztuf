@@ -23,6 +23,9 @@ expiration delays and the signature thresholds. It saves the answers in
 `.tufup-repo-config` in the current directory, creates the key pairs and
 publishes the first root metadata.
 
+To choose roles, keys and thresholds in a form and see the resulting file, use
+the [example generator](../examples/index.md#build-your-own-example).
+
 The same configuration can be created from Python:
 
 ```python

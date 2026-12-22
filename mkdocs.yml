@@ -167,6 +167,12 @@ markdown_extensions:
       repo_url_shorthand: true
       user: neuraaak
       repo: eztuf
+  # Hovering an internal link shows the section it points to.
+  - zensical.extensions.preview:
+      targets:
+        include:
+          - "*.md"
+          - "**/*.md"
   - pymdownx.keys
   - pymdownx.mark
   - pymdownx.smartsymbols
@@ -208,6 +214,9 @@ extra_javascript:
   - javascripts/vendor/tablesort.min.js
   - javascripts/vendor/tablesort.number.min.js
   - javascripts/tablesort.js
+  - javascripts/hero.js
+  - javascripts/release-demo.js
+  - javascripts/example-generator.js
 
 copyright: >
   Copyright &copy; 2026 Neuraaak -

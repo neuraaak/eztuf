@@ -42,6 +42,22 @@ Steps in bold are covered by eztuf: `eztuf.repo` and the `eztuf` command line
 on the repository side, `eztuf.client` on the client side. Uploading is up to
 you, because it depends on your server.
 
+```mermaid
+sequenceDiagram
+    participant R as Repository tools
+    participant S as Update server
+    participant C as Application
+    R->>R: Create archive and patch
+    R->>R: Sign targets, snapshot, timestamp
+    R->>S: Upload metadata and targets
+    C->>S: Request timestamp, snapshot, targets
+    S-->>C: Signed metadata
+    C->>C: Check signatures, versions, expiry
+    C->>S: Request patches, or the archive
+    S-->>C: Target files
+    C->>C: Check size and hash, then install
+```
+
 eztuf does not care how the application is bundled: a plain Python script, a
 PyInstaller bundle or any other folder of files. It moves bundles from the
 repository to the installation directory, securely.
