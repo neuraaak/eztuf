@@ -298,6 +298,8 @@
       
         
       
+        
+      
     
     
     
@@ -672,6 +674,8 @@
       
         
       
+        
+      
     
     
     
@@ -812,6 +816,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1604,8 +1635,14 @@
 
 <h1 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Anchor link to this section">&para;</a></h1>
 <h2 id="current-state">📍 Current state<a class="headerlink" href="#current-state" title="Anchor link to this section">&para;</a></h2>
-<p>The port of tufup 0.9.0 to python-tuf 7 is complete and shipped as 0.1.0: code,
-test suite, key migration, documentation and examples.</p>
+<p>Version 1.0 establishes a stable documented Python API after the python-tuf 7
+port, explicit library interactions, type annotations, packaging corrections
+and conservative archive cache retention. Windows and Linux CI cover Python
+3.13–3.15, native updater builds and distribution verification.</p>
+<p>The optional Rust installer is stable on Windows and Linux. Windows operation
+was manually validated by the maintainer with version 0.4; a fresh test on the
+1.0 release branch is planned during review. See the
+<a href="../api/#compatibility-policy">API compatibility policy</a>.</p>
 <h2 id="tufup-port-010">✅ tufup port (0.1.0)<a class="headerlink" href="#tufup-port-010" title="Anchor link to this section">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Port the tufup code base to eztuf.</li>
@@ -1618,7 +1655,9 @@ test suite, key migration, documentation and examples.</p>
 </ul>
 <h2 id="next-steps">🧭 Next steps<a class="headerlink" href="#next-steps" title="Anchor link to this section">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Run the test matrix on macOS again.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Run the test matrix on macOS again (<a href="https://github.com/neuraaak/eztuf/issues/23">#23</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Add a terminal demo and an interactive configuration generator
+  (<a href="https://github.com/neuraaak/eztuf/issues/34">#34</a>).</li>
 </ul>
 <p>Progress is tracked in the
 <a href="https://github.com/neuraaak/eztuf/issues">issues</a> of the repository.</p>

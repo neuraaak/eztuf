@@ -300,6 +300,8 @@
       
         
       
+        
+      
     
     
     
@@ -674,6 +676,8 @@
       
         
       
+        
+      
     
     
     
@@ -852,6 +856,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#explicit-interaction-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Explicit interaction (0.5)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -930,6 +945,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1645,6 +1687,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#explicit-interaction-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Explicit interaction (0.5)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1688,6 +1741,8 @@
   
     
     
+      
+        
       
         
       
@@ -1800,6 +1855,19 @@ holder's system until the root threshold is met.</p>
 <p>The repository holds signed metadata and the archives and patches of each
 release, ready to serve over HTTP(S). See the
 <a href="../../cli/">CLI reference</a> for every command and option.</p>
+<h2 id="explicit-interaction-05">Explicit interaction (0.5)<a class="headerlink" href="#explicit-interaction-05" title="Anchor link to this section">&para;</a></h2>
+<p>The library does not read stdin. <code>Keys</code> and <code>Roles</code> accept <code>create_dirs=True</code>
+when their directories should be created. <code>Repository.initialize()</code> still
+creates its repository directories explicitly. Existing key pairs are retained
+by <code>Keys.create()</code>; <code>Keys.create_key_pair(..., overwrite=True)</code> explicitly permits
+replacement. An existing archive is reused unless <code>overwrite=True</code> is passed to
+<code>make_gztar_archive()</code> or <code>Repository.add_bundle()</code>.</p>
+<p>For encrypted keys, pass <code>password=</code> to <code>Keys.create_key_pair()</code>, <code>load_signer()</code>
+or <code>Roles.sign_role()</code>. Repository initialization/signing/publishing and
+<code>Keys.create()</code> accept <code>password_provider(path)</code>; it returns a password or
+<code>None</code> for an unencrypted key. <code>migrate_keys()</code> also requires this callback
+when converting encrypted legacy files. Passwords and callbacks are never saved
+in repository configuration. The CLI continues to ask its interactive questions.</p>
 
 
 

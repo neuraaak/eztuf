@@ -298,6 +298,8 @@
       
         
       
+        
+      
     
     
     
@@ -672,6 +674,8 @@
       
         
       
+        
+      
     
     
     
@@ -812,6 +816,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1487,6 +1518,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#distribution-contents-and-native-inventories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distribution contents and native inventories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1718,6 +1760,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#distribution-contents-and-native-inventories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Distribution contents and native inventories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1823,6 +1876,32 @@ binaries, and workflow <code>03</code> publishes those exact artifacts with OIDC
 </span></code></pre></div>
 <p>This performs a production upload after the workflow's validation gates.
 Use <code>tag_action=preview</code> on a branch for build-only validation.</p>
+<h2 id="distribution-contents-and-native-inventories">Distribution contents and native inventories<a class="headerlink" href="#distribution-contents-and-native-inventories" title="Anchor link to this section">&para;</a></h2>
+<p>The wheel bundles Windows x86_64 and Linux x86_64/glibc updater executables.
+Other platforms can use the Python APIs and supported legacy installers, but
+<code>get_updater_path()</code> has no bundled binary for macOS, ARM or musl Linux.</p>
+<p>The sdist includes the same prebuilt binaries when present, both Rust crates'
+manifests, lockfiles and source directories, the pinned toolchain and the Python
+build hook. It deliberately omits test fixtures/keys, CI scripts, development
+tracking files and <code>uv.lock</code>. Hatchling also retains <code>.gitignore</code> for source
+rebuild selection. Build a wheel from the sdist with <code>uv build --wheel</code>; to
+rebuild native executables first, install rustup and the GUI system libraries
+listed in CONTRIBUTING, then use:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--manifest-path<span class="w"> </span>src/updater/Cargo.toml
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>--locked<span class="w"> </span>--manifest-path<span class="w"> </span>src/updater/gui/Cargo.toml
+</span></code></pre></div>
+<p>Place the resulting CLI and GUI executables in <code>bin/&lt;target&gt;/</code>, alongside their
+SHA-256 sidecars, before building the Python wheel. CI performs this assembly
+and verifies every supported target before publication. Source builds do not
+automatically cross-compile missing platforms.</p>
+<p>Every non-editable wheel contains <code>eztuf-updater.cdx.json</code> and
+<code>eztuf-updater-gui.cdx.json</code> in <code>.dist-info/sboms/</code> (PEP 770), covered by RECORD.
+The build hook deterministically generates CycloneDX 1.6 inventories from both
+Cargo locks, including package URLs, registry checksums and dependency edges.
+These inventories cover all locked features, development and target-specific
+dependencies; they are not a claim that every component is linked into every
+binary. A wheel rebuilt from the sdist regenerates the same inventories. The
+build hook needs Hatchling 1.33 or later; runtime dependencies are unchanged.</p>
 
 
 

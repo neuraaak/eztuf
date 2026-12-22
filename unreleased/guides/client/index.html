@@ -300,6 +300,8 @@
       
         
       
+        
+      
     
     
     
@@ -674,6 +676,8 @@
       
         
       
+        
+      
     
     
     
@@ -907,6 +911,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#confirmation-without-stdin-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Confirmation without stdin (0.5)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#restart-after-a-native-gui-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Restart after a native GUI update
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conservative-archive-cache-retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Conservative archive cache retention
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -958,6 +995,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1701,6 +1765,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#confirmation-without-stdin-05" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Confirmation without stdin (0.5)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#restart-after-a-native-gui-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Restart after a native GUI update
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conservative-archive-cache-retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Conservative archive cache retention
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1744,6 +1841,8 @@
   
     
     
+      
+        
       
         
       
@@ -1869,10 +1968,51 @@ with <code>refresh_required=True</code>. With the default <code>False</code>, it
 The original python-tuf exception is retained as <code>__cause__</code>.</p>
 <p><code>download_and_apply_update()</code> raises <code>eztuf.UpdateError</code> for download,
 preparation, extraction or installation failures. It returns <code>False</code> when
-there is no update or confirmation is declined, and <code>True</code> when a custom
-installer returns after handoff. The default installer can still exit the
-application as documented above. Catch <code>eztuf.EztufError</code> to handle either
+there is no update, confirmation is declined, the native window is closed
+before confirmation, or a custom installer returns <code>False</code>. A custom installer
+returning <code>None</code> or <code>True</code> reports a successful handoff for compatibility.
+The default installer can still exit the application as documented above. Catch <code>eztuf.EztufError</code> to handle either
 failure; these classes are also available from <code>eztuf.exceptions</code>.</p>
+<p>Callers must propagate the returned boolean instead of reporting success merely
+because the call returned normally. On GUI acceptance, <code>SystemExit(0)</code> requests
+application shutdown; Rust waits for the parent process to terminate before
+installing. Cancellation returns <code>False</code> and must leave the application running.</p>
+<h2 id="confirmation-without-stdin-05">Confirmation without stdin (0.5)<a class="headerlink" href="#confirmation-without-stdin-05" title="Anchor link to this section">&para;</a></h2>
+<p>Library calls never prompt. Pass <code>confirm=callback</code> to
+<code>download_and_apply_update()</code>; the callback receives the question and returns a
+boolean. Without a callback, an unconfirmed legacy installation returns <code>False</code>.
+Use <code>skip_confirmation=True</code> only when the application has already obtained
+approval. The native GUI keeps its own confirmation window; a legacy fallback
+uses the callback too. A terminal application can opt in explicitly:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">client</span><span class="o">.</span><span class="n">download_and_apply_update</span><span class="p">(</span><span class="n">confirm</span><span class="o">=</span><span class="k">lambda</span> <span class="n">prompt</span><span class="p">:</span> <span class="nb">input</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">})</span>
+</span></code></pre></div>
+<h2 id="restart-after-a-native-gui-update">Restart after a native GUI update<a class="headerlink" href="#restart-after-a-native-gui-update" title="Anchor link to this section">&para;</a></h2>
+<p>With <code>gui=True</code>, a successful update restarts the application with its original
+command and launch arguments by default. The working directory at handoff is
+preserved. Set <code>restart_command=[executable, *arguments]</code> to replace the complete
+command, or <code>restart_command=[]</code> to disable relaunch. See
+<a href="../../api/reference/updater/#install-with-the-native-gui">native GUI installation</a>
+for examples and Python script/module invocation handling.</p>
+<h2 id="conservative-archive-cache-retention">Conservative archive cache retention<a class="headerlink" href="#conservative-archive-cache-retention" title="Anchor link to this section">&para;</a></h2>
+<p>After <code>check_for_updates()</code> successfully refreshes trusted metadata, eztuf may
+remove cached archives <strong>strictly older than the application's reported current
+version</strong>. A candidate must belong to this application, appear in the trusted
+top-level targets metadata, and still match its signed length and hashes.
+The cache filename follows python-tuf's URL-encoded target-path convention.</p>
+<p>No cleanup runs during installer handoff. Returning from a custom installer,
+cancelling a confirmation or starting an asynchronous installer does not advance
+the client's current version. A restarted application must report the version
+actually installed; until then the current patch base and downloaded future
+archives remain available for retry. A failed metadata refresh does not clean
+anything. A fresh client instance is used for each update check, as required by
+the underlying python-tuf updater lifecycle.</p>
+<p>Cleanup retains the current archive, selected/downloaded inputs, all patches,
+<code>.failed</code> markers, unknown or modified files, symlinks, other applications'
+files and every extraction/staging directory. Older files no longer listed in
+trusted metadata are retained rather than guessed from their names. Deletion
+errors are logged and do not block checking for an update. Use a separate target
+cache per application installation/version; a cache shared by distinct installed
+versions cannot identify which patch bases the other installation still needs.</p>
 
 
 

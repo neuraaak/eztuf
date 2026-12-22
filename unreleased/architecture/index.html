@@ -298,6 +298,8 @@
       
         
       
+        
+      
     
     
     
@@ -672,6 +674,8 @@
       
         
       
+        
+      
     
     
     
@@ -812,6 +816,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1616,20 +1647,37 @@ It reflects the <strong>real</strong> import graph, not a manually maintained di
 <hr />
 <h2 id="dependency-graph">Dependency Graph<a class="headerlink" href="#dependency-graph" title="Anchor link to this section">&para;</a></h2>
 <pre class="mermaid"><code>graph TD
+    __main__["__main__/"]
+    _cli_main["_cli_main/"]
     client["client/"]
     repo["repo/"]
     common["common/"]
+    updater["updater/"]
     _utils["_utils/"]
+    exceptions["exceptions/"]
+    types["types/"]
 
+    __main__ --&gt; _cli_main
+    _cli_main --&gt; repo
     client --&gt; _utils
     client --&gt; common
+    client --&gt; exceptions
+    client --&gt; types
+    client --&gt; updater
     repo --&gt; _utils
     repo --&gt; common
+    repo --&gt; types
+    updater --&gt; types
 
-    style client fill:#4A90D9,color:#fff,stroke:#2C5F8A
-    style repo fill:#5BA85A,color:#fff,stroke:#3A6B39
-    style common fill:#E8922A,color:#fff,stroke:#A3621B
-    style _utils fill:#9B59B6,color:#fff,stroke:#6C3483</code></pre>
+    style __main__ fill:#4A90D9,color:#fff,stroke:#2C5F8A
+    style _cli_main fill:#5BA85A,color:#fff,stroke:#3A6B39
+    style client fill:#E8922A,color:#fff,stroke:#A3621B
+    style repo fill:#9B59B6,color:#fff,stroke:#6C3483
+    style common fill:#E74C3C,color:#fff,stroke:#A93226
+    style updater fill:#7F8C8D,color:#fff,stroke:#566573
+    style _utils fill:#1ABC9C,color:#fff,stroke:#148F77
+    style exceptions fill:#F39C12,color:#fff,stroke:#B7770D
+    style types fill:#4A90D9,color:#fff,stroke:#2C5F8A</code></pre>
 <hr />
 <h2 id="layer-import-matrix">Layer Import Matrix<a class="headerlink" href="#layer-import-matrix" title="Anchor link to this section">&para;</a></h2>
 <table>
@@ -1641,19 +1689,39 @@ It reflects the <strong>real</strong> import graph, not a manually maintained di
 </thead>
 <tbody>
 <tr>
+<td><code>__main__</code></td>
+<td><code>_cli_main</code></td>
+</tr>
+<tr>
+<td><code>_cli_main</code></td>
+<td><code>repo</code></td>
+</tr>
+<tr>
 <td><code>client</code></td>
-<td><code>_utils</code>, <code>common</code></td>
+<td><code>_utils</code>, <code>common</code>, <code>exceptions</code>, <code>types</code>, <code>updater</code></td>
 </tr>
 <tr>
 <td><code>repo</code></td>
-<td><code>_utils</code>, <code>common</code></td>
+<td><code>_utils</code>, <code>common</code>, <code>types</code></td>
 </tr>
 <tr>
 <td><code>common</code></td>
 <td>—</td>
 </tr>
 <tr>
+<td><code>updater</code></td>
+<td><code>types</code></td>
+</tr>
+<tr>
 <td><code>_utils</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>exceptions</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>types</code></td>
 <td>—</td>
 </tr>
 </tbody>
@@ -1669,6 +1737,14 @@ It reflects the <strong>real</strong> import graph, not a manually maintained di
 </thead>
 <tbody>
 <tr>
+<td><code>__main__</code></td>
+<td>Python module entry point</td>
+</tr>
+<tr>
+<td><code>_cli_main</code></td>
+<td>Lazy CLI dispatcher</td>
+</tr>
+<tr>
 <td><code>client</code></td>
 <td>Update client: checks, downloads and applies updates</td>
 </tr>
@@ -1681,8 +1757,20 @@ It reflects the <strong>real</strong> import graph, not a manually maintained di
 <td>Archive and patch handling shared by client and repo</td>
 </tr>
 <tr>
+<td><code>updater</code></td>
+<td>Native installer handoff and resources</td>
+</tr>
+<tr>
 <td><code>_utils</code></td>
 <td>Internal helpers: prompts and platform-specific install</td>
+</tr>
+<tr>
+<td><code>exceptions</code></td>
+<td>Public error hierarchy</td>
+</tr>
+<tr>
+<td><code>types</code></td>
+<td>Installer, password and role setting contracts</td>
 </tr>
 </tbody>
 </table>

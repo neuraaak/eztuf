@@ -298,6 +298,8 @@
       
         
       
+        
+      
     
     
     
@@ -672,6 +674,8 @@
       
         
       
+        
+      
     
     
     
@@ -812,6 +816,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1118,6 +1149,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;install_gui_update
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#eztuf.updater.GuiStartupError" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;GuiStartupError
       </span>
     </span>
   </a>
@@ -1606,6 +1648,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#eztuf.updater.GuiStartupError" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;GuiStartupError
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1757,17 +1810,34 @@ contain the packaged resources. The repository build script writes to root
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">gui</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">gui_theme</span><span class="o">=</span><span class="s2">"system"</span><span class="p">,</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">gui_accent</span><span class="o">=</span><span class="s2">"#6C63FF"</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">restart_command</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">app_executable</span><span class="p">)],</span>  <span class="c1"># optional, no shell</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Python verifies/extracts the update first. The GUI confirms the operation, then
 Python exits and Rust waits for process termination before copying. Closing the
-window before confirmation keeps the application running. Set
+window before confirmation returns <code>False</code> from <code>download_and_apply_update()</code>
+and keeps the application running. Propagate this result in application wrappers;
+a normal return alone does not mean installation was accepted. Set
 <code>skip_confirmation=True</code> to accept automatically. The GUI shows actual progress,
-errors and rollback results. With an explicit argv list, the application
-restarts automatically 3 seconds after a successful installation; closing the
-window during that countdown skips the restart. Without one, the window offers
-<strong>Fermer</strong>.</p>
+errors and rollback results. By default, the application restarts automatically
+3 seconds after a successful installation with the same executable and launch
+arguments. Closing the window during that countdown skips the restart.</p>
+<p>For a frozen executable, the default command is
+<code>[sys.executable, *sys.argv[1:]]</code>. For Python scripts or modules, the original
+interpreter options and entry point are preserved through <code>sys.orig_argv</code>
+(including <code>-m</code> and <code>-c</code>). The working directory at handoff is retained, so
+relative arguments keep their meaning.</p>
+<p>Pass a complete command to replace the default, without appending the original
+arguments:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">client</span><span class="o">.</span><span class="n">download_and_apply_update</span><span class="p">(</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">gui</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">restart_command</span><span class="o">=</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">app_executable</span><span class="p">),</span> <span class="s2">"--do-something"</span><span class="p">,</span> <span class="s2">"--but-not-like-that"</span><span class="p">],</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>A launch as <code>app.exe --do-something</code> therefore restarts identically by default;
+the override above adds <code>--but-not-like-that</code> instead. Each argument is a
+separate string; spaces and quotes need no shell escaping. To disable relaunch,
+pass <code>restart_command=[]</code>; the completion window then offers <strong>Fermer</strong>.
+These restart options apply to the native GUI, not the historical fallback.</p>
 <p>The historical installer remains the default. <code>gui_fallback=True</code> permits it
 only when the GUI cannot start or a legacy-only option is requested, before
 mutation; the fallback still confirms the operation unless confirmation was
@@ -1938,7 +2008,7 @@ Applications must include the selected file explicitly in their own bundle.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">src_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">dst_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">theme</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"system"</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">theme</span><span class="p">:</span> <span class="n"><span title="eztuf.types.Theme">Theme</span></span> <span class="o">=</span> <span class="s2">"system"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">accent</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"#6C63FF"</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">app_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"Application"</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">current_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
@@ -1947,9 +2017,10 @@ Applications must include the selected file explicitly in their own bundle.</p>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">auto_start</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">backup_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">startup_timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">fallback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="o">**</span><span class="n">legacy_options</span><span class="p">,</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">fallback</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Installer&lt;/span&gt; (&lt;code&gt;eztuf.types.Installer&lt;/code&gt;)" href="../#eztuf.types.Installer">Installer</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">confirm</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="str">str</span></span><span class="p">],</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="o">**</span><span class="n">legacy_options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -1957,13 +2028,46 @@ Applications must include the selected file explicitly in their own bundle.</p>
         <p>Install verified, extracted files with the standalone GUI.</p>
 <p>Call on the application's main thread. After GUI confirmation, this exits
 Python; Rust waits for the stdin lifetime gate AND process termination before
-applying files. Cancellation leaves the application running. Appearance is
-passed to the GUI; an explicit argument vector restarts the application
-automatically after success.</p>
+applying files. Cancellation returns False and leaves the application running.
+A legacy fallback returning None or True reports a successful handoff.
+Appearance is passed to the GUI. By default, the application restarts with
+its invocation arguments and current working directory. Supply a complete
+restart_command argument list to override it, or [] to disable restarting.</p>
 <p><code>fallback</code> is called only if the GUI cannot start, before acceptance or any
 installation writes. Unsupported legacy options also use this path. There is
 no fallback after GUI acceptance. Backups and state.json are retained for
 diagnostics. Requires a bundled binary in an installed wheel.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="eztuf.updater.GuiStartupError" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">GuiStartupError</span>
+
+
+<a href="#eztuf.updater.GuiStartupError" class="headerlink" title="Anchor link to this section">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="RuntimeError">RuntimeError</span></code></p>
+
+
+
+        <p>The native window failed before accepting installation ownership.</p>
+
+
+
+
+
+
+
 
 
     </div>

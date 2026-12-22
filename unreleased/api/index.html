@@ -19,7 +19,7 @@
       
       
       
-        <link rel="prev" href="../guides/migrating-from-tufup/">
+        <link rel="prev" href="../guides/migrating-to-0.5/">
       
       
         <link rel="next" href="./reference/">
@@ -289,6 +289,8 @@
   
     
       
+      
+        
       
         
       
@@ -672,6 +674,8 @@
       
         
       
+        
+      
     
     
     
@@ -812,6 +816,33 @@
     
   
   Migrating from tufup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/migrating-to-0.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrating to 0.5
 
     
   </span>
@@ -1470,6 +1501,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#compatibility-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compatibility policy
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#modules" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1575,6 +1617,19 @@
 <h1 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Anchor link to this section">&para;</a></h1>
 <p>Curated index of the public <code>eztuf</code> API. Modules prefixed with <code>_</code> are
 internal and not part of the API.</p>
+<h2 id="compatibility-policy">Compatibility policy<a class="headerlink" href="#compatibility-policy" title="Anchor link to this section">&para;</a></h2>
+<p>Starting with 1.0, documented public Python imports, signatures and behavior
+are stable within the 1.x series. Patch releases correct defects; minor releases
+add compatible functionality. Incompatible public API changes require a new
+major version. Deprecated compatibility aliases remain available in 1.x, with
+their existing warnings. The optional Rust installer is stable on Windows and
+Linux and is accessed through the documented Python API. Private implementation
+details, including the internal Rust IPC protocol, are outside this Python API
+compatibility commitment.</p>
+<p>Version 1.0 retains the 0.5 public API and fixes GUI cancellation reporting.
+Installer callbacks may return <code>False</code> to cancel; existing callbacks returning
+<code>None</code> still report a successful handoff. For changes
+from earlier releases, see the <a href="../guides/migrating-to-0.5/">0.5 migration guide</a>.</p>
 <h2 id="modules">📦 Modules<a class="headerlink" href="#modules" title="Anchor link to this section">&para;</a></h2>
 <table>
 <thead>
@@ -1660,7 +1715,7 @@ internal and not part of the API.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../guides/migrating-from-tufup/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Migrating from tufup">
+          <a href="../guides/migrating-to-0.5/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Migrating to 0.5">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -1670,7 +1725,7 @@ internal and not part of the API.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Migrating from tufup
+                Migrating to 0.5
               </div>
             </div>
           </a>
