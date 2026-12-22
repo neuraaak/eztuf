@@ -29,7 +29,7 @@ function demoSchedule(screen) {
     const step = { element, start: time, spans: [] };
     for (const part of element.children) {
       const { length } = part.textContent;
-      const kind = part.className.match(/[a-z]+$/)[0];
+      const kind = part.className.split(/[-_]/).at(-1);
       let duration = 0;
       if (kind === "output") {
         duration = part.textContent.split("\n").length * DEMO_TIMING.output;

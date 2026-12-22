@@ -5,11 +5,15 @@
   --ez-secondary: #3f51b5;
   --ez-button: linear-gradient(100deg, #0b7a55, #3f51b5);
   --ez-terminal-accent: #7ff0c5;
+  --ez-warning: #a34a00;
+  --ez-soft: color-mix(in srgb, var(--ez-primary) 14%, transparent);
 }
 
 [data-md-color-scheme="slate"] {
   --ez-primary: #3ddc9f;
   --ez-secondary: #8fa2ff;
+  --ez-warning: #ffb066;
+  --ez-soft: color-mix(in srgb, var(--ez-primary) 14%, transparent);
 }
 
 /* ---- Hero background ---- */
@@ -56,16 +60,6 @@
 }
 
 /* ---- Demo ---- */
-
-:root {
-  --ez-warning: #a34a00;
-  --ez-soft: color-mix(in srgb, var(--ez-primary) 14%, transparent);
-}
-
-[data-md-color-scheme="slate"] {
-  --ez-warning: #ffb066;
-  --ez-soft: color-mix(in srgb, var(--ez-primary) 14%, transparent);
-}
 
 @container (min-width: 45rem) {
   .ez-demo__stage {
