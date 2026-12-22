@@ -33,7 +33,7 @@
     
     
       
-        <title>Getting Started - eztuf</title>
+        <title>Getting Started - Eztuf Documentation</title>
       
     
     
@@ -65,7 +65,9 @@
       
     
     
-      <link rel="stylesheet" href="../stylesheets/extra.css">
+      <link rel="stylesheet" href="../stylesheets/ez-base.css">
+    
+      <link rel="stylesheet" href="../stylesheets/theme.css">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -128,7 +130,7 @@
 
 <header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./.." title="eztuf" class="md-header__button md-logo" aria-label="eztuf" data-md-component="logo">
+    <a href="./.." title="Eztuf Documentation" class="md-header__button md-logo" aria-label="Eztuf Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -143,7 +145,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            eztuf
+            Eztuf Documentation
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -162,9 +164,19 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -172,9 +184,9 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
     
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -268,6 +280,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -291,6 +307,8 @@
   
     
       
+      
+        
       
         
       
@@ -410,54 +428,6 @@
   
   
     <li class="md-tabs__item">
-      <a href="../origin/" class="md-tabs__link">
-        
-  
-  Origin & Credits
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../roadmap/" class="md-tabs__link">
-        
-  
-  Roadmap
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../development/" class="md-tabs__link">
-        
-  
-  Development
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
       <a href="../architecture/" class="md-tabs__link">
         
   
@@ -528,13 +498,13 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./.." title="eztuf" class="md-nav__button md-logo" aria-label="eztuf" data-md-component="logo">
+    <a href="./.." title="Eztuf Documentation" class="md-nav__button md-logo" aria-label="Eztuf Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    eztuf
+    Eztuf Documentation
   </label>
   
     <div class="md-nav__source">
@@ -688,10 +658,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-pick-your-side" class="md-nav__link">
+  <a href="#3-see-a-release-cycle" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Pick your side
+        3. See a release cycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-pick-your-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Pick your side
       </span>
     </span>
   </a>
@@ -735,6 +716,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -768,8 +753,82 @@
 
             </a>
             
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
           </div>
         
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Concepts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../origin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Origin & Credits
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
         
       
     </li>
@@ -784,6 +843,8 @@
   
     
     
+      
+        
       
         
       
@@ -908,6 +969,33 @@
     
   
   Key Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
 
     
   </span>
@@ -1422,84 +1510,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../origin/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Origin & Credits
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Roadmap
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../development/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Development
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../architecture/" class="md-nav__link">
         
   
@@ -1657,10 +1667,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#3-pick-your-side" class="md-nav__link">
+  <a href="#3-see-a-release-cycle" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        3. Pick your side
+        3. See a release cycle
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-pick-your-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Pick your side
       </span>
     </span>
   </a>
@@ -1736,16 +1757,118 @@
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">eztuf</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>
 </span></code></pre></div>
-<h3 id="3-pick-your-side">3. Pick your side<a class="headerlink" href="#3-pick-your-side" title="Anchor link to this section">&para;</a></h3>
+<h3 id="3-see-a-release-cycle">3. See a release cycle<a class="headerlink" href="#3-see-a-release-cycle" title="Anchor link to this section">&para;</a></h3>
+<p>Four commands create a repository, publish two releases and renew a signature.
+The panel shows the signed metadata and the files found on disk after each one.</p>
+<!-- Generated by `uv run poe docs-widgets`. Do not edit. -->
+
+<div class="ez-demo">
+<div class="ez-demo__stage">
+<figure class="ez-window ez-terminal">
+<figcaption>Terminal</figcaption>
+<pre tabindex="0" role="region" aria-label="Terminal transcript"><span class="ez-step" data-label="Initialize"><span class="ez-demo__prompt">$ </span><span class="ez-command">eztuf init
+</span><span class="ez-output">eztuf 1.0.0
+config file not found: ~/release/.tufup-repo-config
+Creating new configuration.
+Specify app_name (default: None) </span><span class="ez-typed">my_app
+</span><span class="ez-output">Specify app_version_attr, e.g. my_app.__version__ (default: None) [optional] </span><span class="ez-typed">
+</span><span class="ez-output">Specify repo_dir (default: None) </span><span class="ez-typed">repository
+</span><span class="ez-output">Specify keys_dir (default: None) </span><span class="ez-typed">keystore
+</span><span class="ez-output">Specify key names for root
+root
+Keep this item? ([y]/n) </span><span class="ez-typed">
+</span><span class="ez-output">Add a new item? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Encrypt key &quot;root&quot;? (y/[n]) </span><span class="ez-typed">y
+</span><span class="ez-output">Specify number of days before root expires (default: 1) </span><span class="ez-typed">365
+</span><span class="ez-output">Specify required number of signatures for root (default: 1) </span><span class="ez-typed">
+</span><span class="ez-output">Specify key names for targets
+targets
+Keep this item? ([y]/n) </span><span class="ez-typed">
+</span><span class="ez-output">Add a new item? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Encrypt key &quot;targets&quot;? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Specify number of days before targets expires (default: 1) </span><span class="ez-typed">7
+</span><span class="ez-output">Specify required number of signatures for targets (default: 1) </span><span class="ez-typed">
+</span><span class="ez-output">Specify key names for snapshot
+snapshot
+Keep this item? ([y]/n) </span><span class="ez-typed">
+</span><span class="ez-output">Add a new item? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Encrypt key &quot;snapshot&quot;? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Specify number of days before snapshot expires (default: 1) </span><span class="ez-typed">7
+</span><span class="ez-output">Specify required number of signatures for snapshot (default: 1) </span><span class="ez-typed">
+</span><span class="ez-output">Specify key names for timestamp
+timestamp
+Keep this item? ([y]/n) </span><span class="ez-typed">
+</span><span class="ez-output">Add a new item? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Encrypt key &quot;timestamp&quot;? (y/[n]) </span><span class="ez-typed">
+</span><span class="ez-output">Specify number of days before timestamp expires (default: 1) </span><span class="ez-typed">1
+</span><span class="ez-output">Specify required number of signatures for timestamp (default: 1) </span><span class="ez-typed">
+</span><span class="ez-output">Saving config...
+Initializing repository...
+Enter password to encrypt private key file &#x27;~/release/keystore/root&#x27; (leave empty if key should not be encrypted): </span><span class="ez-typed">
+</span><span class="ez-output">Confirm password: </span><span class="ez-typed">
+</span><span class="ez-output">Enter password to decrypt private key file &#x27;~/release/keystore/root&#x27;: </span><span class="ez-typed">
+</span><span class="ez-output">Done.
+</span></span><span>
+</span><span class="ez-step" data-label="Release 1.0.0"><span class="ez-demo__prompt">$ </span><span class="ez-command">eztuf targets add 1.0.0 dist/my_app keystore
+</span><span class="ez-output">eztuf 1.0.0
+Adding bundle...
+Publishing changes...
+Done.
+</span></span><span>
+</span><span class="ez-step" data-label="Release 1.1.0"><span class="ez-demo__prompt">$ </span><span class="ez-command">eztuf targets add 1.1.0 dist/my_app keystore
+</span><span class="ez-output">eztuf 1.0.0
+Adding bundle...
+Publishing changes...
+Done.
+</span></span><span>
+</span><span class="ez-step" data-label="Refresh"><span class="ez-demo__prompt">$ </span><span class="ez-command">eztuf sign timestamp -e 2 keystore
+</span><span class="ez-output">eztuf 1.0.0
+Setting expiration date 2 days from now...
+Publishing changes...
+Done.
+</span></span></pre>
+</figure>
+<figure class="ez-window">
+<figcaption>Signed metadata and files</figcaption>
+<div class="ez-states">
+<div class="ez-state" hidden>
+<ol class="ez-chain"><li class="ez-role"><strong>root</strong><span>not published</span></li><li class="ez-role"><strong>targets</strong><span>not published</span></li><li class="ez-role"><strong>snapshot</strong><span>not published</span></li><li class="ez-role"><strong>timestamp</strong><span>not published</span></li></ol>
+<dl class="ez-files"><dt>dist/my_app/</dt><dd><ul><li>my_app.py</li></ul></dd></dl>
+</div>
+<div class="ez-state" hidden>
+<ol class="ez-chain"><li class="ez-role ez-role--signed ez-changed"><strong>root</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 365 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>targets</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>snapshot</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>timestamp</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 1 day</span></li></ol>
+<dl class="ez-files"><dt>./</dt><dd><ul><li class="ez-changed">.tufup-repo-config</li></ul></dd><dt>dist/my_app/</dt><dd><ul><li>my_app.py</li></ul></dd><dt>keystore/</dt><dd><ul><li class="ez-changed">root</li><li class="ez-changed">root.pub</li><li class="ez-changed">snapshot</li><li class="ez-changed">snapshot.pub</li><li class="ez-changed">targets</li><li class="ez-changed">targets.pub</li><li class="ez-changed">timestamp</li><li class="ez-changed">timestamp.pub</li></ul></dd><dt>repository/metadata/</dt><dd><ul><li class="ez-changed">1.root.json</li><li class="ez-changed">root.json</li><li class="ez-changed">snapshot.json</li><li class="ez-changed">targets.json</li><li class="ez-changed">timestamp.json</li></ul></dd></dl>
+</div>
+<div class="ez-state" hidden>
+<ol class="ez-chain"><li class="ez-role ez-role--signed"><strong>root</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 365 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>targets</strong><b>v2</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>snapshot</strong><b>v2</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>timestamp</strong><b>v2</b><span>1 of 1 signed</span><span>expires in 1 day</span></li></ol>
+<dl class="ez-files"><dt>./</dt><dd><ul><li>.tufup-repo-config</li></ul></dd><dt>dist/my_app/</dt><dd><ul><li>my_app.py</li></ul></dd><dt>keystore/</dt><dd><ul><li>root</li><li>root.pub</li><li>snapshot</li><li>snapshot.pub</li><li>targets</li><li>targets.pub</li><li>timestamp</li><li>timestamp.pub</li></ul></dd><dt>repository/metadata/</dt><dd><ul><li>1.root.json</li><li>root.json</li><li class="ez-changed">snapshot.json</li><li class="ez-changed">targets.json</li><li class="ez-changed">timestamp.json</li></ul></dd><dt>repository/targets/</dt><dd><ul><li class="ez-changed">my_app-1.0.0.tar.gz</li></ul></dd></dl>
+</div>
+<div class="ez-state" hidden>
+<ol class="ez-chain"><li class="ez-role ez-role--signed"><strong>root</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 365 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>targets</strong><b>v3</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>snapshot</strong><b>v3</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>timestamp</strong><b>v3</b><span>1 of 1 signed</span><span>expires in 1 day</span></li></ol>
+<dl class="ez-files"><dt>./</dt><dd><ul><li>.tufup-repo-config</li></ul></dd><dt>dist/my_app/</dt><dd><ul><li class="ez-changed">my_app.py</li></ul></dd><dt>keystore/</dt><dd><ul><li>root</li><li>root.pub</li><li>snapshot</li><li>snapshot.pub</li><li>targets</li><li>targets.pub</li><li>timestamp</li><li>timestamp.pub</li></ul></dd><dt>repository/metadata/</dt><dd><ul><li>1.root.json</li><li>root.json</li><li class="ez-changed">snapshot.json</li><li class="ez-changed">targets.json</li><li class="ez-changed">timestamp.json</li></ul></dd><dt>repository/targets/</dt><dd><ul><li>my_app-1.0.0.tar.gz</li><li class="ez-changed">my_app-1.1.0.patch</li><li class="ez-changed">my_app-1.1.0.tar.gz</li></ul></dd></dl>
+</div>
+<div class="ez-state">
+<ol class="ez-chain"><li class="ez-role ez-role--signed"><strong>root</strong><b>v1</b><span>1 of 1 signed</span><span>expires in 365 days</span></li><li class="ez-role ez-role--signed"><strong>targets</strong><b>v3</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed"><strong>snapshot</strong><b>v3</b><span>1 of 1 signed</span><span>expires in 7 days</span></li><li class="ez-role ez-role--signed ez-changed"><strong>timestamp</strong><b>v4</b><span>1 of 1 signed</span><span>expires in 2 days</span></li></ol>
+<dl class="ez-files"><dt>./</dt><dd><ul><li>.tufup-repo-config</li></ul></dd><dt>dist/my_app/</dt><dd><ul><li>my_app.py</li></ul></dd><dt>keystore/</dt><dd><ul><li>root</li><li>root.pub</li><li>snapshot</li><li>snapshot.pub</li><li>targets</li><li>targets.pub</li><li>timestamp</li><li>timestamp.pub</li></ul></dd><dt>repository/metadata/</dt><dd><ul><li>1.root.json</li><li>root.json</li><li>snapshot.json</li><li>targets.json</li><li class="ez-changed">timestamp.json</li></ul></dd><dt>repository/targets/</dt><dd><ul><li>my_app-1.0.0.tar.gz</li><li>my_app-1.1.0.patch</li><li>my_app-1.1.0.tar.gz</li></ul></dd></dl>
+</div>
+</div>
+</figure>
+</div>
+</div>
+
+<p class="ez-demo__caption">This is a real run of the <code>eztuf</code> command, with the folder path shortened. The
+root key gets a password, which the terminal does not show.</p>
+<h3 id="4-pick-your-side">4. Pick your side<a class="headerlink" href="#4-pick-your-side" title="Anchor link to this section">&para;</a></h3>
 <ul>
-<li><strong>Publishing updates</strong>: read the <a href="../concepts/">Concepts</a>, then the
-  <a href="../guides/repository/">Repository workflow</a>.</li>
-<li><strong>Updating an application</strong>: follow <a href="../guides/client/">Client usage</a>.</li>
-<li><strong>Coming from tufup</strong>: see <a href="../guides/migrating-from-tufup/">Migrating from tufup</a>.</li>
+<li><strong>Publishing updates</strong>: read the <a data-preview="" href="../concepts/">Concepts</a>, then the
+  <a data-preview="" href="../guides/repository/">Repository workflow</a>.</li>
+<li><strong>Updating an application</strong>: follow <a data-preview="" href="../guides/client/">Client usage</a>.</li>
+<li><strong>Coming from tufup</strong>: see <a data-preview="" href="../guides/migrating-from-tufup/">Migrating from tufup</a>.</li>
 </ul>
 <h2 id="result">✅ Result<a class="headerlink" href="#result" title="Anchor link to this section">&para;</a></h2>
-<p>eztuf is installed, and the <a href="../examples/">examples</a> let you run a
-complete repository and client locally.</p>
+<p>eztuf is installed. Next, <a data-preview="" href="../examples/#build-your-own-example">write the code for your own
+project</a>, or run a complete
+repository and client locally with the <a data-preview="" href="../examples/">examples</a>.</p>
 
 
 
@@ -1889,6 +2012,10 @@ complete repository and client locally.</p>
         <script src="../javascripts/vendor/tablesort.number.min.js"></script>
       
         <script src="../javascripts/tablesort.js"></script>
+      
+        <script src="../javascripts/release-demo.js"></script>
+      
+        <script src="../javascripts/example-generator.js"></script>
       
     
   </body>

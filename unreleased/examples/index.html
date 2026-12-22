@@ -22,7 +22,7 @@
         <link rel="prev" href="../cli/">
       
       
-        <link rel="next" href="../origin/">
+        <link rel="next" href="../architecture/">
       
       
         
@@ -33,7 +33,7 @@
     
     
       
-        <title>Examples - eztuf</title>
+        <title>Examples - Eztuf Documentation</title>
       
     
     
@@ -65,7 +65,9 @@
       
     
     
-      <link rel="stylesheet" href="../stylesheets/extra.css">
+      <link rel="stylesheet" href="../stylesheets/ez-base.css">
+    
+      <link rel="stylesheet" href="../stylesheets/theme.css">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -128,7 +130,7 @@
 
 <header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./.." title="eztuf" class="md-header__button md-logo" aria-label="eztuf" data-md-component="logo">
+    <a href="./.." title="Eztuf Documentation" class="md-header__button md-logo" aria-label="Eztuf Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -143,7 +145,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            eztuf
+            Eztuf Documentation
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -162,9 +164,19 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -172,9 +184,9 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
     
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -266,6 +278,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -289,6 +305,8 @@
   
     
       
+      
+        
       
         
       
@@ -410,54 +428,6 @@
   
   
     <li class="md-tabs__item">
-      <a href="../origin/" class="md-tabs__link">
-        
-  
-  Origin & Credits
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../roadmap/" class="md-tabs__link">
-        
-  
-  Roadmap
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../development/" class="md-tabs__link">
-        
-  
-  Development
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
       <a href="../architecture/" class="md-tabs__link">
         
   
@@ -528,13 +498,13 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./.." title="eztuf" class="md-nav__button md-logo" aria-label="eztuf" data-md-component="logo">
+    <a href="./.." title="Eztuf Documentation" class="md-nav__button md-logo" aria-label="Eztuf Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    eztuf
+    Eztuf Documentation
   </label>
   
     <div class="md-nav__source">
@@ -616,6 +586,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -649,8 +623,82 @@
 
             </a>
             
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
           </div>
         
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Concepts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../origin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Origin & Credits
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
         
       
     </li>
@@ -665,6 +713,8 @@
   
     
     
+      
+        
       
         
       
@@ -789,6 +839,33 @@
     
   
   Key Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
 
     
   </span>
@@ -1308,84 +1385,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../origin/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Origin & Credits
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Roadmap
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../development/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Development
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../architecture/" class="md-nav__link">
         
   
@@ -1498,6 +1497,29 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#build-your-own-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        🧩 Build your own example
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runnable-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        📂 Runnable scripts
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="📂 Runnable scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
   <a href="#repository-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1506,14 +1528,13 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="🏗️ Repository workflow">
-      <ul class="md-nav__list">
+</li>
         
           <li class="md-nav__item">
-  <a href="#regenerating-the-test-data" class="md-nav__link">
+  <a href="#client-application" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Regenerating the test data
+        📱 Client application
       </span>
     </span>
   </a>
@@ -1522,17 +1543,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#client-application" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        📱 Client application
-      </span>
-    </span>
-  </a>
   
 </li>
       
@@ -1616,34 +1626,218 @@
 
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Anchor link to this section">&para;</a></h1>
-<p>Two runnable scripts in the
+<p>Write the code for your own project, or run the two example scripts.</p>
+<h2 id="build-your-own-example">🧩 Build your own example<a class="headerlink" href="#build-your-own-example" title="Anchor link to this section">&para;</a></h2>
+<p>Pick a task, set the options and copy the result. Fields start with the
+defaults of the current API, so the code only shows what you change.</p>
+<!-- Generated by `uv run poe docs-widgets`. Do not edit. -->
+
+<div class="ez-generator">
+<script type="application/json">[{"id": "create", "label": "Create a repository", "detail": "Roles, keys and thresholds", "roles": ["root", "targets", "snapshot", "timestamp"], "fields": [{"kind": "text", "name": "app_name", "label": "Application name", "value": "my_app", "pattern": "[A-Za-z0-9_\\-]+"}, {"kind": "text", "name": "app_version_attr", "label": "Version attribute", "value": null, "hint": "my_app.__version__"}, {"kind": "text", "name": "repo_dir", "label": "Repository folder", "value": "repository"}, {"kind": "text", "name": "keys_dir", "label": "Key folder", "value": "keystore"}, {"kind": "list", "name": "keys_root", "label": "Key names", "value": ["root"], "group": "root"}, {"kind": "number", "name": "days_root", "label": "Expires after (days)", "value": 365, "group": "root"}, {"kind": "number", "name": "threshold_root", "label": "Signatures required", "value": 1, "group": "root"}, {"kind": "switch", "name": "encrypt_root", "label": "Encrypt private keys", "value": false, "group": "root"}, {"kind": "list", "name": "keys_targets", "label": "Key names", "value": ["targets"], "group": "targets"}, {"kind": "number", "name": "days_targets", "label": "Expires after (days)", "value": 7, "group": "targets"}, {"kind": "number", "name": "threshold_targets", "label": "Signatures required", "value": 1, "group": "targets"}, {"kind": "switch", "name": "encrypt_targets", "label": "Encrypt private keys", "value": false, "group": "targets"}, {"kind": "list", "name": "keys_snapshot", "label": "Key names", "value": ["snapshot"], "group": "snapshot"}, {"kind": "number", "name": "days_snapshot", "label": "Expires after (days)", "value": 7, "group": "snapshot"}, {"kind": "number", "name": "threshold_snapshot", "label": "Signatures required", "value": 1, "group": "snapshot"}, {"kind": "switch", "name": "encrypt_snapshot", "label": "Encrypt private keys", "value": false, "group": "snapshot"}, {"kind": "list", "name": "keys_timestamp", "label": "Key names", "value": ["timestamp"], "group": "timestamp"}, {"kind": "number", "name": "days_timestamp", "label": "Expires after (days)", "value": 1, "group": "timestamp"}, {"kind": "number", "name": "threshold_timestamp", "label": "Signatures required", "value": 1, "group": "timestamp"}, {"kind": "switch", "name": "encrypt_timestamp", "label": "Encrypt private keys", "value": false, "group": "timestamp"}], "files": [{"title": "create_repository.py", "language": "python", "lines": [{"text": "from getpass import getpass", "when": {"has_encrypted": [true]}}, {"text": "", "when": {"has_encrypted": [true]}}, {"text": "from eztuf.repo import Repository"}, {"text": ""}, {"text": "repo = Repository("}, {"text": "    app_name={app_name},"}, {"text": "    app_version_attr={app_version_attr},", "changed": ["app_version_attr"]}, {"text": "    repo_dir={repo_dir},", "changed": ["repo_dir"]}, {"text": "    keys_dir={keys_dir},", "changed": ["keys_dir"]}, {"text": "    key_map={", "changed": ["keys_root", "keys_targets", "keys_snapshot", "keys_timestamp"]}, {"text": "        \"root\": {keys_root},", "changed": ["keys_root", "keys_targets", "keys_snapshot", "keys_timestamp"]}, {"text": "        \"targets\": {keys_targets},", "changed": ["keys_root", "keys_targets", "keys_snapshot", "keys_timestamp"]}, {"text": "        \"snapshot\": {keys_snapshot},", "changed": ["keys_root", "keys_targets", "keys_snapshot", "keys_timestamp"]}, {"text": "        \"timestamp\": {keys_timestamp},", "changed": ["keys_root", "keys_targets", "keys_snapshot", "keys_timestamp"]}, {"text": "    },", "changed": ["keys_root", "keys_targets", "keys_snapshot", "keys_timestamp"]}, {"text": "    encrypted_keys={encrypted_keys},", "when": {"has_encrypted": [true]}}, {"text": "    expiration_days={", "changed": ["days_root", "days_targets", "days_snapshot", "days_timestamp"]}, {"text": "        \"root\": {days_root},", "changed": ["days_root", "days_targets", "days_snapshot", "days_timestamp"]}, {"text": "        \"targets\": {days_targets},", "changed": ["days_root", "days_targets", "days_snapshot", "days_timestamp"]}, {"text": "        \"snapshot\": {days_snapshot},", "changed": ["days_root", "days_targets", "days_snapshot", "days_timestamp"]}, {"text": "        \"timestamp\": {days_timestamp},", "changed": ["days_root", "days_targets", "days_snapshot", "days_timestamp"]}, {"text": "    },", "changed": ["days_root", "days_targets", "days_snapshot", "days_timestamp"]}, {"text": "    thresholds={", "changed": ["threshold_root", "threshold_targets", "threshold_snapshot", "threshold_timestamp"]}, {"text": "        \"root\": {threshold_root},", "changed": ["threshold_root", "threshold_targets", "threshold_snapshot", "threshold_timestamp"]}, {"text": "        \"targets\": {threshold_targets},", "changed": ["threshold_root", "threshold_targets", "threshold_snapshot", "threshold_timestamp"]}, {"text": "        \"snapshot\": {threshold_snapshot},", "changed": ["threshold_root", "threshold_targets", "threshold_snapshot", "threshold_timestamp"]}, {"text": "        \"timestamp\": {threshold_timestamp},", "changed": ["threshold_root", "threshold_targets", "threshold_snapshot", "threshold_timestamp"]}, {"text": "    },", "changed": ["threshold_root", "threshold_targets", "threshold_snapshot", "threshold_timestamp"]}, {"text": ")"}, {"text": "", "when": {"has_encrypted": [true]}}, {"text": "", "when": {"has_encrypted": [true]}}, {"text": "def password(path):", "when": {"has_encrypted": [true]}}, {"text": "    if path.name in repo.encrypted_keys:", "when": {"has_encrypted": [true]}}, {"text": "        return getpass(f\"Password for {path.name}: \")", "when": {"has_encrypted": [true]}}, {"text": "    return None", "when": {"has_encrypted": [true]}}, {"text": "", "when": {"has_encrypted": [true]}}, {"text": "", "when": {"has_encrypted": [true]}}, {"text": "repo.save_config()"}, {"text": "repo.initialize()", "when": {"has_encrypted": [false]}}, {"text": "repo.initialize(password_provider=password)", "when": {"has_encrypted": [true]}}]}, {"title": ".tufup-repo-config", "language": "json", "lines": [{"text": "{"}, {"text": "    \"app_name\": {app_name},"}, {"text": "    \"app_version_attr\": {app_version_attr},"}, {"text": "    \"encrypted_keys\": {encrypted_keys},"}, {"text": "    \"expiration_days\": {"}, {"text": "        \"root\": {days_root},"}, {"text": "        \"targets\": {days_targets},"}, {"text": "        \"snapshot\": {days_snapshot},"}, {"text": "        \"timestamp\": {days_timestamp}"}, {"text": "    },"}, {"text": "    \"key_map\": {"}, {"text": "        \"root\": {keys_root},"}, {"text": "        \"targets\": {keys_targets},"}, {"text": "        \"snapshot\": {keys_snapshot},"}, {"text": "        \"timestamp\": {keys_timestamp}"}, {"text": "    },"}, {"text": "    \"keys_dir\": {keys_dir},"}, {"text": "    \"repo_dir\": {repo_dir},"}, {"text": "    \"thresholds\": {"}, {"text": "        \"root\": {threshold_root},"}, {"text": "        \"targets\": {threshold_targets},"}, {"text": "        \"snapshot\": {threshold_snapshot},"}, {"text": "        \"timestamp\": {threshold_timestamp}"}, {"text": "    }"}, {"text": "}"}]}], "notes": [{"text": "The script writes this configuration file, creates the missing keys and publishes the first root metadata."}, {"text": "The root key is not encrypted. Anyone who copies it can replace every other key.", "level": "warning", "when": {"encrypt_root": [false]}}, {"text": "Several roles share a key. If that key leaks, every role that uses it is compromised.", "level": "warning", "when": {"shared_key": [true]}}, {"text": "A role requires more signatures than it has keys, so its metadata can never be valid.", "level": "warning", "when": {"unreachable": [true]}}]}, {"id": "publish", "label": "Publish a release", "detail": "Archive, patch, signatures", "fields": [{"kind": "text", "name": "version", "label": "Version", "value": "1.1.0", "pattern": "[0-9][A-Za-z0-9.+!]*"}, {"kind": "text", "name": "bundle_dir", "label": "Application bundle", "value": "dist/my_app"}, {"kind": "list", "name": "key_dirs", "label": "Private key folders", "value": ["keystore"]}, {"kind": "switch", "name": "required", "label": "Required release", "value": false}, {"kind": "switch", "name": "skip_patch", "label": "Skip the patch", "value": false}, {"kind": "switch", "name": "locked", "label": "Ask for key passwords", "value": false}], "files": [{"title": "publish_release.py", "language": "python", "lines": [{"text": "from getpass import getpass", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "from eztuf.repo import Repository"}, {"text": ""}, {"text": "repo = Repository.from_config()"}, {"text": "", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "def password(path):", "when": {"locked": [true]}}, {"text": "    if path.name in repo.encrypted_keys:", "when": {"locked": [true]}}, {"text": "        return getpass(f\"Password for {path.name}: \")", "when": {"locked": [true]}}, {"text": "    return None", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "repo.add_bundle("}, {"text": "    new_version={version},"}, {"text": "    new_bundle_dir={bundle_dir},"}, {"text": "    required={required},", "changed": ["required"]}, {"text": "    skip_patch={skip_patch},", "changed": ["skip_patch"]}, {"text": ")"}, {"text": "repo.publish_changes("}, {"text": "    private_key_dirs={key_dirs},"}, {"text": "    password_provider=password,", "when": {"locked": [true]}}, {"text": ")"}]}, {"title": "Terminal", "language": "bash", "lines": [{"text": "eztuf targets add"}, {"text": " --required", "inline": true, "when": {"required": [true]}}, {"text": " --skip-patch", "inline": true, "when": {"skip_patch": [true]}}, {"text": " {version} {bundle_dir} {key_dirs}", "inline": true}]}], "notes": [{"text": "Run either one from the folder that holds .tufup-repo-config, then upload the metadata and targets folders."}, {"text": "Every client installs this release before any newer one.", "when": {"required": [true]}}, {"text": "Clients download the full archive for this release.", "when": {"skip_patch": [true]}}]}, {"id": "update", "label": "Update an application", "detail": "Client side", "fields": [{"kind": "text", "name": "app_name", "label": "Application name", "value": "my_app", "pattern": "[A-Za-z0-9_\\-]+"}, {"kind": "text", "name": "version", "label": "Installed version", "value": "1.0.0", "pattern": "[0-9][A-Za-z0-9.+!]*"}, {"kind": "text", "name": "metadata_url", "label": "Metadata URL", "value": "https://example.com/metadata/"}, {"kind": "text", "name": "target_url", "label": "Targets URL", "value": "https://example.com/targets/"}, {"kind": "choice", "name": "pre", "label": "Release channel", "value": null, "choices": [{"value": null, "label": "Final"}, {"value": "rc", "label": "rc"}, {"value": "b", "label": "beta"}, {"value": "a", "label": "alpha"}]}, {"kind": "choice", "name": "installer", "label": "Installer", "value": "platform", "choices": [{"value": "platform", "label": "Script"}, {"value": "gui", "label": "Native window"}, {"value": "custom", "label": "Your own"}]}, {"kind": "choice", "name": "theme", "label": "Window theme", "value": "system", "choices": [{"value": "light", "label": "light"}, {"value": "dark", "label": "dark"}, {"value": "system", "label": "system"}], "when": {"installer": ["gui"]}}, {"kind": "color", "name": "accent", "label": "Window accent", "value": "#6C63FF", "when": {"installer": ["gui"]}}, {"kind": "switch", "name": "skip_confirmation", "label": "Install without asking", "value": false}], "files": [{"title": "update.py", "language": "python", "lines": [{"text": "import shutil", "when": {"installer": ["custom"]}}, {"text": "from pathlib import Path"}, {"text": ""}, {"text": "from eztuf.client import Client"}, {"text": ""}, {"text": "INSTALL_DIR = Path(__file__).resolve().parent"}, {"text": "CACHE_DIR = Path.home() / \".cache\" / {app_name}"}, {"text": ""}, {"text": "", "when": {"installer": ["custom"]}}, {"text": "def install(src_dir, dst_dir, **kwargs):", "when": {"installer": ["custom"]}}, {"text": "    shutil.copytree(src_dir, dst_dir, dirs_exist_ok=True)", "when": {"installer": ["custom"]}}, {"text": "", "when": {"installer": ["custom"]}}, {"text": "", "when": {"installer": ["custom"]}}, {"text": "for name in (\"metadata\", \"targets\"):"}, {"text": "    (CACHE_DIR / name).mkdir(parents=True, exist_ok=True)"}, {"text": ""}, {"text": "client = Client("}, {"text": "    app_name={app_name},"}, {"text": "    app_install_dir=INSTALL_DIR,"}, {"text": "    current_version={version},"}, {"text": "    metadata_dir=CACHE_DIR / \"metadata\","}, {"text": "    metadata_base_url={metadata_url},"}, {"text": "    target_dir=CACHE_DIR / \"targets\","}, {"text": "    target_base_url={target_url},"}, {"text": "    bootstrap=(INSTALL_DIR / \"1.root.json\").read_bytes(),"}, {"text": ")"}, {"text": "if client.check_for_updates("}, {"text": "pre={pre}", "changed": ["pre"], "inline": true}, {"text": "):", "inline": true}, {"text": "    client.download_and_apply_update("}, {"text": "        gui=True,", "when": {"installer": ["gui"]}}, {"text": "        gui_theme={theme},", "changed": ["theme"], "when": {"installer": ["gui"]}}, {"text": "        gui_accent={accent},", "changed": ["accent"], "when": {"installer": ["gui"]}}, {"text": "        install=install,", "when": {"installer": ["custom"]}}, {"text": "        skip_confirmation=True,", "when": {"skip_confirmation": [true]}}, {"text": "        confirm=lambda question: input(f\"{question} \").lower() in (\"\", \"y\"),", "when": {"skip_confirmation": [false], "installer": ["platform", "custom"]}}, {"text": "    )"}]}], "notes": [{"text": "Ship 1.root.json, the first root metadata of your repository, next to this file."}, {"text": "Works on Windows and macOS. The application exits so that its files can be replaced.", "when": {"installer": ["platform"]}}, {"text": "Works on Windows x86_64 and Linux x86_64. The application exits, then restarts once updated.", "when": {"installer": ["gui"]}}, {"text": "Works on any system. Your function receives the verified, extracted files.", "when": {"installer": ["custom"]}}]}, {"id": "rotate", "label": "Replace a key", "detail": "Rotation or compromise", "fields": [{"kind": "text", "name": "old_key", "label": "Key to revoke", "value": "root", "pattern": "[A-Za-z0-9_\\-]+"}, {"kind": "text", "name": "new_key", "label": "New key", "value": "root_two", "pattern": "[A-Za-z0-9_\\-]+"}, {"kind": "list", "name": "key_dirs", "label": "Private key folders", "value": ["keystore"]}, {"kind": "switch", "name": "encrypted", "label": "Encrypt the new key", "value": false}], "files": [{"title": "replace_key.py", "language": "python", "lines": [{"text": "from getpass import getpass"}, {"text": ""}, {"text": "from eztuf.repo import Repository"}, {"text": ""}, {"text": "repo = Repository.from_config()"}, {"text": ""}, {"text": ""}, {"text": "def password(path):"}, {"text": "    if path.name in repo.encrypted_keys:"}, {"text": "        return getpass(f\"Password for {path.name}: \")"}, {"text": "    return None"}, {"text": ""}, {"text": ""}, {"text": "public_key = repo.keys.create_key_pair("}, {"text": "    repo.keys.private_key_path({new_key}),"}, {"text": "    encrypted={encrypted},"}, {"text": "    password=getpass(\"Password for the new key: \"),", "when": {"encrypted": [true]}}, {"text": ")"}, {"text": "repo.replace_key("}, {"text": "    old_key_name={old_key},"}, {"text": "    new_public_key_path=public_key,"}, {"text": "    new_private_key_encrypted={encrypted},"}, {"text": ")"}, {"text": "repo.publish_changes("}, {"text": "    private_key_dirs={key_dirs},"}, {"text": "    password_provider=password,"}, {"text": ")"}]}, {"title": "Terminal", "language": "bash", "lines": [{"text": "eztuf keys --create"}, {"text": " --encrypted", "inline": true, "when": {"encrypted": [true]}}, {"text": " {new_key} replace {old_key} {key_dirs}", "inline": true}]}], "notes": [{"text": "Keep the old private key until this has run: a new root must be signed by both the old and the new key."}]}, {"id": "refresh", "label": "Refresh expiry dates", "detail": "Before metadata expires", "fields": [{"kind": "choice", "name": "role", "label": "Role to sign", "value": "timestamp", "choices": [{"value": "root", "label": "root"}, {"value": "targets", "label": "targets"}, {"value": "snapshot", "label": "snapshot"}, {"value": "timestamp", "label": "timestamp"}]}, {"kind": "number", "name": "days_root", "label": "Valid for (days)", "value": 365, "when": {"role": ["root"]}}, {"kind": "number", "name": "days_targets", "label": "Valid for (days)", "value": 7, "when": {"role": ["targets"]}}, {"kind": "number", "name": "days_snapshot", "label": "Valid for (days)", "value": 7, "when": {"role": ["snapshot"]}}, {"kind": "number", "name": "days_timestamp", "label": "Valid for (days)", "value": 1, "when": {"role": ["timestamp"]}}, {"kind": "list", "name": "key_dirs", "label": "Private key folders", "value": ["keystore"]}, {"kind": "switch", "name": "locked", "label": "Ask for key passwords", "value": false}], "files": [{"title": "refresh_expiry.py", "language": "python", "lines": [{"text": "from getpass import getpass", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "from eztuf.repo import Repository"}, {"text": ""}, {"text": "repo = Repository.from_config()"}, {"text": "", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "def password(path):", "when": {"locked": [true]}}, {"text": "    if path.name in repo.encrypted_keys:", "when": {"locked": [true]}}, {"text": "        return getpass(f\"Password for {path.name}: \")", "when": {"locked": [true]}}, {"text": "    return None", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "", "when": {"locked": [true]}}, {"text": "repo.refresh_expiration_date({role}, days={days_root})", "when": {"role": ["root"]}}, {"text": "repo.refresh_expiration_date({role}, days={days_targets})", "when": {"role": ["targets"]}}, {"text": "repo.refresh_expiration_date({role}, days={days_snapshot})", "when": {"role": ["snapshot"]}}, {"text": "repo.refresh_expiration_date({role}, days={days_timestamp})", "when": {"role": ["timestamp"]}}, {"text": "repo.publish_changes("}, {"text": "    private_key_dirs={key_dirs},"}, {"text": "    password_provider=password,", "when": {"locked": [true]}}, {"text": ")"}]}, {"title": "Terminal", "language": "bash", "lines": [{"text": "eztuf sign {role} -e {days_root} {key_dirs}", "when": {"role": ["root"]}}, {"text": "eztuf sign {role} -e {days_targets} {key_dirs}", "when": {"role": ["targets"]}}, {"text": "eztuf sign {role} -e {days_snapshot} {key_dirs}", "when": {"role": ["snapshot"]}}, {"text": "eztuf sign {role} -e {days_timestamp} {key_dirs}", "when": {"role": ["timestamp"]}}]}], "notes": [{"text": "Clients refuse expired metadata. Schedule this for timestamp, which expires first.", "when": {"role": ["timestamp"]}}, {"text": "The roles that depend on this one are signed again too, so their keys are needed as well.", "when": {"role": ["root", "targets", "snapshot"]}}]}]</script>
+<div class="ez-generator__static">
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Create a repository</label><label for="__tabbed_1_2">Publish a release</label><label for="__tabbed_1_3">Update an application</label><label for="__tabbed_1_4">Replace a key</label><label for="__tabbed_1_5">Refresh expiry dates</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">create_repository.py</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">eztuf.repo</span><span class="w"> </span><span class="kn">import</span> <span class="n">Repository</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">repo</span> <span class="o">=</span> <span class="n">Repository</span><span class="p">(</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">app_name</span><span class="o">=</span><span class="s2">"my_app"</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">repo</span><span class="o">.</span><span class="n">save_config</span><span class="p">()</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">repo</span><span class="o">.</span><span class="n">initialize</span><span class="p">()</span>
+</span></code></pre></div>
+<div class="language-json highlight"><span class="filename">.tufup-repo-config</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="nt">"app_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_app"</span><span class="p">,</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"app_version_attr"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">"encrypted_keys"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">"expiration_days"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="mi">365</span><span class="p">,</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="nt">"snapshot"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">"key_map"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"root"</span><span class="p">],</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"targets"</span><span class="p">],</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="nt">"snapshot"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"snapshot"</span><span class="p">],</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">        </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="nt">"keys_dir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"keystore"</span><span class="p">,</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="nt">"repo_dir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"repository"</span><span class="p">,</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="nt">"thresholds"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">        </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">        </span><span class="nt">"snapshot"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">        </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The script writes this configuration file, creates the missing keys and publishes the first root metadata.</p>
+<p>The root key is not encrypted. Anyone who copies it can replace every other key.</p>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">publish_release.py</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">eztuf.repo</span><span class="w"> </span><span class="kn">import</span> <span class="n">Repository</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">repo</span> <span class="o">=</span> <span class="n">Repository</span><span class="o">.</span><span class="n">from_config</span><span class="p">()</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">repo</span><span class="o">.</span><span class="n">add_bundle</span><span class="p">(</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">new_version</span><span class="o">=</span><span class="s2">"1.1.0"</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">new_bundle_dir</span><span class="o">=</span><span class="s2">"dist/my_app"</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">repo</span><span class="o">.</span><span class="n">publish_changes</span><span class="p">(</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">private_key_dirs</span><span class="o">=</span><span class="p">[</span><span class="s2">"keystore"</span><span class="p">],</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><span class="filename">Terminal</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>eztuf<span class="w"> </span>targets<span class="w"> </span>add<span class="w"> </span><span class="m">1</span>.1.0<span class="w"> </span>dist/my_app<span class="w"> </span>keystore
+</span></code></pre></div>
+<p>Run either one from the folder that holds .tufup-repo-config, then upload the metadata and targets folders.</p>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">update.py</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">eztuf.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">INSTALL_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">CACHE_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="o">.</span><span class="n">home</span><span class="p">()</span> <span class="o">/</span> <span class="s2">".cache"</span> <span class="o">/</span> <span class="s2">"my_app"</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"metadata"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">):</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="p">(</span><span class="n">CACHE_DIR</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">app_name</span><span class="o">=</span><span class="s2">"my_app"</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">app_install_dir</span><span class="o">=</span><span class="n">INSTALL_DIR</span><span class="p">,</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">current_version</span><span class="o">=</span><span class="s2">"1.0.0"</span><span class="p">,</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">metadata_dir</span><span class="o">=</span><span class="n">CACHE_DIR</span> <span class="o">/</span> <span class="s2">"metadata"</span><span class="p">,</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">metadata_base_url</span><span class="o">=</span><span class="s2">"https://example.com/metadata/"</span><span class="p">,</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="n">target_dir</span><span class="o">=</span><span class="n">CACHE_DIR</span> <span class="o">/</span> <span class="s2">"targets"</span><span class="p">,</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="n">target_base_url</span><span class="o">=</span><span class="s2">"https://example.com/targets/"</span><span class="p">,</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="n">bootstrap</span><span class="o">=</span><span class="p">(</span><span class="n">INSTALL_DIR</span> <span class="o">/</span> <span class="s2">"1.root.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="p">)</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="k">if</span> <span class="n">client</span><span class="o">.</span><span class="n">check_for_updates</span><span class="p">():</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>    <span class="n">client</span><span class="o">.</span><span class="n">download_and_apply_update</span><span class="p">(</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>        <span class="n">confirm</span><span class="o">=</span><span class="k">lambda</span> <span class="n">question</span><span class="p">:</span> <span class="nb">input</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">question</span><span class="si">}</span><span class="s2"> "</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">),</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="p">)</span>
+</span></code></pre></div>
+<p>Ship 1.root.json, the first root metadata of your repository, next to this file.</p>
+<p>Works on Windows and macOS. The application exits so that its files can be replaced.</p>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">replace_key.py</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">getpass</span><span class="w"> </span><span class="kn">import</span> <span class="n">getpass</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">eztuf.repo</span><span class="w"> </span><span class="kn">import</span> <span class="n">Repository</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">repo</span> <span class="o">=</span> <span class="n">Repository</span><span class="o">.</span><span class="n">from_config</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">password</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">repo</span><span class="o">.</span><span class="n">encrypted_keys</span><span class="p">:</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="k">return</span> <span class="n">getpass</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Password for </span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">: "</span><span class="p">)</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="k">return</span> <span class="kc">None</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="n">public_key</span> <span class="o">=</span> <span class="n">repo</span><span class="o">.</span><span class="n">keys</span><span class="o">.</span><span class="n">create_key_pair</span><span class="p">(</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="n">repo</span><span class="o">.</span><span class="n">keys</span><span class="o">.</span><span class="n">private_key_path</span><span class="p">(</span><span class="s2">"root_two"</span><span class="p">),</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="n">encrypted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="p">)</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="n">repo</span><span class="o">.</span><span class="n">replace_key</span><span class="p">(</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>    <span class="n">old_key_name</span><span class="o">=</span><span class="s2">"root"</span><span class="p">,</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>    <span class="n">new_public_key_path</span><span class="o">=</span><span class="n">public_key</span><span class="p">,</span>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>    <span class="n">new_private_key_encrypted</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="p">)</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="n">repo</span><span class="o">.</span><span class="n">publish_changes</span><span class="p">(</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>    <span class="n">private_key_dirs</span><span class="o">=</span><span class="p">[</span><span class="s2">"keystore"</span><span class="p">],</span>
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>    <span class="n">password_provider</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><span class="filename">Terminal</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>eztuf<span class="w"> </span>keys<span class="w"> </span>--create<span class="w"> </span>root_two<span class="w"> </span>replace<span class="w"> </span>root<span class="w"> </span>keystore
+</span></code></pre></div>
+<p>Keep the old private key until this has run: a new root must be signed by both the old and the new key.</p>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><span class="filename">refresh_expiry.py</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">eztuf.repo</span><span class="w"> </span><span class="kn">import</span> <span class="n">Repository</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">repo</span> <span class="o">=</span> <span class="n">Repository</span><span class="o">.</span><span class="n">from_config</span><span class="p">()</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">repo</span><span class="o">.</span><span class="n">refresh_expiration_date</span><span class="p">(</span><span class="s2">"timestamp"</span><span class="p">,</span> <span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">repo</span><span class="o">.</span><span class="n">publish_changes</span><span class="p">(</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">private_key_dirs</span><span class="o">=</span><span class="p">[</span><span class="s2">"keystore"</span><span class="p">],</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">)</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><span class="filename">Terminal</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>eztuf<span class="w"> </span>sign<span class="w"> </span>timestamp<span class="w"> </span>-e<span class="w"> </span><span class="m">1</span><span class="w"> </span>keystore
+</span></code></pre></div>
+<p>Clients refuse expired metadata. Schedule this for timestamp, which expires first.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="ez-generator__result" hidden="hidden">
+<div class="ez-window">
+<div class="language-python highlight"><span class="filename">create_repository.py</span><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">eztuf.repo</span><span class="w"> </span><span class="kn">import</span> <span class="n">Repository</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">repo</span> <span class="o">=</span> <span class="n">Repository</span><span class="p">(</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">app_name</span><span class="o">=</span><span class="s2">"my_app"</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">)</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">repo</span><span class="o">.</span><span class="n">save_config</span><span class="p">()</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">repo</span><span class="o">.</span><span class="n">initialize</span><span class="p">()</span>
+</span></code></pre></div>
+</div>
+<div class="ez-window">
+<div class="language-json highlight"><span class="filename">.tufup-repo-config</span><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nt">"app_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"my_app"</span><span class="p">,</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">"app_version_attr"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nt">"encrypted_keys"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nt">"expiration_days"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">        </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="mi">365</span><span class="p">,</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">        </span><span class="nt">"snapshot"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">        </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">    </span><span class="nt">"key_map"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">        </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"root"</span><span class="p">],</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"targets"</span><span class="p">],</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">        </span><span class="nt">"snapshot"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"snapshot"</span><span class="p">],</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">        </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">]</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">    </span><span class="nt">"keys_dir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"keystore"</span><span class="p">,</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="w">    </span><span class="nt">"repo_dir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"repository"</span><span class="p">,</span>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="w">    </span><span class="nt">"thresholds"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">        </span><span class="nt">"root"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="w">        </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="w">        </span><span class="nt">"snapshot"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="w">        </span><span class="nt">"timestamp"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="p">}</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+<h2 id="runnable-scripts">📂 Runnable scripts<a class="headerlink" href="#runnable-scripts" title="Anchor link to this section">&para;</a></h2>
+<p>Two scripts in the
 <a href="https://github.com/neuraaak/eztuf/tree/main/examples"><code>examples/</code></a> folder of
 the repository, ported from tufup. Run them from a clone of eztuf.</p>
-<h2 id="repository-workflow">🏗️ Repository workflow<a class="headerlink" href="#repository-workflow" title="Anchor link to this section">&para;</a></h2>
+<h3 id="repository-workflow">🏗️ Repository workflow<a class="headerlink" href="#repository-workflow" title="Anchor link to this section">&para;</a></h3>
 <p><a href="https://github.com/neuraaak/eztuf/blob/main/examples/repo/repo_workflow_example.py"><code>examples/repo/repo_workflow_example.py</code></a>
 creates a complete example repository: key pairs (two root keys with a
 threshold of two), four releases with patches and custom metadata, a required
 release, a threshold signature, an expiration refresh and a root key rotation.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/repo/repo_workflow_example.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/repo/repo_workflow_example.py
 </span></code></pre></div>
 <p>The <code>root</code>, <code>root_two</code> and <code>targets</code> keys ask for a password; leave it empty
 to keep a key unencrypted. The output goes to <code>examples/repo/</code> (ignored by
 git): <code>.tufup-repo-config</code>, <code>keystore/</code> and <code>repository/</code>. Delete them before
 running the script again.</p>
-<h3 id="regenerating-the-test-data">Regenerating the test data<a class="headerlink" href="#regenerating-the-test-data" title="Anchor link to this section">&para;</a></h3>
+<h4 id="regenerating-the-test-data">Regenerating the test data<a class="headerlink" href="#regenerating-the-test-data" title="Anchor link to this section">&para;</a></h4>
 <p>The same script regenerates the test data in <code>tests/data</code>, which is never
 edited by hand. Set <code>UPDATE_TEST_DATA</code> to <code>keys</code>, <code>metadata</code>, <code>targets</code> or
 <code>all</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">UPDATE_TEST_DATA</span><span class="o">=</span>all<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/repo/repo_workflow_example.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nv">UPDATE_TEST_DATA</span><span class="o">=</span>all<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/repo/repo_workflow_example.py
 </span></code></pre></div>
 <p>In that mode no key is encrypted and metadata expires in 10,000 days, so the
 test suite runs without prompts.</p>
-<h2 id="client-application">📱 Client application<a class="headerlink" href="#client-application" title="Anchor link to this section">&para;</a></h2>
+<h3 id="client-application">📱 Client application<a class="headerlink" href="#client-application" title="Anchor link to this section">&para;</a></h3>
 <p><a href="https://github.com/neuraaak/eztuf/blob/main/examples/client/example_app.py"><code>examples/client/example_app.py</code></a>
 is a minimal app at version 1.0 that updates itself from the example
 repository. Serve the repository in one terminal, run the app in another:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span>-d<span class="w"> </span>examples/repo/repository
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/client/example_app.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span>-d<span class="w"> </span>examples/repo/repository
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/client/example_app.py
 </span></code></pre></div>
 <p>The app passes <code>1.root.json</code> as <code>bootstrap</code>, finds release 2.0 (the latest
 final release), downloads it and installs it in
@@ -1705,13 +1899,13 @@ installer, which exits the app; elsewhere the example copies the files.</p>
         
         
           
-          <a href="../origin/" class="md-footer__link md-footer__link--next" aria-label="Next: Origin &amp; Credits">
+          <a href="../architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: Architecture">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Origin & Credits
+                Architecture
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1792,6 +1986,10 @@ installer, which exits the app; elsewhere the example copies the files.</p>
         <script src="../javascripts/vendor/tablesort.number.min.js"></script>
       
         <script src="../javascripts/tablesort.js"></script>
+      
+        <script src="../javascripts/release-demo.js"></script>
+      
+        <script src="../javascripts/example-generator.js"></script>
       
     
   </body>

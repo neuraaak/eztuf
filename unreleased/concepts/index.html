@@ -22,7 +22,7 @@
         <link rel="prev" href="../getting-started/">
       
       
-        <link rel="next" href="../guides/repository/">
+        <link rel="next" href="../origin/">
       
       
         
@@ -33,7 +33,7 @@
     
     
       
-        <title>Concepts - eztuf</title>
+        <title>Concepts - Eztuf Documentation</title>
       
     
     
@@ -65,7 +65,9 @@
       
     
     
-      <link rel="stylesheet" href="../stylesheets/extra.css">
+      <link rel="stylesheet" href="../stylesheets/ez-base.css">
+    
+      <link rel="stylesheet" href="../stylesheets/theme.css">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -128,7 +130,7 @@
 
 <header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="./.." title="eztuf" class="md-header__button md-logo" aria-label="eztuf" data-md-component="logo">
+    <a href="./.." title="Eztuf Documentation" class="md-header__button md-logo" aria-label="Eztuf Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
@@ -143,7 +145,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            eztuf
+            Eztuf Documentation
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -162,9 +164,19 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -172,9 +184,9 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
     
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -268,6 +280,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -291,6 +307,8 @@
   
     
       
+      
+        
       
         
       
@@ -410,54 +428,6 @@
   
   
     <li class="md-tabs__item">
-      <a href="../origin/" class="md-tabs__link">
-        
-  
-  Origin & Credits
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../roadmap/" class="md-tabs__link">
-        
-  
-  Roadmap
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../development/" class="md-tabs__link">
-        
-  
-  Development
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
       <a href="../architecture/" class="md-tabs__link">
         
   
@@ -528,13 +498,13 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="./.." title="eztuf" class="md-nav__button md-logo" aria-label="eztuf" data-md-component="logo">
+    <a href="./.." title="Eztuf Documentation" class="md-nav__button md-logo" aria-label="Eztuf Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
 
     </a>
-    eztuf
+    Eztuf Documentation
   </label>
   
     <div class="md-nav__source">
@@ -618,6 +588,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -654,8 +628,82 @@
 
             </a>
             
+              
+              <label class="md-nav__link md-nav__link--active" for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
           </div>
         
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Concepts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../origin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Origin & Credits
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
         
       
     </li>
@@ -670,6 +718,8 @@
   
     
     
+      
+        
       
         
       
@@ -794,6 +844,33 @@
     
   
   Key Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Development
 
     
   </span>
@@ -1308,84 +1385,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../origin/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Origin & Credits
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Roadmap
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../development/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Development
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../architecture/" class="md-nav__link">
         
   
@@ -1600,6 +1599,10 @@
           
         
       
+        
+      
+        
+      
     
     
     
@@ -1668,6 +1671,19 @@ repository. eztuf supports the four top-level TUF roles (<code>root</code>, <cod
 <p>Steps in bold are covered by eztuf: <code>eztuf.repo</code> and the <code>eztuf</code> command line
 on the repository side, <code>eztuf.client</code> on the client side. Uploading is up to
 you, because it depends on your server.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant R as Repository tools
+    participant S as Update server
+    participant C as Application
+    R-&gt;&gt;R: Create archive and patch
+    R-&gt;&gt;R: Sign targets, snapshot, timestamp
+    R-&gt;&gt;S: Upload metadata and targets
+    C-&gt;&gt;S: Request timestamp, snapshot, targets
+    S--&gt;&gt;C: Signed metadata
+    C-&gt;&gt;C: Check signatures, versions, expiry
+    C-&gt;&gt;S: Request patches, or the archive
+    S--&gt;&gt;C: Target files
+    C-&gt;&gt;C: Check size and hash, then install</code></pre>
 <p>eztuf does not care how the application is bundled: a plain Python script, a
 PyInstaller bundle or any other folder of files. It moves bundles from the
 repository to the installation directory, securely.</p>
@@ -1693,7 +1709,7 @@ of the full archive, it downloads the archive instead.</p>
 PEP 440 (eztuf parses it with <code>packaging.version.Version</code>). The client compares
 versions to find updates.</p>
 <p>By default the client only considers final releases. Pass <code>pre</code> to
-<a href="../api/reference/client/"><code>Client.check_for_updates()</code></a> to include
+<a data-preview="" href="../api/reference/client/"><code>Client.check_for_updates()</code></a> to include
 pre-releases down to a level: <code>"a"</code> (alpha), <code>"b"</code> (beta) or <code>"rc"</code> (release
 candidate).</p>
 <p>For example, the latest final release is <code>1.3.0</code>, the latest pre-release is
@@ -1766,13 +1782,13 @@ usually better served by native packaging, Flatpak or Snap.</p>
         
         
           
-          <a href="../guides/repository/" class="md-footer__link md-footer__link--next" aria-label="Next: Repository Workflow">
+          <a href="../origin/" class="md-footer__link md-footer__link--next" aria-label="Next: Origin &amp; Credits">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Repository Workflow
+                Origin & Credits
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -1853,6 +1869,10 @@ usually better served by native packaging, Flatpak or Snap.</p>
         <script src="../javascripts/vendor/tablesort.number.min.js"></script>
       
         <script src="../javascripts/tablesort.js"></script>
+      
+        <script src="../javascripts/release-demo.js"></script>
+      
+        <script src="../javascripts/example-generator.js"></script>
       
     
   </body>
