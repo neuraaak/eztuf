@@ -131,7 +131,7 @@ function morphCode(code, source) {
   for (const [token, shift] of moves) {
     if (!shift) {
       token.animate(
-        [{ opacity: 0, backgroundColor: "var(--ezt-signed-soft)" }, {}],
+        [{ opacity: 0, backgroundColor: "var(--ez-soft)" }, {}],
         { duration: 700, easing: "ease-out" },
       );
     } else if (shift[0] || shift[1]) {
@@ -167,7 +167,7 @@ function createChoices({ name, label, value, choices }) {
     "fieldset",
     "",
     createElement("legend", "", label),
-    createElement("div", "ezt-choices", ...options),
+    createElement("div", "ez-choices", ...options),
   );
 }
 
@@ -181,7 +181,7 @@ function createField(field) {
     input.type = "checkbox";
     input.setAttribute("role", "switch");
     input.checked = value;
-    return createElement("label", "ezt-switch", input, text);
+    return createElement("label", "ez-switch", text, input);
   }
   input.type = { color: "color", number: "number" }[kind] ?? "text";
   input.value = Array.isArray(value) ? value.join(", ") : (value ?? "");
@@ -193,7 +193,7 @@ function createField(field) {
   }
   if (field.pattern) input.pattern = field.pattern;
   if (field.hint) input.placeholder = field.hint;
-  return createElement("label", "ezt-text", text, input);
+  return createElement("label", "ez-text", text, input);
 }
 
 // The value typed in a field. Invalid input counts as empty: the example keeps
@@ -215,12 +215,22 @@ function readField({ kind, name, choices }, form) {
 function createOptions(task) {
   const elements = new Map(task.fields.map((field) => [field, createField(field)]));
   const groups = Map.groupBy(task.fields, ({ group }) => group);
-  const blocks = [...groups].map(([group, fields]) => {
+  const blocks = [];
+  const sections = [];
+  for (const [group, fields] of groups) {
     const inputs = fields.map((field) => elements.get(field));
-    if (!group) return createElement("div", "ezt-generator__fields", ...inputs);
-    const legend = createElement("legend", "", group);
-    return createElement("fieldset", "ezt-generator__group", legend, ...inputs);
-  });
+    const options = createElement("div", "ez-generator__options", ...inputs);
+    if (!group) {
+      blocks.push(options);
+      continue;
+    }
+    const section = createElement("details", "", createElement("summary", "", group), options);
+    // Same name: the browser keeps a single group open, the first one to start.
+    section.name = "ez-options";
+    section.open = !sections.length;
+    sections.push(section);
+  }
+  if (sections.length) blocks.push(createElement("div", "ez-generator__groups", ...sections));
   return { elements, blocks };
 }
 
@@ -229,8 +239,8 @@ function mountExampleGenerator(generator) {
   if (generator.querySelector("form")) return;
 
   const tasks = JSON.parse(generator.querySelector("script").textContent);
-  const result = generator.querySelector(".ezt-generator__result");
-  const windows = [...result.querySelectorAll(".ezt-window")];
+  const result = generator.querySelector(".ez-generator__result");
+  const windows = [...result.querySelectorAll(".ez-window")];
 
   const picker = createChoices({
     name: "task",
@@ -242,10 +252,10 @@ function mountExampleGenerator(generator) {
       detail: task.detail,
     })),
   });
-  picker.className = "ezt-generator__tasks";
-  const options = createElement("div", "ezt-generator__options");
+  picker.className = "ez-generator__cases";
+  const options = createElement("div", "");
   const form = createElement("form", "", picker, options);
-  const notes = createElement("div", "ezt-generator__notes");
+  const notes = createElement("div", "");
   notes.setAttribute("role", "status");
   result.append(notes);
 
@@ -271,7 +281,7 @@ function mountExampleGenerator(generator) {
     if (notes.textContent !== shown.map(({ text }) => text).join("")) {
       notes.replaceChildren(
         ...shown.map(({ text, level = "info" }) =>
-          createElement("p", `ezt-note ezt-note--${level}`, text),
+          createElement("p", `ez-generator__notes ez-note--${level}`, text),
         ),
       );
     }
@@ -293,11 +303,10 @@ function mountExampleGenerator(generator) {
 
   generator.prepend(form);
   selectTask(writeCode);
-  generator.querySelector(".ezt-generator__static").hidden = true;
+  generator.querySelector(".ez-generator__static").hidden = true;
   result.hidden = false;
-  generator.classList.add("ezt-generator--live");
 }
 
 document$.subscribe(() => {
-  document.querySelectorAll(".ezt-generator").forEach(mountExampleGenerator);
+  document.querySelectorAll(".ez-generator").forEach(mountExampleGenerator);
 });

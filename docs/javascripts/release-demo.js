@@ -3,7 +3,8 @@
 // The page already contains the whole transcript and every result. Characters
 // not shown yet are painted transparent with the CSS Custom Highlight API, so
 // assistive technologies always get the complete text. Everything on screen is
-// a function of the elapsed time, which is what lets the reader scrub.
+// a function of the elapsed time, which is what lets the reader scrub, jump to a
+// chapter or move by result with the arrow keys.
 // Browsers without that API, and visitors who prefer reduced motion, keep the
 // static version.
 
@@ -28,7 +29,7 @@ function demoSchedule(screen) {
     const step = { element, start: time, spans: [] };
     for (const part of element.children) {
       const { length } = part.textContent;
-      const kind = part.className.replace("ezt-", "");
+      const kind = part.className.match(/[a-z]+$/)[0];
       let duration = 0;
       if (kind === "output") {
         duration = part.textContent.split("\n").length * DEMO_TIMING.output;
@@ -72,7 +73,7 @@ function demoButton(text) {
 
 function mountReleaseDemo(demo, pending, signal) {
   const screen = demo.querySelector("pre");
-  const states = [...demo.querySelectorAll(".ezt-state")];
+  const states = [...demo.querySelectorAll(".ez-state")];
   const steps = demoSchedule(screen);
   const duration = steps.at(-1).end;
 
@@ -91,19 +92,19 @@ function mountReleaseDemo(demo, pending, signal) {
   hidden.selectNodeContents(screen);
 
   const caret = document.createElement("i");
-  caret.className = "ezt-caret";
+  caret.className = "ez-caret";
   screen.append(caret);
 
   const controls = document.createElement("div");
-  controls.className = "ezt-demo__controls";
+  controls.className = "ez-demo__controls";
   const toggle = demoButton("");
-  toggle.className = "md-button md-button--primary";
+  toggle.className = "md-button";
   const progress = document.createElement("input");
   progress.type = "range";
   progress.max = duration;
   progress.setAttribute("aria-label", "Demo progress");
   const chapters = document.createElement("div");
-  chapters.className = "ezt-demo__chapters";
+  chapters.className = "ez-demo__chapters";
   const chapterButtons = steps.map((step) => {
     const button = demoButton(step.element.dataset.label);
     // Space the chapters like the steps on the slider above them.
@@ -117,7 +118,7 @@ function mountReleaseDemo(demo, pending, signal) {
   chapters.append(...chapterButtons);
   controls.append(toggle, progress, chapters);
   demo.append(controls);
-  demo.classList.add("ezt-demo--live");
+  demo.classList.add("ez-demo--live");
 
   let elapsed = duration;
   let previous = null;
@@ -163,15 +164,14 @@ function mountReleaseDemo(demo, pending, signal) {
     const state = done ? index + 1 : index;
     states.forEach((element, i) => {
       element.hidden = false;
-      element.classList.toggle("ezt-state--current", i === state);
+      element.classList.toggle("ez-state--current", i === state);
     });
     steps.forEach(({ element }, i) => {
       const lit = !finished && i === index && done;
-      element.classList.toggle("ezt-step--lit", lit);
+      element.classList.toggle("ez-step--lit", lit);
       chapterButtons[i].toggleAttribute("aria-current", i === index);
     });
     progress.value = elapsed;
-    progress.style.setProperty("--done", `${(elapsed / duration) * 100}%`);
     progress.setAttribute(
       "aria-valuetext",
       `Step ${index + 1} of ${steps.length}: ${step.element.dataset.label}`,
@@ -207,6 +207,16 @@ function mountReleaseDemo(demo, pending, signal) {
     elapsed = Number(progress.value);
     pause();
   }, { signal });
+  // An arrow key moves by one result: a millisecond would not be noticeable.
+  progress.addEventListener("keydown", (event) => {
+    const forward = ["ArrowRight", "ArrowUp"].includes(event.key);
+    if (!forward && !["ArrowLeft", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    elapsed = forward
+      ? steps.find(({ done }) => done > elapsed)?.done ?? duration
+      : steps.findLast(({ done }) => done < elapsed)?.done ?? 0;
+    pause();
+  }, { signal });
 
   // Start once, when the reader reaches the demo.
   const observer = new IntersectionObserver((entries) => {
@@ -225,7 +235,7 @@ function mountReleaseDemo(demo, pending, signal) {
     pause();
     controls.remove();
     caret.remove();
-    demo.classList.remove("ezt-demo--live");
+    demo.classList.remove("ez-demo--live");
     states.forEach((state, i) => {
       state.hidden = i < states.length - 1;
     });
@@ -239,12 +249,12 @@ let demoLifetime = new AbortController();
 document$.subscribe(() => {
   demoLifetime.abort();
   demoLifetime = new AbortController();
-  const demos = document.querySelectorAll(".ezt-demo");
+  const demos = document.querySelectorAll(".ez-demo");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   if (!demos.length || still.matches || !("highlights" in CSS)) return;
 
   const pending = new Highlight();
-  CSS.highlights.set("ezt-demo-pending", pending);
+  CSS.highlights.set("ez-demo-pending", pending);
   const { signal } = demoLifetime;
   demos.forEach((demo) => mountReleaseDemo(demo, pending, signal));
   still.addEventListener("change", () => demoLifetime.abort(), { signal });

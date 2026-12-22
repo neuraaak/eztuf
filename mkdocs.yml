@@ -2,7 +2,7 @@
 # ZENSICAL CONFIGURATION (mkdocs.yml format, read natively by Zensical)
 # ///////////////////////////////////////////////////////////////
 
-site_name: eztuf
+site_name: Eztuf Documentation
 site_description: "Automated application updates built on python-tuf. Fork of tufup."
 site_author: Neuraaak
 site_url: https://neuraaak.github.io/eztuf/
@@ -26,18 +26,26 @@ theme:
   custom_dir: overrides
   language: en
   palette:
-    - scheme: default
+    - media: "(prefers-color-scheme)"
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
       primary: indigo
       accent: indigo
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
-    - scheme: slate
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
       primary: indigo
       accent: indigo
       toggle:
         icon: material/brightness-4
-        name: Switch to light mode
+        name: Switch to system preference
   features:
     - announce.dismiss
     - navigation.instant
@@ -76,10 +84,13 @@ nav:
   - Getting Started: getting-started.md
   - Concepts:
       - concepts/index.md
+      - Origin & Credits: origin.md
+      - Roadmap: roadmap.md
   - User Guides:
       - Repository Workflow: guides/repository.md
       - Client Usage: guides/client.md
       - Key Files: key-files.md
+      - Development: development.md
       - Migrating from tufup: guides/migrating-from-tufup.md
       - Migrating to 0.5: guides/migrating-to-0.5.md
   - API Reference:
@@ -96,9 +107,6 @@ nav:
       - cli/index.md
   - Examples:
       - examples/index.md
-  - Origin & Credits: origin.md
-  - Roadmap: roadmap.md
-  - Development: development.md
   - Architecture: architecture.md
   - Coverage: coverage.md
   - Changelog: changelog.md
@@ -205,7 +213,8 @@ extra:
       name: PyPI Package
 
 extra_css:
-  - stylesheets/extra.css
+  - stylesheets/ez-base.css
+  - stylesheets/theme.css
 
 # Sortable tables, re-initialised on each page through document$ (instant
 # navigation). Only plain Markdown tables (no class) are made sortable.
@@ -214,7 +223,6 @@ extra_javascript:
   - javascripts/vendor/tablesort.min.js
   - javascripts/vendor/tablesort.number.min.js
   - javascripts/tablesort.js
-  - javascripts/hero.js
   - javascripts/release-demo.js
   - javascripts/example-generator.js
 

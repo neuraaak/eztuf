@@ -1,9 +1,3 @@
----
-hide:
-  - navigation
-  - toc
----
-
 # Examples
 
 Write the code for your own project, or run the two example scripts.

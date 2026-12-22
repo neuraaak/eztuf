@@ -39,7 +39,7 @@ The panel shows the signed metadata and the files found on disk after each one.
 
 This is a real run of the `eztuf` command, with the folder path shortened. The
 root key gets a password, which the terminal does not show.
-{ .ezt-caption }
+{ .ez-demo__caption }
 
 ### 4. Pick your side
 

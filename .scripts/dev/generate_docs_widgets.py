@@ -772,19 +772,19 @@ def render_generator() -> str:
 
     # The script turns these two blocks into the live result of the form.
     results = "\n".join(
-        f'<div class="ezt-window" markdown>\n\n{_render_code(file, source)}\n</div>\n'
+        f'<div class="ez-window" markdown>\n\n{_render_code(file, source)}\n</div>\n'
         for file, source in zip(tasks[0]["files"], render_files(tasks[0]), strict=True)
     )
     # "<" is escaped so that no value can close the script element.
     data = json.dumps(tasks, ensure_ascii=False).replace("<", "\\u003c")
     return (
         f"{_BANNER}\n"
-        '<div class="ezt-generator" markdown>\n\n'
+        '<div class="ez-generator" markdown>\n\n'
         f'<script type="application/json">{data}</script>\n\n'
-        '<div class="ezt-generator__static" markdown>\n\n'
+        '<div class="ez-generator__static" markdown>\n\n'
         f"{'\n'.join(tabs)}\n"
         "</div>\n\n"
-        '<div class="ezt-generator__result" hidden markdown>\n\n'
+        '<div class="ez-generator__result" hidden markdown>\n\n'
         f"{results}\n"
         "</div>\n\n"
         "</div>\n"
@@ -922,11 +922,11 @@ def run_demo() -> tuple[list[list[tuple[str, str]]], list[tuple[dict, dict]]]:
 def _render_role(role: str, now: dict | None, before: dict | None) -> str:
     """Render the metadata of one role."""
     if now is None:
-        return f'<li class="ezt-role"><strong>{role}</strong><span>not published</span></li>'
+        return f'<li class="ez-role"><strong>{role}</strong><span>not published</span></li>'
     days = f"{now['days']} day{'' if now['days'] == 1 else 's'}"
-    changed = " ezt-changed" if now != before else ""
+    changed = " ez-changed" if now != before else ""
     return (
-        f'<li class="ezt-role ezt-role--signed{changed}"><strong>{role}</strong>'
+        f'<li class="ez-role ez-role--signed{changed}"><strong>{role}</strong>'
         f"<b>v{now['version']}</b>"
         f"<span>{now['signatures']} of {now['threshold']} signed</span>"
         f"<span>expires in {days}</span></li>"
@@ -940,7 +940,7 @@ def _render_state(step: int, states: list[tuple[dict, dict]]) -> str:
     folders: dict[str, list[str]] = {}
     for path, digest in files.items():
         parent, _, name = path.rpartition("/")
-        changed = ' class="ezt-changed"' if old_files.get(path) != digest else ""
+        changed = ' class="ez-changed"' if old_files.get(path) != digest else ""
         folders.setdefault(parent, []).append(f"<li{changed}>{escape(name)}</li>")
     chain = "".join(
         _render_role(role, roles.get(role), old_roles.get(role)) for role in ROLES
@@ -952,9 +952,9 @@ def _render_state(step: int, states: list[tuple[dict, dict]]) -> str:
     )
     hidden = "" if step == len(states) - 1 else " hidden"
     return (
-        f'<div class="ezt-state"{hidden}>\n'
-        f'<ol class="ezt-chain">{chain}</ol>\n'
-        f'<dl class="ezt-files">{tree}</dl>\n'
+        f'<div class="ez-state"{hidden}>\n'
+        f'<ol class="ez-chain">{chain}</ol>\n'
+        f'<dl class="ez-files">{tree}</dl>\n'
         "</div>\n"
     )
 
@@ -965,25 +965,25 @@ def render_demo() -> str:
     screen = []
     for (label, command), parts in zip(DEMO_COMMANDS.items(), transcripts, strict=True):
         body = "".join(
-            f'<span class="ezt-{kind}">{escape(text)}</span>' for kind, text in parts
+            f'<span class="ez-{kind}">{escape(text)}</span>' for kind, text in parts
         )
         screen.append(
-            f'<span class="ezt-step" data-label="{label}">'
-            f'<span class="ezt-prompt">$ </span>'
-            f'<span class="ezt-command">{escape(command)}\n</span>{body}</span>'
+            f'<span class="ez-step" data-label="{label}">'
+            f'<span class="ez-demo__prompt">$ </span>'
+            f'<span class="ez-command">{escape(command)}\n</span>{body}</span>'
         )
     return (
         f"{_BANNER}\n"
-        '<div class="ezt-demo">\n'
-        '<div class="ezt-demo__stage">\n'
-        '<figure class="ezt-window ezt-window--terminal">\n'
+        '<div class="ez-demo">\n'
+        '<div class="ez-demo__stage">\n'
+        '<figure class="ez-window ez-terminal">\n'
         "<figcaption>Terminal</figcaption>\n"
         '<pre tabindex="0" role="region" aria-label="Terminal transcript">'
         f"{'<span>\n</span>'.join(screen)}</pre>\n"
         "</figure>\n"
-        '<figure class="ezt-window">\n'
+        '<figure class="ez-window">\n'
         "<figcaption>Signed metadata and files</figcaption>\n"
-        '<div class="ezt-states">\n'
+        '<div class="ez-states">\n'
         f"{''.join(_render_state(step, states) for step in range(len(states)))}"
         "</div>\n"
         "</figure>\n"
