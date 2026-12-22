@@ -9,7 +9,8 @@ const PYTHON_CONSTANTS = new Map([[true, "True"], [false, "False"], [null, "None
 function shellQuote(value) {
   const text = String(value);
   if (/^[\w@%+=:,./-]+$/.test(text)) return text;
-  return `'${text.replaceAll("'", `'"'"'`)}'`;
+  const escaped = text.replaceAll("'", "'\"'\"'");
+  return `'${escaped}'`;
 }
 
 function toLiteral(value, language) {
