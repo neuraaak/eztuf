@@ -86,7 +86,8 @@ The stable standalone Rust installer lives in
 build and tests. Select it from the Python client with
 `client.download_and_apply_update(gui=True)`. An optional
 [desktop installer](https://github.com/neuraaak/eztuf/tree/main/src/updater/gui)
-provides light/dark/system themes and a configurable accent color.
+provides light/dark/system themes, English and French texts, and a configurable
+accent color, icon, button shape and background pattern.
 
 ## 📄 License
 

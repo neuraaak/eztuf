@@ -19,6 +19,10 @@ client.download_and_apply_update(
     gui=True,
     gui_theme="system",
     gui_accent="#6C63FF",
+    gui_language="system",
+    gui_buttons="rounded",
+    gui_icon=None,
+    gui_background="plain",
     # Optional override; omitted by default to retain the current launch args.
     restart_command=[str(app_executable), "--do-something", "--but-not-like-that"],
 )
@@ -28,9 +32,9 @@ Python downloads/verifies targets with TUF, reconstructs patches and extracts a
 fresh private staging directory. It copies the bundled GUI executable into a
 private job directory outside the installation tree, so Windows can replace the
 application's own bundled updater. The native window validates the request and
-shows the real application name and versions. Clicking **Installer et
-redémarrer** (or **Installer** without a restart command) accepts the handoff;
-**Plus tard**, Escape or closing the window before confirmation keeps Python
+shows the real application name and versions. Clicking **Install and
+restart** (or **Install** without a restart command) accepts the handoff;
+**Later**, Escape or closing the window before confirmation keeps Python
 running.
 `skip_confirmation=True` accepts automatically, without terminal input.
 
@@ -46,9 +50,9 @@ A worker thread applies the verified staging tree through `InstallPlan`; the GUI
 uses actual file-count progress and the real installation result. The window
 cannot close while the worker is active. Returned installation errors trigger
 core rollback, with incomplete recovery explicitly reported in the details.
-Real errors offer **Fermer**, not an unsafe automatic retry; when the copy
-failed and every original was restored, they offer **Rouvrir l’application**
-instead (the previous version), plus **Copier les détails**. On success, the
+Real errors offer **Close**, not an unsafe automatic retry; when the copy
+failed and every original was restored, they offer **Reopen the application**
+instead (the previous version), plus **Copy details**. On success, the
 application restarts with the original launch arguments after a
 3-second countdown and closes the window, without any button; closing the
 window during the countdown skips the restart. If the restart cannot be
@@ -58,7 +62,7 @@ options and script/module entry point. The current working directory is
 recorded at handoff and restored for restart. Provide a complete executable and
 argument list to override the command; it replaces, rather than extends, the
 original arguments. Use `restart_command=[]` to disable relaunch and offer
-**Fermer** at completion. Restart uses no shell.
+**Close** at completion. Restart uses no shell.
 
 `gui_fallback=True` keeps the historical Python/robocopy installer as a fallback
 when the GUI cannot start. A fallback is also used for unsupported legacy options
@@ -80,6 +84,7 @@ caller-managed cleanup. Crash/power-loss recovery is not implemented.
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme dark --accent "#6C63FF"
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenario error
+cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --language fr --buttons pill --background ripple --icon icon.png
 ```
 
 - `--theme light|dark|system`: default `system`, following the native backend's
@@ -87,6 +92,16 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenar
   preference is reported.
 - `--accent "#RRGGBB"`: default `#6C63FF`, coloring the application badge,
   progress and the primary button. Button text switches between black and white for contrast.
+- `--language en|fr`: defaults to the system language, or English without a
+  translation. Texts live in `src/locales/*.json`; to add a language, add its
+  file and its entry in `src/i18n.rs`.
+- `--buttons rounded|pill|square`: default `rounded`.
+- `--icon FILE`: PNG or ICO, recognized by content, replacing the initial in the
+  badge and the window icon. An unusable file is reported in `gui.log` and ignored.
+- `--background plain|cubes|data|matrix|ripple|contours|circuit|orbits`: default
+  `plain`. Patterns are drawn with the accent, limited so that texts keep a 4.5:1
+  contrast. They move only while the update is running; `ripple` also follows the
+  pointer, then the window stops repainting.
 - Text uses the bundled [Inter](https://rsms.me/inter/) font (Regular and
   Medium, SIL Open Font License 1.1, see `fonts/OFL.txt`). egui's own fonts cover
   the glyphs Inter lacks.
@@ -102,7 +117,7 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenar
 ## Process protocol v1
 
 Python invokes the copied GUI as `--install /private/job/request.json`, with an
-open stdin pipe and optional theme/accent arguments. The UTF-8 JSON object has
+open stdin pipe and optional appearance arguments. The UTF-8 JSON object has
 `protocol: 1`, absolute `source`, `destination`, `backup`, `parent_pid`, `app_name`,
 `current_version`, `new_version`, and optional `restart` (argv list),
 `restart_cwd` (absolute working directory), and `auto_start`. Older requests
