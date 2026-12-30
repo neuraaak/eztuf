@@ -56,7 +56,7 @@ from eztuf.repo._types import (
     DEFAULT_REPO_DIR_NAME,
     DEFAULT_THRESHOLDS,
 )
-from eztuf.types import GuiBackground, GuiButtons, GuiLanguage, Theme
+from eztuf.types import GuiBackground, GuiButtons, GuiLanguage, GuiLayout, Theme
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -428,6 +428,7 @@ def _update_task() -> dict[str, Any]:
                     when={"installer": ["gui"]},
                 )
                 for name, values in (
+                    ("layout", GuiLayout.__value__.__args__),
                     ("buttons", GuiButtons.__value__.__args__),
                     ("background", GuiBackground.__value__.__args__),
                 )
@@ -496,7 +497,7 @@ def _update_task() -> dict[str, Any]:
                             changed=[name],
                             installer="gui",
                         )
-                        for name in ("language", "buttons", "background")
+                        for name in ("language", "layout", "buttons", "background")
                     ),
                     _line("        install=install,", installer="custom"),
                     _line("        skip_confirmation=True,", skip_confirmation=True),
