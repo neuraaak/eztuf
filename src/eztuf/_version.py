@@ -11,4 +11,4 @@ from __future__ import annotations
 # CONSTANTS
 # ///////////////////////////////////////////////////////////////
 
-__version__ = "1.0.2"
+__version__ = "1.1.0"
