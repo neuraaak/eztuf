@@ -116,6 +116,12 @@ No cross-run artifact reuse or caller-controlled quality-gate bypass is used.
 `01` still calls `05` as a required pre-merge/release check, so the separate
 publication run deliberately repeats the native build.
 
+`01` calls `05` with `cargo-cache: true` to reuse the compiled Rust
+dependencies. The cache key covers the runner, the target, `rust-toolchain.toml`
+and both Cargo lockfiles, so the first run after one of them changes is slower.
+`03` leaves the input at its default, `false`: published binaries are always
+compiled without that cache.
+
 ## Dependency maintenance and local hooks
 
 Dependabot updates the Python `uv.lock`, GitHub Actions, and both Cargo
@@ -126,7 +132,8 @@ update that file deliberately when upgrading the build toolchain.
 The security job runs cargo-audit 0.23.0 on each Rust lockfile and the existing
 Python scan. Each scan still runs if another scan fails. A finding
 fails the security job and the required `CI result`, so it blocks merges and
-releases. No advisory is suppressed.
+releases. No advisory is suppressed. `01` and `07` cache the cargo-audit
+binary: when changing its version, update the install command and the cache key.
 
 Read-only checkouts do not persist credentials. Tag creation retains them,
 and the docs job retains them only for create/skip, never preview.
