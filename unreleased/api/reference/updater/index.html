@@ -1197,6 +1197,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Install with the native GUI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#match-your-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Match your application
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1612,6 +1629,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Install with the native GUI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#match-your-application" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Match your application
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1809,7 +1843,11 @@ contain the packaged resources. The repository build script writes to root
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">gui</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">gui_theme</span><span class="o">=</span><span class="s2">"system"</span><span class="p">,</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">gui_accent</span><span class="o">=</span><span class="s2">"#6C63FF"</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">gui_language</span><span class="o">=</span><span class="s2">"system"</span><span class="p">,</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">gui_buttons</span><span class="o">=</span><span class="s2">"rounded"</span><span class="p">,</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">gui_icon</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">gui_background</span><span class="o">=</span><span class="s2">"plain"</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Python verifies/extracts the update first. The GUI confirms the operation, then
 Python exits and Rust waits for process termination before copying. Closing the
@@ -1835,8 +1873,103 @@ arguments:</p>
 <p>A launch as <code>app.exe --do-something</code> therefore restarts identically by default;
 the override above adds <code>--but-not-like-that</code> instead. Each argument is a
 separate string; spaces and quotes need no shell escaping. To disable relaunch,
-pass <code>restart_command=[]</code>; the completion window then offers <strong>Fermer</strong>.
+pass <code>restart_command=[]</code>; the completion window then offers <strong>Close</strong>.
 These restart options apply to the native GUI, not the historical fallback.</p>
+<h3 id="match-your-application">Match your application<a class="headerlink" href="#match-your-application" title="Anchor link to this section">&para;</a></h3>
+<p>Every option below is optional and only changes the look of the window.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Values</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gui_theme</code></td>
+<td><code>"system"</code> (default), <code>"light"</code>, <code>"dark"</code></td>
+<td>Colour theme</td>
+</tr>
+<tr>
+<td><code>gui_accent</code></td>
+<td><code>"#RRGGBB"</code></td>
+<td>Badge, progress, primary button and background pattern</td>
+</tr>
+<tr>
+<td><code>gui_language</code></td>
+<td><code>"system"</code> (default), <code>"en"</code>, <code>"fr"</code></td>
+<td>Language of the texts. <code>"system"</code> falls back to English</td>
+</tr>
+<tr>
+<td><code>gui_buttons</code></td>
+<td><code>"rounded"</code> (default), <code>"pill"</code>, <code>"square"</code></td>
+<td>Shape of the buttons</td>
+</tr>
+<tr>
+<td><code>gui_icon</code></td>
+<td>Path to a PNG or ICO file</td>
+<td>Replaces the initial of the application, and the window icon</td>
+</tr>
+<tr>
+<td><code>gui_background</code></td>
+<td><code>"plain"</code> (default) or a pattern below</td>
+<td>Decoration behind the header</td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">client</span><span class="o">.</span><span class="n">download_and_apply_update</span><span class="p">(</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">gui</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">gui_accent</span><span class="o">=</span><span class="s2">"#0F766E"</span><span class="p">,</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">gui_buttons</span><span class="o">=</span><span class="s2">"pill"</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">gui_icon</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"assets"</span> <span class="o">/</span> <span class="s2">"icon.png"</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">gui_background</span><span class="o">=</span><span class="s2">"contours"</span><span class="p">,</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">)</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Background</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"cubes"</code></td>
+<td>Nested isometric cubes</td>
+</tr>
+<tr>
+<td><code>"data"</code></td>
+<td>Network of linked points</td>
+</tr>
+<tr>
+<td><code>"matrix"</code></td>
+<td>Falling characters</td>
+</tr>
+<tr>
+<td><code>"ripple"</code></td>
+<td>Dashes that swirl around the mouse pointer</td>
+</tr>
+<tr>
+<td><code>"contours"</code></td>
+<td>Contour lines of a map</td>
+</tr>
+<tr>
+<td><code>"circuit"</code></td>
+<td>Processor and its traces</td>
+</tr>
+<tr>
+<td><code>"orbits"</code></td>
+<td>Dots circling a core</td>
+</tr>
+</tbody>
+</table>
+<p>Patterns use the accent colour and stay faint behind the texts, which keep a
+contrast of at least 4.5:1. They move only while the update is running, except
+<code>"ripple"</code>, which also follows the mouse. The window cannot read the reduced
+motion setting of the system: keep <code>"plain"</code> if your users rely on it.</p>
+<p>An unknown value raises <code>ValueError</code> before the window opens. A missing or
+unreadable icon does not stop the update: the window shows the initial instead.</p>
 <p>The historical installer remains the default. <code>gui_fallback=True</code> permits it
 only when the GUI cannot start or a legacy-only option is requested, before
 mutation; the fallback still confirms the operation unless confirmation was
@@ -2009,17 +2142,21 @@ Applications must include the selected file explicitly in their own bundle.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">theme</span><span class="p">:</span> <span class="n"><span title="eztuf.types.Theme">Theme</span></span> <span class="o">=</span> <span class="s2">"system"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">accent</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"#6C63FF"</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">app_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"Application"</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">current_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">new_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">restart_command</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">auto_start</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">backup_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">startup_timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">fallback</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Installer&lt;/span&gt; (&lt;code&gt;eztuf.types.Installer&lt;/code&gt;)" href="../#eztuf.types.Installer">Installer</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">confirm</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="str">str</span></span><span class="p">],</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="o">**</span><span class="n">legacy_options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">language</span><span class="p">:</span> <span class="n"><span title="eztuf.types.GuiLanguage">GuiLanguage</span></span> <span class="o">=</span> <span class="s2">"system"</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">buttons</span><span class="p">:</span> <span class="n"><span title="eztuf.types.GuiButtons">GuiButtons</span></span> <span class="o">=</span> <span class="s2">"rounded"</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">icon</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">background</span><span class="p">:</span> <span class="n"><span title="eztuf.types.GuiBackground">GuiBackground</span></span> <span class="o">=</span> <span class="s2">"plain"</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">app_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"Application"</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">current_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">new_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">restart_command</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">auto_start</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">backup_dir</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">startup_timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">15.0</span><span class="p">,</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">fallback</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Installer&lt;/span&gt; (&lt;code&gt;eztuf.types.Installer&lt;/code&gt;)" href="../#eztuf.types.Installer">Installer</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">confirm</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="str">str</span></span><span class="p">],</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="o">**</span><span class="n">legacy_options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2029,7 +2166,10 @@ Applications must include the selected file explicitly in their own bundle.</p>
 Python; Rust waits for the stdin lifetime gate AND process termination before
 applying files. Cancellation returns False and leaves the application running.
 A legacy fallback returning None or True reports a successful handoff.
-Appearance is passed to the GUI. By default, the application restarts with
+Appearance is passed to the GUI: <code>language</code> ("system" picks English when
+there is no translation), <code>buttons</code> shape, <code>icon</code> (PNG or ICO file shown
+instead of the application's initial) and <code>background</code> pattern. An unusable
+icon is only logged: it never prevents the update. By default, the application restarts with
 its invocation arguments and current working directory. Supply a complete
 restart_command argument list to override it, or [] to disable restarting.</p>
 <p><code>fallback</code> is called only if the GUI cannot start, before acceptance or any
