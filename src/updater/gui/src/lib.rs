@@ -8,6 +8,7 @@ pub mod installation;
 
 mod config;
 mod model;
+pub mod style;
 
 pub use config::{Accent, Options, ThemeMode};
 pub use model::{
@@ -15,6 +16,7 @@ pub use model::{
 };
 
 use installation::{Event, Installation};
+use style::{Palette, medium};
 
 use std::time::{Duration, Instant};
 
@@ -44,6 +46,7 @@ impl Preview {
             .as_deref()
             .map(Installation::load)
             .transpose()?;
+        cc.egui_ctx.set_fonts(style::fonts());
         cc.egui_ctx.set_theme(options.theme.preference());
         let preview = Self {
             accent: options.accent,
@@ -196,7 +199,7 @@ impl Preview {
     }
 
     fn header(&self, ui: &mut egui::Ui) {
-        let secondary = secondary(ui.visuals().dark_mode);
+        let secondary = Palette::of(ui.visuals().dark_mode).secondary;
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
             ui.painter()
@@ -216,7 +219,12 @@ impl Preview {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.add_space(1.0);
-                ui.label(RichText::new(self.app_name()).strong().size(15.0));
+                ui.label(
+                    RichText::new(self.app_name())
+                        .strong()
+                        .family(medium())
+                        .size(15.0),
+                );
                 let (current, new) = self.versions();
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
@@ -227,6 +235,7 @@ impl Preview {
                         RichText::new(new)
                             .small()
                             .strong()
+                            .family(medium())
                             .color(ui.visuals().strong_text_color()),
                     );
                 });
@@ -239,13 +248,18 @@ impl Preview {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
             status_icon(ui, rect, self.icon(), self.accent.color(), dark);
-            ui.label(RichText::new(self.headline()).strong().size(17.0));
+            ui.label(
+                RichText::new(self.headline())
+                    .strong()
+                    .family(medium())
+                    .size(17.0),
+            );
         });
         ui.add_space(-4.0);
         ui.label(
             RichText::new(self.explanation())
                 .size(13.0)
-                .color(secondary(dark)),
+                .color(Palette::of(dark).secondary),
         );
     }
 
@@ -262,11 +276,7 @@ impl Preview {
     /// One bar split in the three real steps; labels under each segment.
     fn steps(&self, ui: &mut egui::Ui) {
         let dark = ui.visuals().dark_mode;
-        let track = if dark {
-            Color32::from_rgb(48, 54, 68)
-        } else {
-            Color32::from_rgb(226, 229, 238)
-        };
+        let track = Palette::of(dark).track;
         let accent = self.accent.color();
         let stage = self.state.stage();
         let failed = self.state.phase == Phase::Error;
@@ -350,7 +360,12 @@ impl Preview {
         egui::CollapsingHeader::new(RichText::new("Détails techniques").small())
             .id_salt("details")
             .show(ui, |ui| {
-                ui.label(RichText::new(message).monospace().size(11.0));
+                ui.label(
+                    RichText::new(message)
+                        .monospace()
+                        .size(11.0)
+                        .color(Palette::of(ui.visuals().dark_mode).secondary),
+                );
             });
     }
 
@@ -383,7 +398,7 @@ impl Preview {
             if let (Some(action), Some(label)) = (primary, primary_label) {
                 let button = egui::Button::new(
                     RichText::new(label)
-                        .strong()
+                        .family(medium())
                         .color(self.accent.foreground()),
                 )
                 .fill(self.accent.color())
@@ -500,36 +515,8 @@ impl eframe::App for Preview {
         if matches!(self.state.phase, Phase::Running) || self.state.restart_in().is_some() {
             ctx.request_repaint_after(Duration::from_millis(33));
         }
-        let accent = self.accent.color();
-        ctx.style_mut(|style| {
-            for (text_style, size) in [
-                (egui::TextStyle::Small, 12.0),
-                (egui::TextStyle::Body, 14.0),
-                (egui::TextStyle::Button, 14.0),
-                (egui::TextStyle::Monospace, 12.0),
-            ] {
-                style
-                    .text_styles
-                    .insert(text_style, FontId::proportional(size));
-            }
-            style.spacing.item_spacing = egui::vec2(10.0, 8.0);
-            style.spacing.button_padding = egui::vec2(16.0, 6.0);
-            style.visuals.error_fg_color = if style.visuals.dark_mode {
-                Color32::from_rgb(255, 150, 141)
-            } else {
-                Color32::from_rgb(190, 45, 45)
-            };
-            style.visuals.selection.bg_fill = accent;
-            style.visuals.selection.stroke = Stroke::new(1.0_f32, self.accent.foreground());
-            style.visuals.widgets.active.bg_stroke = Stroke::new(1.5_f32, accent);
-            style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, accent);
-        });
-        let dark = ctx.style().visuals.dark_mode;
-        let background = if dark {
-            Color32::from_rgb(27, 31, 40)
-        } else {
-            Color32::WHITE
-        };
+        style::apply(ctx, self.accent);
+        let background = Palette::of(ctx.style().visuals.dark_mode).background;
         let shown = egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
@@ -554,24 +541,12 @@ impl eframe::App for Preview {
     }
 }
 
-fn secondary(dark: bool) -> Color32 {
-    if dark {
-        Color32::from_rgb(166, 175, 195)
-    } else {
-        Color32::from_rgb(92, 103, 125)
-    }
-}
-
 fn status_icon(ui: &egui::Ui, rect: Rect, icon: Icon, accent: Color32, dark: bool) {
     let painter = ui.painter();
     let center = rect.center();
     let radius = rect.width() / 2.0;
     let error = ui.visuals().error_fg_color;
-    let warning = if dark {
-        Color32::from_rgb(240, 180, 80)
-    } else {
-        Color32::from_rgb(180, 110, 0)
-    };
+    let warning = Palette::of(dark).warning;
     let (fill, mark) = match icon {
         Icon::Busy => {
             let time = ui.input(|input| input.time) as f32;

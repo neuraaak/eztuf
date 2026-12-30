@@ -56,11 +56,20 @@ def verify_source_names(names: set[str]) -> None:
         exact.update(
             f"{crate}/{file}" for file in ("Cargo.toml", "Cargo.lock", "README.md")
         )
+    for font in ("Inter-Regular.ttf", "Inter-Medium.ttf", "OFL.txt"):
+        if f"src/updater/gui/fonts/{font}" not in names:
+            raise ValueError(f"Missing updater font file: {font}")
     if "hatch_build.py" not in names or "rust-toolchain.toml" not in names:
         raise ValueError("Source rebuild inputs are missing")
     for name in names:
         if name not in exact and not name.startswith(
-            ("src/eztuf/", "src/updater/src/", "src/updater/gui/src/", "bin/")
+            (
+                "src/eztuf/",
+                "src/updater/src/",
+                "src/updater/gui/src/",
+                "src/updater/gui/fonts/",
+                "bin/",
+            )
         ):
             raise ValueError(f"Unexpected source archive member: {name}")
 

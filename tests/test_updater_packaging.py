@@ -109,6 +109,8 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
         for name in ("Cargo.toml", "Cargo.lock", "README.md"):
             shutil.copy2(ROOT / crate / name, destination / name)
         shutil.copytree(ROOT / crate / "src", destination / "src")
+    fonts = "src/updater/gui/fonts"
+    shutil.copytree(ROOT / fonts, tmp_path / fonts)
     for name in (
         "tests/data/keystore/fixture",
         ".github/workflows/test.yml",
@@ -156,6 +158,10 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
                 if name.endswith(".dist-info/RECORD")
             )
         ).decode()
+        assert any(
+            name.endswith(".dist-info/licenses/src/updater/gui/fonts/OFL.txt")
+            for name in archive.namelist()
+        )
     assert embedded == dict(sboms())
     assert all(f"/sboms/{name}" in record for name in embedded)
 
