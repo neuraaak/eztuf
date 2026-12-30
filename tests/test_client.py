@@ -291,6 +291,10 @@ class ClientTests(TempDirTestCase):
                 gui_theme="dark",
                 gui_accent="#009978",
                 gui_fallback=False,
+                gui_language="fr",
+                gui_buttons="pill",
+                gui_icon="icon.png",
+                gui_background="ripple",
                 restart_command=[
                     "/app/example",
                     "--do-something",
@@ -304,6 +308,10 @@ class ClientTests(TempDirTestCase):
         self.assertEqual("2.0", call["new_version"])
         self.assertEqual("dark", call["theme"])
         self.assertEqual("#009978", call["accent"])
+        self.assertEqual("fr", call["language"])
+        self.assertEqual("pill", call["buttons"])
+        self.assertEqual("icon.png", call["icon"])
+        self.assertEqual("ripple", call["background"])
         self.assertFalse(call["auto_start"])
         self.assertIsNone(call["fallback"])
         self.assertEqual(

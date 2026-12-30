@@ -1,5 +1,6 @@
 use eframe::egui::{Color32, Context, FontFamily, FontId, RawInput, TextStyle, Theme};
 use eztuf_updater_gui::Accent;
+use eztuf_updater_gui::background::Background;
 use eztuf_updater_gui::style::{Palette, apply, fonts, medium};
 
 fn luminance(color: Color32) -> f32 {
@@ -40,7 +41,7 @@ fn style_follows_the_palette_and_keeps_details_monospaced() {
     for theme in [Theme::Light, Theme::Dark] {
         let context = Context::default();
         context.set_theme(theme);
-        apply(&context, Accent::default());
+        apply(&context, Accent::default(), Background::Plain);
         let style = context.style();
         let palette = Palette::of(theme == Theme::Dark);
         assert_eq!(style.visuals.strong_text_color(), palette.text);

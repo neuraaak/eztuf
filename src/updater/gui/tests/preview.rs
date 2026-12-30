@@ -1,9 +1,11 @@
 use std::time::Duration;
 
 use eframe::egui::{Color32, ThemePreference};
+use eztuf_updater_gui::background::Background;
+use eztuf_updater_gui::i18n::Language;
 use eztuf_updater_gui::{
-    Accent, DEMO_FILES, FailureKind, Options, Phase, RESTART_DELAY, Scenario, Simulation, Stage,
-    ThemeMode, UpdateState,
+    Accent, ButtonStyle, DEMO_FILES, FailureKind, Options, Phase, RESTART_DELAY, Scenario,
+    Simulation, Stage, ThemeMode, UpdateState,
 };
 
 fn options(args: &[&str]) -> Result<Options, String> {
@@ -173,4 +175,47 @@ fn real_progress_comes_from_file_counts() {
     state.succeed(false);
     assert_eq!(state.progress(), 1.0);
     assert_eq!(state.phase, Phase::Success);
+}
+
+#[test]
+fn appearance_options_default_to_the_classic_look_and_can_be_combined() {
+    let parsed = options(&["--demo"]).unwrap();
+    assert_eq!(parsed.buttons, ButtonStyle::Rounded);
+    assert_eq!(parsed.background, Background::Plain);
+    assert_eq!(parsed.icon, None);
+    assert_eq!(parsed.language, Language::system());
+
+    let parsed = options(&[
+        "--demo",
+        "--language",
+        "fr",
+        "--buttons",
+        "pill",
+        "--icon",
+        "app.ico",
+        "--background",
+        "circuit",
+    ])
+    .unwrap();
+    assert_eq!(parsed.language, Language::French);
+    assert_eq!(parsed.buttons, ButtonStyle::Pill);
+    assert_eq!(parsed.icon, Some("app.ico".into()));
+    assert_eq!(parsed.background, Background::Circuit);
+
+    for (option, value) in [
+        ("--language", "de"),
+        ("--buttons", "round"),
+        ("--background", "stars"),
+    ] {
+        assert!(options(&["--demo", option, value]).is_err(), "{option}");
+        assert!(options(&["--demo", option]).is_err(), "{option}");
+    }
+    assert!(options(&["--demo", "--icon"]).is_err());
+}
+
+#[test]
+fn button_styles_differ_only_by_their_corners() {
+    let radius = |style: ButtonStyle| style.corner_radius().nw;
+    assert!(radius(ButtonStyle::Square) < radius(ButtonStyle::Rounded));
+    assert!(radius(ButtonStyle::Rounded) < radius(ButtonStyle::Pill));
 }
