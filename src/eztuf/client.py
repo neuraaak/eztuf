@@ -21,7 +21,13 @@ if TYPE_CHECKING:
 
     from packaging.version import Version
 
-    from eztuf.types import Installer, Theme
+    from eztuf.types import (
+        GuiBackground,
+        GuiButtons,
+        GuiLanguage,
+        Installer,
+        Theme,
+    )
 
 
 # ///////////////////////////////////////////////////////////////
@@ -211,6 +217,10 @@ class Client(tuf.ngclient.Updater):
         gui_accent: str = "#6C63FF",
         gui_fallback: bool = True,
         restart_command: list[str] | None = None,
+        gui_language: GuiLanguage = "system",
+        gui_buttons: GuiButtons = "rounded",
+        gui_icon: str | pathlib.Path | None = None,
+        gui_background: GuiBackground = "plain",
         **kwargs: Any,
     ) -> bool:
         """
@@ -233,7 +243,13 @@ class Client(tuf.ngclient.Updater):
         complete `restart_command` argv list to override it, or [] to disable
         restart. Frozen apps retain their application arguments; Python
         invocations retain interpreter options, scripts and -m/-c entry points.
-        Theme and accent are passed through to the GUI.
+
+        The `gui_*` options only change the appearance of the window. Theme and
+        accent are passed through. `gui_language` is "en", "fr" or "system"
+        (English when there is no translation). `gui_buttons` is "rounded",
+        "pill" or "square". `gui_icon` is a PNG or ICO file shown instead of the
+        application's initial. `gui_background` is "plain", "cubes", "data",
+        "matrix", "ripple", "contours", "circuit" or "orbits".
 
         This downloads the files found by `check_for_updates`, applies any
         patches, and extracts the resulting archive to the `extract_dir`. At
@@ -267,6 +283,10 @@ class Client(tuf.ngclient.Updater):
                 install_gui_update,
                 theme=gui_theme,
                 accent=gui_accent,
+                language=gui_language,
+                buttons=gui_buttons,
+                icon=gui_icon,
+                background=gui_background,
                 app_name=self.current_archive.name or "Application",
                 current_version=str(self.current_archive.version),
                 new_version=str(

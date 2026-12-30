@@ -255,6 +255,16 @@ def test_should_install_the_update_when_running_the_custom_example(
             "install_gui_update",
             {"theme": "dark", "accent": "#112233"},
         ),
+        (
+            {
+                "installer": "gui",
+                "language": "fr",
+                "buttons": "pill",
+                "background": "ripple",
+            },
+            "install_gui_update",
+            {"language": "fr", "buttons": "pill", "background": "ripple"},
+        ),
     ],
 )
 def test_should_call_the_chosen_installer_when_running_the_client_example(

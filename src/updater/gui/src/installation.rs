@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use eztuf_updater::{InstallError, InstallPlan};
 
+use crate::i18n::{Language, Messages, fill};
 use crate::model::FailureKind;
 use serde::Deserialize;
 use serde_json::json;
@@ -101,6 +102,8 @@ pub enum Event {
 
 pub struct Installation {
     pub request: Request,
+    /// Language of the messages shown in the details section.
+    pub language: Language,
     directory: PathBuf,
     events: Option<Receiver<Event>>,
     finished: bool,
@@ -116,6 +119,7 @@ impl Installation {
         request.validate()?;
         Ok(Self {
             request,
+            language: Language::default(),
             directory: path
                 .parent()
                 .ok_or_else(|| invalid("request directory missing"))?
@@ -136,6 +140,7 @@ impl Installation {
         }
         let request = self.request.clone();
         let directory = self.directory.clone();
+        let messages = self.language.messages();
         let (sender, receiver) = mpsc::channel();
         // Spawn first, but the worker cannot proceed until accepted is recorded.
         let (go, begin) = mpsc::channel();
@@ -143,7 +148,7 @@ impl Installation {
             .name("eztuf-install".into())
             .spawn(move || {
                 if begin.recv().is_ok() {
-                    run_worker(request, &directory, sender, repaint);
+                    run_worker(request, &directory, messages, sender, repaint);
                 }
             })?;
         write_status(&self.directory, "accepted", "")?;
@@ -168,7 +173,7 @@ impl Installation {
                             self.finished = true;
                             pending.push(Event::Failure {
                                 kind: FailureKind::NeedsRecovery,
-                                message: "Le processus d’installation s’est interrompu.".into(),
+                                message: self.language.messages().error_interrupted.clone(),
                             });
                         }
                         break;
@@ -195,7 +200,13 @@ impl Installation {
     }
 }
 
-fn run_worker(request: Request, directory: &Path, sender: Sender<Event>, repaint: impl Fn()) {
+fn run_worker(
+    request: Request,
+    directory: &Path,
+    messages: &Messages,
+    sender: Sender<Event>,
+    repaint: impl Fn(),
+) {
     let send = |event| {
         let _ = sender.send(event);
         repaint();
@@ -218,13 +229,14 @@ fn run_worker(request: Request, directory: &Path, sender: Sender<Event>, repaint
             Ok(()) => send(Event::Success),
             Err(error) => {
                 send(Event::Success);
-                send(Event::Warning(format!(
-                    "Installation terminée, mais le rapport ne peut pas être écrit : {error}"
-                )));
+                send(Event::Warning(fill(&messages.error_report, "error", error)));
             }
         },
         Err((kind, error)) => {
-            let message = format!("{error}\nSauvegarde : {}", request.backup.display());
+            let message = format!(
+                "{error}\n{}",
+                fill(&messages.backup, "path", request.backup.display())
+            );
             let _ = write_status(directory, "failed", &message);
             send(Event::Failure { kind, message });
         }

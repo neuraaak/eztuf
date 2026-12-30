@@ -56,7 +56,7 @@ from eztuf.repo._types import (
     DEFAULT_REPO_DIR_NAME,
     DEFAULT_THRESHOLDS,
 )
-from eztuf.types import Theme
+from eztuf.types import GuiBackground, GuiButtons, GuiLanguage, Theme
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -353,6 +353,7 @@ def _update_task() -> dict[str, Any]:
     apply = read_defaults(Client.download_and_apply_update)
     channel = read_defaults(Client.check_for_updates)["pre"]
     themes = Theme.__value__.__args__
+    languages = {"system": "system", "en": "English", "fr": "Français"}
     asks = {"skip_confirmation": False, "installer": ["platform", "custom"]}
     return {
         "id": "update",
@@ -405,6 +406,31 @@ def _update_task() -> dict[str, Any]:
                 "Window accent",
                 apply["gui_accent"],
                 when={"installer": ["gui"]},
+            ),
+            _field(
+                "choice",
+                "language",
+                "Window language",
+                apply["gui_language"],
+                choices=[
+                    {"value": name, "label": languages[name]}
+                    for name in GuiLanguage.__value__.__args__
+                ],
+                when={"installer": ["gui"]},
+            ),
+            *(
+                _field(
+                    "choice",
+                    name,
+                    f"Window {name}",
+                    apply[f"gui_{name}"],
+                    choices=[{"value": value, "label": value} for value in values],
+                    when={"installer": ["gui"]},
+                )
+                for name, values in (
+                    ("buttons", GuiButtons.__value__.__args__),
+                    ("background", GuiBackground.__value__.__args__),
+                )
             ),
             _field(
                 "switch",
@@ -463,6 +489,14 @@ def _update_task() -> dict[str, Any]:
                         "        gui_accent={accent},",
                         changed=["accent"],
                         installer="gui",
+                    ),
+                    *(
+                        _line(
+                            f"        gui_{name}={{{name}}},",
+                            changed=[name],
+                            installer="gui",
+                        )
+                        for name in ("language", "buttons", "background")
                     ),
                     _line("        install=install,", installer="custom"),
                     _line("        skip_confirmation=True,", skip_confirmation=True),

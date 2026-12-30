@@ -38,6 +38,10 @@ client.download_and_apply_update(
     gui=True,
     gui_theme="system",
     gui_accent="#6C63FF",
+    gui_language="system",
+    gui_buttons="rounded",
+    gui_icon=None,
+    gui_background="plain",
 )
 ```
 
@@ -70,8 +74,49 @@ client.download_and_apply_update(
 A launch as `app.exe --do-something` therefore restarts identically by default;
 the override above adds `--but-not-like-that` instead. Each argument is a
 separate string; spaces and quotes need no shell escaping. To disable relaunch,
-pass `restart_command=[]`; the completion window then offers **Fermer**.
+pass `restart_command=[]`; the completion window then offers **Close**.
 These restart options apply to the native GUI, not the historical fallback.
+
+### Match your application
+
+Every option below is optional and only changes the look of the window.
+
+| Option | Values | Effect |
+| --- | --- | --- |
+| `gui_theme` | `"system"` (default), `"light"`, `"dark"` | Colour theme |
+| `gui_accent` | `"#RRGGBB"` | Badge, progress, primary button and background pattern |
+| `gui_language` | `"system"` (default), `"en"`, `"fr"` | Language of the texts. `"system"` falls back to English |
+| `gui_buttons` | `"rounded"` (default), `"pill"`, `"square"` | Shape of the buttons |
+| `gui_icon` | Path to a PNG or ICO file | Replaces the initial of the application, and the window icon |
+| `gui_background` | `"plain"` (default) or a pattern below | Decoration behind the header |
+
+```python
+client.download_and_apply_update(
+    gui=True,
+    gui_accent="#0F766E",
+    gui_buttons="pill",
+    gui_icon=Path(__file__).parent / "assets" / "icon.png",
+    gui_background="contours",
+)
+```
+
+| Background | Pattern |
+| --- | --- |
+| `"cubes"` | Nested isometric cubes |
+| `"data"` | Network of linked points |
+| `"matrix"` | Falling characters |
+| `"ripple"` | Dashes that swirl around the mouse pointer |
+| `"contours"` | Contour lines of a map |
+| `"circuit"` | Processor and its traces |
+| `"orbits"` | Dots circling a core |
+
+Patterns use the accent colour and stay faint behind the texts, which keep a
+contrast of at least 4.5:1. They move only while the update is running, except
+`"ripple"`, which also follows the mouse. The window cannot read the reduced
+motion setting of the system: keep `"plain"` if your users rely on it.
+
+An unknown value raises `ValueError` before the window opens. A missing or
+unreadable icon does not stop the update: the window shows the initial instead.
 
 The historical installer remains the default. `gui_fallback=True` permits it
 only when the GUI cannot start or a legacy-only option is requested, before

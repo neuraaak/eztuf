@@ -4,17 +4,23 @@
 //! shows is what users see; it never touches the filesystem.
 #![forbid(unsafe_code)]
 
+pub mod background;
+pub mod i18n;
+pub mod icon;
 pub mod installation;
 
 mod config;
 mod model;
 pub mod style;
 
-pub use config::{Accent, Options, ThemeMode};
+pub use config::{Accent, ButtonStyle, Options, ThemeMode};
 pub use model::{
     DEMO_FILES, FailureKind, Phase, RESTART_DELAY, Scenario, Simulation, Stage, UpdateState,
 };
 
+use background::Backdrop;
+use i18n::{Language, Messages, fill};
+use icon::AppIcon;
 use installation::{Event, Installation};
 use style::{Palette, medium};
 
@@ -30,6 +36,10 @@ const MARGIN: i8 = 24;
 
 pub struct Preview {
     accent: Accent,
+    language: Language,
+    buttons: ButtonStyle,
+    icon: Option<egui::TextureHandle>,
+    backdrop: Backdrop,
     state: UpdateState,
     last_tick: Instant,
     installation: Option<Installation>,
@@ -40,16 +50,27 @@ pub struct Preview {
 }
 
 impl Preview {
-    pub fn new(cc: &eframe::CreationContext<'_>, options: Options) -> std::io::Result<Self> {
-        let installation = options
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        options: Options,
+        icon: Option<&AppIcon>,
+    ) -> std::io::Result<Self> {
+        let mut installation = options
             .request
             .as_deref()
             .map(Installation::load)
             .transpose()?;
+        if let Some(installation) = &mut installation {
+            installation.language = options.language;
+        }
         cc.egui_ctx.set_fonts(style::fonts());
         cc.egui_ctx.set_theme(options.theme.preference());
         let preview = Self {
             accent: options.accent,
+            language: options.language,
+            buttons: options.buttons,
+            icon: icon.map(|icon| icon.texture(&cc.egui_ctx)),
+            backdrop: Backdrop::new(options.background),
             state: UpdateState::default(),
             last_tick: Instant::now(),
             installation,
@@ -58,9 +79,10 @@ impl Preview {
             restart_error: None,
         };
         cc.egui_ctx
-            .send_viewport_cmd(egui::ViewportCommand::Title(format!(
-                "Mise à jour de {}",
-                preview.app_name()
+            .send_viewport_cmd(egui::ViewportCommand::Title(fill(
+                &preview.messages().window_title,
+                "app",
+                preview.app_name(),
             )));
         if let Some(installation) = &preview.installation {
             installation.ready()?;
@@ -68,10 +90,16 @@ impl Preview {
         Ok(preview)
     }
 
+    fn messages(&self) -> &'static Messages {
+        self.language.messages()
+    }
+
     fn app_name(&self) -> &str {
         self.installation
             .as_ref()
-            .map_or("Application exemple", |job| job.request.app_name.as_str())
+            .map_or(self.messages().demo_app.as_str(), |job| {
+                job.request.app_name.as_str()
+            })
     }
 
     fn versions(&self) -> (&str, &str) {
@@ -145,77 +173,84 @@ impl Preview {
         }
     }
 
-    fn headline(&self) -> String {
+    fn headline(&self) -> &'static str {
+        let text = self.messages();
         match self.state.phase {
-            Phase::Ready => "Une mise à jour est prête".into(),
-            Phase::Running if self.state.stage() == Stage::Closing => {
-                "Fermeture de l’application…".into()
-            }
-            Phase::Running => "Installation en cours…".into(),
-            Phase::Success if self.restart_error.is_some() => {
-                "Mise à jour installée, redémarrage impossible".into()
-            }
-            Phase::Success => "Mise à jour installée".into(),
-            Phase::Error => "La mise à jour n’a pas pu être installée".into(),
+            Phase::Ready => &text.ready,
+            Phase::Running if self.state.stage() == Stage::Closing => &text.closing,
+            Phase::Running => &text.installing,
+            Phase::Success if self.restart_error.is_some() => &text.restart_failed,
+            Phase::Success => &text.installed,
+            Phase::Error => &text.failed,
         }
     }
 
     fn explanation(&self) -> String {
+        let text = self.messages();
         let (current, _) = self.versions();
         match self.state.phase {
-            Phase::Ready if self.can_restart() => {
-                "L’application va se fermer, se mettre à jour puis redémarrer automatiquement."
-                    .into()
-            }
-            Phase::Ready => "L’application va se fermer le temps de l’installation.".into(),
+            Phase::Ready if self.can_restart() => text.ready_restart.clone(),
+            Phase::Ready => text.ready_no_restart.clone(),
             Phase::Running => match self.state.files {
                 Some((done, total)) if !self.state.waiting => {
-                    let files = if total > 1 { "fichiers" } else { "fichier" };
-                    format!("{done} {files} sur {total}. Ne fermez pas cette fenêtre.")
+                    let progress = if total > 1 {
+                        &text.progress_many
+                    } else {
+                        &text.progress_one
+                    };
+                    fill(&fill(progress, "done", done), "total", total)
                 }
-                _ => "L’installation commence dès que l’application est fermée.".into(),
+                _ => text.closing_hint.clone(),
             },
-            Phase::Success if self.restart_error.is_some() => {
-                "Ouvrez l’application manuellement pour utiliser la nouvelle version.".into()
-            }
+            Phase::Success if self.restart_error.is_some() => text.restart_failed_hint.clone(),
             Phase::Success => match self.state.restart_in() {
-                Some(left) => format!(
-                    "Redémarrage dans {} s…",
-                    left.as_secs_f32().ceil().max(1.0)
+                Some(left) => fill(
+                    &text.restart_countdown,
+                    "seconds",
+                    left.as_secs_f32().ceil().max(1.0),
                 ),
-                None if self.can_restart() => "Redémarrage…".into(),
-                None => "Vous pouvez rouvrir l’application.".into(),
+                None if self.can_restart() => text.restarting.clone(),
+                None => text.reopen_hint.clone(),
             },
             Phase::Error => match self.state.failure {
-                Some(FailureKind::NotStarted) => {
-                    "Aucun fichier n’a été modifié. Réessayez plus tard.".into()
-                }
-                Some(FailureKind::NeedsRecovery) => {
-                    "Certains fichiers n’ont pas pu être restaurés. Une sauvegarde complète a été conservée : voir les détails.".into()
-                }
-                _ => format!("Rien n’a changé : l’application reste en version {current}."),
+                Some(FailureKind::NotStarted) => text.failed_not_started.clone(),
+                Some(FailureKind::NeedsRecovery) => text.failed_needs_recovery.clone(),
+                _ => fill(&text.failed_restored, "version", current),
             },
         }
     }
 
-    fn header(&self, ui: &mut egui::Ui) {
+    /// Letter on the accent color, unless the application provides an icon.
+    fn badge(&self, ui: &mut egui::Ui) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
+        if let Some(icon) = &self.icon {
+            let size = icon.size_vec2();
+            let fitted = size * (rect.width() / size.max_elem());
+            egui::Image::new((icon.id(), fitted))
+                .paint_at(ui, Rect::from_center_size(rect.center(), fitted));
+            return;
+        }
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(10), self.accent.color());
+        let initial = self
+            .app_name()
+            .chars()
+            .find(|c| c.is_alphanumeric())
+            .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
+        ui.painter().text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            initial,
+            FontId::proportional(20.0),
+            self.accent.foreground(),
+        );
+    }
+
+    /// Returns the right edge of the texts.
+    fn header(&self, ui: &mut egui::Ui) -> f32 {
         let secondary = Palette::of(ui.visuals().dark_mode).secondary;
         ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
-            ui.painter()
-                .rect_filled(rect, CornerRadius::same(10), self.accent.color());
-            let initial = self
-                .app_name()
-                .chars()
-                .find(|c| c.is_alphanumeric())
-                .map_or_else(|| "?".to_owned(), |c| c.to_uppercase().collect());
-            ui.painter().text(
-                rect.center(),
-                Align2::CENTER_CENTER,
-                initial,
-                FontId::proportional(20.0),
-                self.accent.foreground(),
-            );
+            self.badge(ui);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.add_space(1.0);
@@ -239,8 +274,12 @@ impl Preview {
                             .color(ui.visuals().strong_text_color()),
                     );
                 });
-            });
-        });
+            })
+            .response
+            .rect
+            .right()
+        })
+        .inner
     }
 
     fn status(&self, ui: &mut egui::Ui) {
@@ -280,10 +319,11 @@ impl Preview {
         let accent = self.accent.color();
         let stage = self.state.stage();
         let failed = self.state.phase == Phase::Error;
+        let text = self.messages();
         let last = if self.can_restart() {
-            "Redémarrage"
+            &text.step_restarting
         } else {
-            "Terminé"
+            &text.step_done
         };
         let time = ui.input(|input| input.time) as f32;
         let width = ui.available_width();
@@ -291,8 +331,8 @@ impl Preview {
         let segment = (width - 2.0 * gap) / 3.0;
         let (bar, _) = ui.allocate_exact_size(egui::vec2(width, 6.0), Sense::hover());
         for (index, (step, label)) in [
-            (Stage::Closing, "Fermeture"),
-            (Stage::Installing, "Installation"),
+            (Stage::Closing, &text.step_closing),
+            (Stage::Installing, &text.step_installing),
             (Stage::Finishing, last),
         ]
         .into_iter()
@@ -357,7 +397,7 @@ impl Preview {
         let Some(message) = self.details.as_ref().or(self.restart_error.as_ref()) else {
             return;
         };
-        egui::CollapsingHeader::new(RichText::new("Détails techniques").small())
+        egui::CollapsingHeader::new(RichText::new(&self.messages().details).small())
             .id_salt("details")
             .show(ui, |ui| {
                 ui.label(
@@ -403,7 +443,7 @@ impl Preview {
                 )
                 .fill(self.accent.color())
                 .min_size(egui::vec2(0.0, 36.0))
-                .corner_radius(8);
+                .corner_radius(self.buttons.corner_radius());
                 if ui.add(button).clicked() {
                     clicked = Some(action);
                 }
@@ -411,7 +451,7 @@ impl Preview {
             if let Some(action) = secondary {
                 let button = egui::Button::new(self.label(action))
                     .min_size(egui::vec2(0.0, 36.0))
-                    .corner_radius(8);
+                    .corner_radius(self.buttons.corner_radius());
                 if ui.add(button).clicked() {
                     clicked = Some(action);
                 }
@@ -429,14 +469,15 @@ impl Preview {
         clicked
     }
 
-    fn label(&self, action: Action) -> String {
+    fn label(&self, action: Action) -> &'static str {
+        let text = self.messages();
         match action {
-            Action::Install if self.can_restart() => "Installer et redémarrer".into(),
-            Action::Install => "Installer".into(),
-            Action::Later => "Plus tard".into(),
-            Action::Close => "Fermer".into(),
-            Action::Reopen => "Rouvrir l’application".into(),
-            Action::CopyDetails => "Copier les détails".into(),
+            Action::Install if self.can_restart() => &text.install_restart,
+            Action::Install => &text.install,
+            Action::Later => &text.later,
+            Action::Close => &text.close,
+            Action::Reopen => &text.reopen,
+            Action::CopyDetails => &text.copy_details,
         }
     }
 
@@ -455,7 +496,9 @@ impl Preview {
     }
 
     fn content(&mut self, ui: &mut egui::Ui) -> Option<Action> {
-        self.header(ui);
+        // Filled in last: the pattern fades out where the header texts end.
+        let backdrop = ui.painter().add(egui::Shape::Noop);
+        let header = self.header(ui);
         ui.add_space(14.0);
         ui.separator();
         ui.add_space(10.0);
@@ -465,7 +508,10 @@ impl Preview {
             self.steps(ui);
         }
         self.details(ui);
-        self.actions(ui)
+        let action = self.actions(ui);
+        let pattern = self.backdrop.shapes(ui, header, self.accent);
+        ui.painter().set(backdrop, pattern);
+        action
     }
 }
 
@@ -497,7 +543,7 @@ impl eframe::App for Preview {
         } else {
             self.simulation.advance(&mut self.state, delta);
             if self.state.phase == Phase::Error && self.details.is_none() {
-                self.details = Some("Erreur simulée : aucun fichier n’a été modifié.".into());
+                self.details = Some(self.messages().error_demo.clone());
             }
         }
         if self.state.tick(delta) {
@@ -512,10 +558,13 @@ impl eframe::App for Preview {
                 self.state.cancel_restart();
             }
         }
-        if matches!(self.state.phase, Phase::Running) || self.state.restart_in().is_some() {
-            ctx.request_repaint_after(Duration::from_millis(33));
+        let busy = self.state.phase == Phase::Running || self.state.restart_in().is_some();
+        let pointer = ctx.input(|input| input.pointer.hover_pos());
+        // The pattern moves with the installation, never while waiting for the user.
+        if self.backdrop.advance(delta, busy, pointer) || busy {
+            ctx.request_repaint_after(Duration::from_millis(if busy { 33 } else { 16 }));
         }
-        style::apply(ctx, self.accent);
+        style::apply(ctx, self.accent, self.backdrop.background());
         let background = Palette::of(ctx.style().visuals.dark_mode).background;
         let shown = egui::CentralPanel::default()
             .frame(

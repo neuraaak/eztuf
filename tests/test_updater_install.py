@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from eztuf import updater
+from eztuf.types import GuiBackground, GuiButtons, GuiLanguage
 
 
 @pytest.fixture
@@ -180,6 +181,9 @@ def test_fallback_still_requests_confirmation(staging, monkeypatch):
     [
         {"theme": "invalid"},
         {"accent": "bad"},
+        {"language": "de"},
+        {"buttons": "round"},
+        {"background": "stars"},
         {"startup_timeout": 0},
         {"restart_command": "unsafe shell string"},
         {"restart_command": [""]},
@@ -190,10 +194,72 @@ def test_bad_options_do_not_launch_or_fall_back(staging, monkeypatch, options):
     source, destination, _ = staging
     start, fallback = Mock(), Mock()
     monkeypatch.setattr(updater, "_start_gui", start)
-    with pytest.raises(ValueError, match=r"theme|accent|restart|timeout"):
+    with pytest.raises(
+        ValueError, match=r"theme|accent|language|buttons|background|restart|timeout"
+    ):
         updater.install_gui_update(source, destination, fallback=fallback, **options)
     start.assert_not_called()
     fallback.assert_not_called()
+
+
+def _appearance(staging, monkeypatch, **options):
+    source, destination, _ = staging
+    start = Mock(return_value=None)
+    monkeypatch.setattr(updater, "_start_gui", start)
+    assert updater.install_gui_update(source, destination, **options) is False
+    arguments = start.call_args.args[2]
+    return dict(zip(arguments[::2], arguments[1::2], strict=True))
+
+
+def test_default_appearance_leaves_the_language_to_the_window(staging, monkeypatch):
+    assert _appearance(staging, monkeypatch) == {
+        "--theme": "system",
+        "--accent": "#6C63FF",
+        "--buttons": "rounded",
+        "--background": "plain",
+    }
+
+
+def test_appearance_reaches_the_window_with_an_absolute_icon(
+    staging, monkeypatch, tmp_path
+):
+    (tmp_path / "icon.png").write_bytes(b"icon")
+    monkeypatch.chdir(tmp_path)
+    appearance = _appearance(
+        staging,
+        monkeypatch,
+        language="fr",
+        buttons="pill",
+        icon="icon.png",
+        background="orbits",
+    )
+    assert appearance["--language"] == "fr"
+    assert appearance["--buttons"] == "pill"
+    assert appearance["--background"] == "orbits"
+    assert appearance["--icon"] == str((tmp_path / "icon.png").resolve())
+
+
+def test_missing_icon_is_reported_without_blocking_the_update(
+    staging, monkeypatch, tmp_path, caplog
+):
+    appearance = _appearance(staging, monkeypatch, icon=tmp_path / "missing.png")
+    assert "--icon" not in appearance
+    assert "icon ignored" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("names", "module"),
+    [
+        (GuiLanguage, "i18n.rs"),
+        (GuiButtons, "config.rs"),
+        (GuiBackground, "background.rs"),
+    ],
+)
+def test_the_window_knows_every_name_accepted_by_python(names, module):
+    source = Path(__file__).parents[1] / "src/updater/gui/src" / module
+    code = source.read_text(encoding="utf-8")
+    for name in set(names.__value__.__args__) - {"system"}:
+        assert f'"{name}"' in code
 
 
 def test_failed_installation_never_uses_legacy_fallback(staging, monkeypatch):
@@ -215,9 +281,7 @@ def test_timeout_stops_child_before_releasing_lifetime_gate(tmp_path, monkeypatc
     monkeypatch.setattr(updater.subprocess, "Popen", Mock(return_value=process))
     monkeypatch.setattr(updater.time, "monotonic", Mock(side_effect=[0, 20]))
     with pytest.raises(updater.GuiStartupError, match="timed out"):
-        updater._start_gui(
-            Path("binary"), tmp_path / "request.json", "system", "#6C63FF", 15
-        )
+        updater._start_gui(Path("binary"), tmp_path / "request.json", [], 15)
     process.kill.assert_called_once()
     process.wait.assert_called_once()
     process.stdin.close.assert_called_once()
@@ -237,10 +301,7 @@ def test_startup_waits_for_explicit_acceptance(tmp_path, monkeypatch):
         ),
     )
     assert (
-        updater._start_gui(
-            Path("binary"), tmp_path / "request.json", "system", "#6C63FF", 15
-        )
-        is process
+        updater._start_gui(Path("binary"), tmp_path / "request.json", [], 15) is process
     )
     process.kill.assert_not_called()
     process.stdin.close.assert_not_called()
@@ -266,12 +327,7 @@ def test_cancelled_window_is_detected_even_before_first_ready_poll(
     process.poll.return_value = 0
     monkeypatch.setattr(updater.subprocess, "Popen", Mock(return_value=process))
     (tmp_path / "state.json").write_text(json.dumps({"protocol": 1, "state": "ready"}))
-    assert (
-        updater._start_gui(
-            Path("binary"), tmp_path / "request.json", "system", "#6C63FF", 15
-        )
-        is None
-    )
+    assert updater._start_gui(Path("binary"), tmp_path / "request.json", [], 15) is None
     process.kill.assert_not_called()
 
 
@@ -283,9 +339,7 @@ def test_exit_after_acceptance_never_becomes_a_startup_fallback(tmp_path, monkey
         json.dumps({"protocol": 1, "state": "accepted"})
     )
     with pytest.raises(RuntimeError) as error:
-        updater._start_gui(
-            Path("binary"), tmp_path / "request.json", "system", "#6C63FF", 15
-        )
+        updater._start_gui(Path("binary"), tmp_path / "request.json", [], 15)
     assert not isinstance(error.value, updater.GuiStartupError)
     process.stdin.close.assert_called_once()
 

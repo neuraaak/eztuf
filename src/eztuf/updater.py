@@ -31,11 +31,16 @@ import time
 import uuid
 from pathlib import Path
 
+from eztuf.types import GuiBackground, GuiButtons, GuiLanguage
+
 __all__ = ["GuiStartupError", "get_updater_path", "install_gui_update"]
 
 logger = logging.getLogger(__name__)
 _active_gui: subprocess.Popen | None = None
 
+_LANGUAGES: tuple[str, ...] = GuiLanguage.__value__.__args__
+_BUTTONS: tuple[str, ...] = GuiButtons.__value__.__args__
+_BACKGROUNDS: tuple[str, ...] = GuiBackground.__value__.__args__
 _TARGETS = {
     "x86_64-pc-windows-msvc": ".exe",
     "x86_64-unknown-linux-gnu": "",
@@ -97,6 +102,10 @@ def install_gui_update(
     *,
     theme: Theme = "system",
     accent: str = "#6C63FF",
+    language: GuiLanguage = "system",
+    buttons: GuiButtons = "rounded",
+    icon: str | Path | None = None,
+    background: GuiBackground = "plain",
     app_name: str = "Application",
     current_version: str = "",
     new_version: str = "",
@@ -114,7 +123,10 @@ def install_gui_update(
     Python; Rust waits for the stdin lifetime gate AND process termination before
     applying files. Cancellation returns False and leaves the application running.
     A legacy fallback returning None or True reports a successful handoff.
-    Appearance is passed to the GUI. By default, the application restarts with
+    Appearance is passed to the GUI: ``language`` ("system" picks English when
+    there is no translation), ``buttons`` shape, ``icon`` (PNG or ICO file shown
+    instead of the application's initial) and ``background`` pattern. An unusable
+    icon is only logged: it never prevents the update. By default, the application restarts with
     its invocation arguments and current working directory. Supply a complete
     restart_command argument list to override it, or [] to disable restarting.
 
@@ -127,6 +139,13 @@ def install_gui_update(
     if _active_gui is not None and _active_gui.poll() is None:
         raise RuntimeError("An accepted GUI handoff is already active")
     _validate_gui_options(theme, accent, restart_command, startup_timeout)
+    appearance = [
+        "--theme",
+        theme,
+        "--accent",
+        accent,
+        *_appearance_arguments(language, buttons, icon, background),
+    ]
     restart = _restart_command(restart_command)
     source, destination = Path(src_dir).resolve(), Path(dst_dir).resolve()
     options = dict(legacy_options)
@@ -169,7 +188,7 @@ def install_gui_update(
         }
         request_path = job / "request.json"
         request_path.write_text(json.dumps(request), encoding="utf-8")
-        process = _start_gui(executable, request_path, theme, accent, startup_timeout)
+        process = _start_gui(executable, request_path, appearance, startup_timeout)
     except (OSError, GuiStartupError) as error:
         return _use_fallback(
             error, fallback, source, destination, auto_start, legacy_options, confirm
@@ -244,8 +263,34 @@ def _validate_gui_options(
         )
 
 
+def _appearance_arguments(
+    language: GuiLanguage,
+    buttons: GuiButtons,
+    icon: str | Path | None,
+    background: GuiBackground,
+) -> list[str]:
+    if language not in _LANGUAGES:
+        raise ValueError(f"language must be one of {', '.join(_LANGUAGES)}")
+    if buttons not in _BUTTONS:
+        raise ValueError(f"buttons must be one of {', '.join(_BUTTONS)}")
+    if background not in _BACKGROUNDS:
+        raise ValueError(f"background must be one of {', '.join(_BACKGROUNDS)}")
+    arguments = ["--buttons", buttons, "--background", background]
+    # Without this option, the GUI follows the system language itself.
+    if language != "system":
+        arguments += ["--language", language]
+    if icon is not None:
+        # The GUI runs in its private job directory: relative paths end here.
+        path = Path(icon).resolve()
+        if path.is_file():
+            arguments += ["--icon", str(path)]
+        else:
+            logger.warning("GUI icon ignored, not a file: %s", path)
+    return arguments
+
+
 def _start_gui(
-    executable: Path, request_path: Path, theme: Theme, accent: str, timeout: float
+    executable: Path, request_path: Path, appearance: list[str], timeout: float
 ) -> subprocess.Popen[bytes] | None:
     job = request_path.parent
     with (job / "gui.log").open("wb") as log:
@@ -254,10 +299,7 @@ def _start_gui(
                 str(executable),
                 "--install",
                 str(request_path),
-                "--theme",
-                theme,
-                "--accent",
-                accent,
+                *appearance,
             ],
             stdin=subprocess.PIPE,
             stdout=log,

@@ -13,6 +13,11 @@ from pathlib import Path
 from typing import Literal, Protocol, TypedDict
 
 type Theme = Literal["light", "dark", "system"]
+type GuiLanguage = Literal["system", "en", "fr"]
+type GuiButtons = Literal["rounded", "pill", "square"]
+type GuiBackground = Literal[
+    "plain", "cubes", "data", "matrix", "ripple", "contours", "circuit", "orbits"
+]
 type PasswordProvider = Callable[[Path], str | None]
 
 
@@ -33,4 +38,12 @@ class RolesDict[T](TypedDict):
     timestamp: T
 
 
-__all__ = ["Installer", "PasswordProvider", "RolesDict", "Theme"]
+__all__ = [
+    "GuiBackground",
+    "GuiButtons",
+    "GuiLanguage",
+    "Installer",
+    "PasswordProvider",
+    "RolesDict",
+    "Theme",
+]

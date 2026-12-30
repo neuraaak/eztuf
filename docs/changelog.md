@@ -5,6 +5,19 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 1.1.0
+
+- Translate the native updater window into English and French. It follows the
+  system language by default, and uses English when there is no translation: the
+  window was always in French before. Set `gui_language` to choose.
+- Choose the shape of the buttons with `gui_buttons`: `rounded`, `pill` or
+  `square`.
+- Show the application's own PNG or ICO icon instead of its initial with
+  `gui_icon`.
+- Decorate the window with `gui_background`: `cubes`, `data`, `matrix`, `ripple`
+  (follows the mouse), `contours`, `circuit` or `orbits`. The default remains a
+  plain background.
+
 ## 1.0.2
 
 - Bundle the Inter font in the native updater window, with medium-weight titles

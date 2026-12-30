@@ -102,7 +102,8 @@ def test_hatchling_includes_ignored_binaries_and_sdist_rebuild(tmp_path):
     (package / "__init__.py").write_text(
         "from .updater import get_updater_path\n", encoding="utf-8"
     )
-    shutil.copy2(ROOT / "src/eztuf/updater.py", package / "updater.py")
+    for module in ("types.py", "updater.py"):
+        shutil.copy2(ROOT / "src/eztuf" / module, package / module)
     for crate in ("src/updater", "src/updater/gui"):
         destination = tmp_path / crate
         destination.mkdir(parents=True, exist_ok=True)

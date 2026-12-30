@@ -5,6 +5,7 @@ use eframe::egui::{
     self, Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle,
 };
 
+use crate::background::Background;
 use crate::config::Accent;
 
 const REGULAR: &str = "Inter";
@@ -79,7 +80,7 @@ pub fn fonts() -> FontDefinitions {
 }
 
 /// Applies sizes and colors to the style of the current theme.
-pub fn apply(ctx: &Context, accent: Accent) {
+pub fn apply(ctx: &Context, accent: Accent, background: Background) {
     ctx.style_mut(|style| {
         for (text_style, font) in [
             (TextStyle::Small, FontId::proportional(12.0)),
@@ -94,7 +95,12 @@ pub fn apply(ctx: &Context, accent: Accent) {
         let visuals = &mut style.visuals;
         let palette = Palette::of(visuals.dark_mode);
         visuals.error_fg_color = palette.error;
-        visuals.weak_text_color = Some(palette.muted);
+        // The muted color has no contrast to spare over a pattern.
+        visuals.weak_text_color = Some(if background == Background::Plain {
+            palette.muted
+        } else {
+            palette.secondary
+        });
         visuals.selection.bg_fill = accent.color();
         visuals.selection.stroke = Stroke::new(1.0_f32, accent.foreground());
         let widgets = &mut visuals.widgets;

@@ -1,7 +1,10 @@
+use std::collections::HashSet;
 use std::path::PathBuf;
 
-use eframe::egui::{Color32, ThemePreference};
+use eframe::egui::{Color32, CornerRadius, ThemePreference};
 
+use crate::background::Background;
+use crate::i18n::Language;
 use crate::model::Scenario;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -27,6 +30,26 @@ impl ThemeMode {
             Self::Dark => ThemePreference::Dark,
             Self::System => ThemePreference::System,
         }
+    }
+}
+
+/// Corner style of the buttons.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ButtonStyle {
+    #[default]
+    Rounded,
+    Pill,
+    Square,
+}
+
+impl ButtonStyle {
+    pub fn corner_radius(self) -> CornerRadius {
+        CornerRadius::same(match self {
+            Self::Rounded => 8,
+            // egui limits the radius to half the button height.
+            Self::Pill => u8::MAX,
+            Self::Square => 2,
+        })
     }
 }
 
@@ -63,16 +86,7 @@ impl Accent {
 
     /// Select black or white using WCAG relative luminance for button contrast.
     pub fn foreground(self) -> Color32 {
-        let linear = self.0.map(|channel| {
-            let value = f32::from(channel) / 255.0;
-            if value <= 0.04045 {
-                value / 12.92
-            } else {
-                ((value + 0.055) / 1.055).powf(2.4)
-            }
-        });
-        let luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
-        if luminance > 0.179 {
+        if luminance(self.color()) > 0.179 {
             Color32::BLACK
         } else {
             Color32::WHITE
@@ -80,10 +94,28 @@ impl Accent {
     }
 }
 
+/// WCAG relative luminance.
+pub fn luminance(color: Color32) -> f32 {
+    let linear = [color.r(), color.g(), color.b()].map(|channel| {
+        let value = f32::from(channel) / 255.0;
+        if value <= 0.04045 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
+}
+
 #[derive(Debug, Default)]
 pub struct Options {
     pub theme: ThemeMode,
     pub accent: Accent,
+    pub language: Language,
+    pub buttons: ButtonStyle,
+    /// PNG or ICO file replacing the letter badge.
+    pub icon: Option<PathBuf>,
+    pub background: Background,
     pub request: Option<PathBuf>,
     /// Demo only: which outcome the simulation plays.
     pub scenario: Scenario,
@@ -93,50 +125,83 @@ impl Options {
     pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
         let mut options = Self::default();
         let mut args = args.into_iter();
-        let mut demo = false;
-        let mut theme_set = false;
-        let mut accent_set = false;
-        let mut scenario_set = false;
+        let mut seen = HashSet::new();
+        let mut language = None;
         while let Some(arg) = args.next() {
+            if !seen.insert(arg.clone()) {
+                return Err(format!("Argument répété : {arg}"));
+            }
             match arg.as_str() {
-                "--demo" if !demo => demo = true,
-                "--install" if options.request.is_none() => {
+                "--demo" => {}
+                "--install" => {
                     options.request = Some(PathBuf::from(
                         args.next().ok_or("Demande d’installation manquante.")?,
                     ));
                 }
-                "--theme" if !theme_set => {
+                "--theme" => {
                     options.theme = match args.next().as_deref() {
                         Some("light") => ThemeMode::Light,
                         Some("dark") => ThemeMode::Dark,
                         Some("system") => ThemeMode::System,
                         _ => return Err("--theme attend light, dark ou system.".into()),
                     };
-                    theme_set = true;
                 }
-                "--accent" if !accent_set => {
+                "--accent" => {
                     options.accent =
                         Accent::parse(&args.next().ok_or("Couleur manquante après --accent.")?)?;
-                    accent_set = true;
                 }
-                "--scenario" if !scenario_set => {
+                "--language" => {
+                    language = match args.next().as_deref() {
+                        Some("system") => None,
+                        Some(code) => Some(
+                            Language::from_code(code)
+                                .ok_or("--language attend system, en ou fr.")?,
+                        ),
+                        None => return Err("--language attend system, en ou fr.".into()),
+                    };
+                }
+                "--buttons" => {
+                    options.buttons = match args.next().as_deref() {
+                        Some("rounded") => ButtonStyle::Rounded,
+                        Some("pill") => ButtonStyle::Pill,
+                        Some("square") => ButtonStyle::Square,
+                        _ => return Err("--buttons attend rounded, pill ou square.".into()),
+                    };
+                }
+                "--icon" => {
+                    options.icon = Some(PathBuf::from(
+                        args.next().ok_or("Fichier manquant après --icon.")?,
+                    ));
+                }
+                "--background" => {
+                    options.background = args
+                        .next()
+                        .as_deref()
+                        .and_then(Background::from_name)
+                        .ok_or_else(|| {
+                            let names = Background::ALL.map(Background::name).join(", ");
+                            format!("--background attend l’un de ces noms : {names}.")
+                        })?;
+                }
+                "--scenario" => {
                     options.scenario = match args.next().as_deref() {
                         Some("success") => Scenario::Success,
                         Some("no-restart") => Scenario::NoRestart,
                         Some("error") => Scenario::Error,
                         _ => return Err("--scenario attend success, no-restart ou error.".into()),
                     };
-                    scenario_set = true;
                 }
-                _ => return Err(format!("Argument inconnu ou répété : {arg}")),
+                _ => return Err(format!("Argument inconnu : {arg}")),
             }
         }
+        let demo = seen.contains("--demo");
         if demo == options.request.is_some() {
             return Err("Choisir --demo ou --install REQUEST, exclusivement.".into());
         }
-        if scenario_set && !demo {
+        if seen.contains("--scenario") && !demo {
             return Err("--scenario n’est disponible qu’avec --demo.".into());
         }
+        options.language = language.unwrap_or_else(Language::system);
         Ok(options)
     }
 }
