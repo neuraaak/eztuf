@@ -150,7 +150,8 @@ La GUI exige les bibliothèques graphiques natives ; voir `CONTRIBUTING.md`.
 - Les tests unittest hérités de tufup restent tels quels, pytest les exécute.
 - CI : Ubuntu et Windows, Python 3.13 à 3.15 ; macOS sur les PR (`06`), non bloquant.
 - Les audits Python et des deux lockfiles Rust sont dans le job de sécurité,
-  sans bloquer la matrice ni `CI result`. Aucun avis n'est ignoré.
+  qui bloque `CI result` (PR et releases). Aucun avis n'est ignoré. `07` les
+  relance chaque lundi sur `main`.
 - Les hooks exécutent les contrôles rapides, dont pyright et le format Rust ;
   les suites Python et Rust complètes restent dans la CI.
 

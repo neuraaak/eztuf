@@ -11,11 +11,13 @@ workflow, not a reusable workflow: it is the only OIDC upload implementation.
 05-build-updater <- native updater binaries -> verified wheel and sdist
 04-docs          <- versioned / unreleased / preview docs
 06-macos         <- macOS tests on PRs, informative, outside the release chain
+07-weekly-audit  <- Monday security scan of main, even without changes
 ```
 
 **CI result** (in `01`) is the only status check to require in the branch
 rules. It fails if a blocking job fails, is cancelled or is skipped. `Security
-scan` and the macOS tests are deliberately left out of it.
+scan` is part of it: a known CVE blocks every PR and release until it is
+fixed. Only the macOS tests are left out.
 
 ## Modes
 
@@ -122,9 +124,9 @@ security jobs use the compiler and components pinned in `rust-toolchain.toml`;
 update that file deliberately when upgrading the build toolchain.
 
 The security job runs cargo-audit 0.23.0 on each Rust lockfile and the existing
-Python scan. Each scan still runs if another scan fails. Security findings
-remain visible as a failed security job, while the test matrix and required
-`CI result` do not depend on that job. No advisory is suppressed.
+Python scan. Each scan still runs if another scan fails. A finding
+fails the security job and the required `CI result`, so it blocks merges and
+releases. No advisory is suppressed.
 
 Read-only checkouts do not persist credentials. Tag creation retains them,
 and the docs job retains them only for create/skip, never preview.

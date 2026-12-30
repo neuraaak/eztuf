@@ -45,7 +45,7 @@ On Debian/Ubuntu, the GUI needs `pkg-config`, `libx11-dev`, `libxi-dev`,
 `libgl1-mesa-dev`. Windows builds need the MSVC C++ build tools and Windows SDK.
 CI builds the shipped Windows and Linux executables and verifies the package
 contents. Dependency audits for both Cargo lockfiles run in the separate
-security job; advisory findings do not block tests or `CI result`.
+security job; an advisory finding fails `CI result` and blocks the merge.
 
 ### Python test selections and coverage
 

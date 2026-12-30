@@ -1,10 +1,10 @@
 name: 01 · CI
 
-# Quality gate: quality/type-check run first and block the test matrix; security
-# runs in parallel and deliberately gates nothing (it reads an external advisory
-# feed, so it can turn red without the code changing). Runs on PRs, and as the
-# release gate via workflow_call from 02-tag-sync (no bare `push` trigger → one
-# CI run per change, no double runs).
+# Quality gate: quality/type-check run first and block the test matrix. Security
+# runs in parallel and blocks merges and releases too: a known CVE must be fixed
+# before anything ships, even if the change did not introduce it. Runs on PRs,
+# and as the release gate via workflow_call from 02-tag-sync (no bare `push`
+# trigger → one CI run per change, no double runs).
 # Rust and distribution builds run through 05 and feed the required CI result.
 #
 # No `paths:` filter: the fleet pipeline reads the same in every repo, and a
@@ -90,7 +90,7 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --no-build --group dev
-      # Advisory scans are intentionally outside CI result and test dependencies.
+      # Advisories fail this job, and CI result with it.
       # Keep the scans independent so an advisory in one lockfile cannot hide
       # the other lockfile or the Python scan. Installation failures remain red.
       - name: Configure Rust
@@ -144,13 +144,13 @@ jobs:
           retention-days: 7
 
   # Single required check for the branch rules: it gathers every blocking job,
-  # so the matrix can change without touching the GitHub settings. Security and
-  # macOS (06) stay out of it. `always()` is needed: a skipped required check
-  # would count as passed.
+  # so the matrix can change without touching the GitHub settings. macOS (06)
+  # stays out of it. `always()` is needed: a skipped required check would count
+  # as passed.
   result:
     name: CI result
     if: always()
-    needs: [quality, type-check, test, build-distributions]
+    needs: [quality, type-check, security, test, build-distributions]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

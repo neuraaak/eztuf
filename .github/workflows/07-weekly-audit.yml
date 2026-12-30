@@ -1,0 +1,50 @@
+name: 07 · Weekly audit
+
+# The security scan of 01 only runs when the code changes. This run reports a
+# new CVE on a quiet repository too. Keep its steps in line with `security` in 01.
+
+on:
+  schedule:
+    - cron: "37 5 * * 1" # Monday morning, UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-audit
+  cancel-in-progress: false
+
+jobs:
+  security:
+    name: Security scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --no-build --group dev
+      # Advisories fail this job, and CI result with it.
+      # Keep the scans independent so an advisory in one lockfile cannot hide
+      # the other lockfile or the Python scan. Installation failures remain red.
+      - name: Configure Rust
+        run: rustup show active-toolchain
+      - run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Verify CLI dependency advisories
+        if: ${{ !cancelled() }}
+        run: cargo audit --file src/updater/Cargo.lock
+      - name: Verify GUI dependency advisories
+        if: ${{ !cancelled() }}
+        run: cargo audit --file src/updater/gui/Cargo.lock
+      # `poe security` chains bandit (SAST of the package's own code) and
+      # pip-audit (CVEs in the locked dependencies). No advisory is ignored
+      # here — if one ever has to be, document impact and exit condition.
+      - if: ${{ !cancelled() }}
+        run: uv run --frozen --no-build poe security
