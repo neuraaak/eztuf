@@ -5,6 +5,12 @@ name: 05 · Build updater
 
 on:
   workflow_call:
+    inputs:
+      cargo-cache:
+        description: "Reuse compiled Rust dependencies (never when publishing)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +30,9 @@ jobs:
             target: x86_64-pc-windows-msvc
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+    env:
+      # Incremental data only helps rebuilds in place and would bloat the cache.
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,6 +47,20 @@ jobs:
       # rustup installs the exact toolchain and components from the root file.
       - name: Configure Rust
         run: rustup show active-toolchain
+      # Off by default: 03 publishes what it builds, so it compiles everything.
+      # The updater crates are always rebuilt: checkout makes their sources newer
+      # than the cached output. No restore-keys, so old builds do not pile up.
+      - name: Cache Rust dependencies
+        if: inputs.cargo-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            src/updater/target
+            src/updater/gui/target
+            build/updater
+          key: cargo-${{ matrix.os }}-${{ matrix.target }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('src/updater/Cargo.lock', 'src/updater/gui/Cargo.lock') }}
       - name: Check CLI formatting
         run: cargo fmt --manifest-path src/updater/Cargo.toml --check
       - name: Check GUI formatting

@@ -36,7 +36,16 @@ jobs:
       # the other lockfile or the Python scan. Installation failures remain red.
       - name: Configure Rust
         run: rustup show active-toolchain
-      - run: cargo install cargo-audit --locked --version 0.23.0
+      # Only the tool is cached: each scan still fetches the advisory database.
+      - name: Cache cargo-audit
+        id: cargo-audit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/cargo-audit
+          key: cargo-audit-0.23.0-ubuntu-24.04-${{ hashFiles('rust-toolchain.toml') }}
+      - name: Install cargo-audit
+        if: steps.cargo-audit.outputs.cache-hit != 'true'
+        run: cargo install cargo-audit --locked --version 0.23.0
       - name: Verify CLI dependency advisories
         if: ${{ !cancelled() }}
         run: cargo audit --file src/updater/Cargo.lock
