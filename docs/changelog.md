@@ -5,6 +5,13 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 1.2.0
+
+- Choose the layout of the native updater window with `gui_layout`: `centered`
+  (icon in a progress ring), `split` (side panel and list of steps) or `compact`
+  (notification in the top right corner of the screen). The default, `classic`,
+  is unchanged.
+
 ## 1.1.0
 
 - Translate the native updater window into English and French. It follows the
