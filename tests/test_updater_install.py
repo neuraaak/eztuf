@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from eztuf import updater
-from eztuf.types import GuiBackground, GuiButtons, GuiLanguage
+from eztuf.types import GuiBackground, GuiButtons, GuiLanguage, GuiLayout
 
 
 @pytest.fixture
@@ -184,6 +184,7 @@ def test_fallback_still_requests_confirmation(staging, monkeypatch):
         {"language": "de"},
         {"buttons": "round"},
         {"background": "stars"},
+        {"layout": "banner"},
         {"startup_timeout": 0},
         {"restart_command": "unsafe shell string"},
         {"restart_command": [""]},
@@ -195,7 +196,7 @@ def test_bad_options_do_not_launch_or_fall_back(staging, monkeypatch, options):
     start, fallback = Mock(), Mock()
     monkeypatch.setattr(updater, "_start_gui", start)
     with pytest.raises(
-        ValueError, match=r"theme|accent|language|buttons|background|restart|timeout"
+        ValueError, match=r"theme|accent|language|buttons|background|layout|restart|timeout"
     ):
         updater.install_gui_update(source, destination, fallback=fallback, **options)
     start.assert_not_called()
@@ -215,6 +216,7 @@ def test_default_appearance_leaves_the_language_to_the_window(staging, monkeypat
     assert _appearance(staging, monkeypatch) == {
         "--theme": "system",
         "--accent": "#6C63FF",
+        "--layout": "classic",
         "--buttons": "rounded",
         "--background": "plain",
     }
@@ -232,10 +234,12 @@ def test_appearance_reaches_the_window_with_an_absolute_icon(
         buttons="pill",
         icon="icon.png",
         background="orbits",
+        layout="compact",
     )
     assert appearance["--language"] == "fr"
     assert appearance["--buttons"] == "pill"
     assert appearance["--background"] == "orbits"
+    assert appearance["--layout"] == "compact"
     assert appearance["--icon"] == str((tmp_path / "icon.png").resolve())
 
 
@@ -251,6 +255,7 @@ def test_missing_icon_is_reported_without_blocking_the_update(
     ("names", "module"),
     [
         (GuiLanguage, "i18n.rs"),
+        (GuiLayout, "config.rs"),
         (GuiButtons, "config.rs"),
         (GuiBackground, "background.rs"),
     ],

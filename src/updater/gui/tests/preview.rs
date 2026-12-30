@@ -5,7 +5,7 @@ use eztuf_updater_gui::background::Background;
 use eztuf_updater_gui::i18n::Language;
 use eztuf_updater_gui::{
     Accent, ButtonStyle, DEMO_FILES, FailureKind, Options, Phase, RESTART_DELAY, Scenario,
-    Simulation, Stage, ThemeMode, UpdateState,
+    Simulation, Stage, ThemeMode, UpdateState, WindowLayout,
 };
 
 fn options(args: &[&str]) -> Result<Options, String> {
@@ -180,6 +180,7 @@ fn real_progress_comes_from_file_counts() {
 #[test]
 fn appearance_options_default_to_the_classic_look_and_can_be_combined() {
     let parsed = options(&["--demo"]).unwrap();
+    assert_eq!(parsed.layout, WindowLayout::Classic);
     assert_eq!(parsed.buttons, ButtonStyle::Rounded);
     assert_eq!(parsed.background, Background::Plain);
     assert_eq!(parsed.icon, None);
@@ -189,6 +190,8 @@ fn appearance_options_default_to_the_classic_look_and_can_be_combined() {
         "--demo",
         "--language",
         "fr",
+        "--layout",
+        "split",
         "--buttons",
         "pill",
         "--icon",
@@ -198,12 +201,14 @@ fn appearance_options_default_to_the_classic_look_and_can_be_combined() {
     ])
     .unwrap();
     assert_eq!(parsed.language, Language::French);
+    assert_eq!(parsed.layout, WindowLayout::Split);
     assert_eq!(parsed.buttons, ButtonStyle::Pill);
     assert_eq!(parsed.icon, Some("app.ico".into()));
     assert_eq!(parsed.background, Background::Circuit);
 
     for (option, value) in [
         ("--language", "de"),
+        ("--layout", "banner"),
         ("--buttons", "round"),
         ("--background", "stars"),
     ] {
@@ -211,6 +216,14 @@ fn appearance_options_default_to_the_classic_look_and_can_be_combined() {
         assert!(options(&["--demo", option]).is_err(), "{option}");
     }
     assert!(options(&["--demo", "--icon"]).is_err());
+}
+
+#[test]
+fn every_layout_is_selected_by_its_name() {
+    for layout in WindowLayout::ALL {
+        let parsed = options(&["--demo", "--layout", layout.name()]).unwrap();
+        assert_eq!(parsed.layout, layout);
+    }
 }
 
 #[test]

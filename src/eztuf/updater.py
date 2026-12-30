@@ -31,7 +31,7 @@ import time
 import uuid
 from pathlib import Path
 
-from eztuf.types import GuiBackground, GuiButtons, GuiLanguage
+from eztuf.types import GuiBackground, GuiButtons, GuiLanguage, GuiLayout
 
 __all__ = ["GuiStartupError", "get_updater_path", "install_gui_update"]
 
@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 _active_gui: subprocess.Popen | None = None
 
 _LANGUAGES: tuple[str, ...] = GuiLanguage.__value__.__args__
+_LAYOUTS: tuple[str, ...] = GuiLayout.__value__.__args__
 _BUTTONS: tuple[str, ...] = GuiButtons.__value__.__args__
 _BACKGROUNDS: tuple[str, ...] = GuiBackground.__value__.__args__
 _TARGETS = {
@@ -106,6 +107,7 @@ def install_gui_update(
     buttons: GuiButtons = "rounded",
     icon: str | Path | None = None,
     background: GuiBackground = "plain",
+    layout: GuiLayout = "classic",
     app_name: str = "Application",
     current_version: str = "",
     new_version: str = "",
@@ -125,8 +127,8 @@ def install_gui_update(
     A legacy fallback returning None or True reports a successful handoff.
     Appearance is passed to the GUI: ``language`` ("system" picks English when
     there is no translation), ``buttons`` shape, ``icon`` (PNG or ICO file shown
-    instead of the application's initial) and ``background`` pattern. An unusable
-    icon is only logged: it never prevents the update. By default, the application restarts with
+    instead of the application's initial), ``background`` pattern and window
+    ``layout``. An unusable icon is only logged: it never prevents the update. By default, the application restarts with
     its invocation arguments and current working directory. Supply a complete
     restart_command argument list to override it, or [] to disable restarting.
 
@@ -144,7 +146,7 @@ def install_gui_update(
         theme,
         "--accent",
         accent,
-        *_appearance_arguments(language, buttons, icon, background),
+        *_appearance_arguments(language, buttons, icon, background, layout),
     ]
     restart = _restart_command(restart_command)
     source, destination = Path(src_dir).resolve(), Path(dst_dir).resolve()
@@ -268,6 +270,7 @@ def _appearance_arguments(
     buttons: GuiButtons,
     icon: str | Path | None,
     background: GuiBackground,
+    layout: GuiLayout,
 ) -> list[str]:
     if language not in _LANGUAGES:
         raise ValueError(f"language must be one of {', '.join(_LANGUAGES)}")
@@ -275,7 +278,16 @@ def _appearance_arguments(
         raise ValueError(f"buttons must be one of {', '.join(_BUTTONS)}")
     if background not in _BACKGROUNDS:
         raise ValueError(f"background must be one of {', '.join(_BACKGROUNDS)}")
-    arguments = ["--buttons", buttons, "--background", background]
+    if layout not in _LAYOUTS:
+        raise ValueError(f"layout must be one of {', '.join(_LAYOUTS)}")
+    arguments = [
+        "--layout",
+        layout,
+        "--buttons",
+        buttons,
+        "--background",
+        background,
+    ]
     # Without this option, the GUI follows the system language itself.
     if language != "system":
         arguments += ["--language", language]

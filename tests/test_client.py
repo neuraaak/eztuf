@@ -295,6 +295,7 @@ class ClientTests(TempDirTestCase):
                 gui_buttons="pill",
                 gui_icon="icon.png",
                 gui_background="ripple",
+                gui_layout="split",
                 restart_command=[
                     "/app/example",
                     "--do-something",
@@ -312,6 +313,7 @@ class ClientTests(TempDirTestCase):
         self.assertEqual("pill", call["buttons"])
         self.assertEqual("icon.png", call["icon"])
         self.assertEqual("ripple", call["background"])
+        self.assertEqual("split", call["layout"])
         self.assertFalse(call["auto_start"])
         self.assertIsNone(call["fallback"])
         self.assertEqual(

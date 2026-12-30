@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         GuiBackground,
         GuiButtons,
         GuiLanguage,
+        GuiLayout,
         Installer,
         Theme,
     )
@@ -221,6 +222,7 @@ class Client(tuf.ngclient.Updater):
         gui_buttons: GuiButtons = "rounded",
         gui_icon: str | pathlib.Path | None = None,
         gui_background: GuiBackground = "plain",
+        gui_layout: GuiLayout = "classic",
         **kwargs: Any,
     ) -> bool:
         """
@@ -249,7 +251,9 @@ class Client(tuf.ngclient.Updater):
         (English when there is no translation). `gui_buttons` is "rounded",
         "pill" or "square". `gui_icon` is a PNG or ICO file shown instead of the
         application's initial. `gui_background` is "plain", "cubes", "data",
-        "matrix", "ripple", "contours", "circuit" or "orbits".
+        "matrix", "ripple", "contours", "circuit" or "orbits". `gui_layout` is
+        "classic", "centered", "split" or "compact", a notification in the top
+        right corner of the screen.
 
         This downloads the files found by `check_for_updates`, applies any
         patches, and extracts the resulting archive to the `extract_dir`. At
@@ -287,6 +291,7 @@ class Client(tuf.ngclient.Updater):
                 buttons=gui_buttons,
                 icon=gui_icon,
                 background=gui_background,
+                layout=gui_layout,
                 app_name=self.current_archive.name or "Application",
                 current_version=str(self.current_archive.version),
                 new_version=str(

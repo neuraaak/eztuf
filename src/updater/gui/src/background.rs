@@ -1,6 +1,6 @@
 //! Decorative window backgrounds, drawn in the accent color.
 //!
-//! Patterns are strong in the top right corner and nearly gone under the texts.
+//! Patterns are strong where the layout has no text, and nearly gone elsewhere.
 //! They are painted in opaque colors, mixed from the background and the accent:
 //! overlaps never add up, so [`Tint`] alone bounds the contrast lost by a text.
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_3, PI, TAU};
@@ -10,7 +10,7 @@ use eframe::egui::{
     self, Color32, CornerRadius, FontId, Pos2, Rect, Shape, Stroke, Vec2, pos2, vec2,
 };
 
-use crate::config::{Accent, luminance};
+use crate::config::{Accent, WindowLayout, luminance};
 use crate::style::Palette;
 
 /// WCAG AA for normal text.
@@ -72,19 +72,30 @@ impl Background {
 /// Mixes the accent into the window background, by position.
 #[derive(Clone, Copy, Debug)]
 pub struct Tint {
+    layout: WindowLayout,
     background: Color32,
     accent: Color32,
     width: f32,
-    /// Where the header texts end; the pattern grows from there.
+    /// Where the texts beside the pattern end; it grows from there.
     clear: f32,
     /// Strongest mix that keeps secondary texts readable.
     limit: f32,
 }
 
 impl Tint {
-    pub fn new(dark: bool, accent: Accent, width: f32, header: f32) -> Self {
+    pub fn new(layout: WindowLayout, dark: bool, accent: Accent, width: f32, header: f32) -> Self {
         let palette = Palette::of(dark);
-        let (background, accent) = (palette.background, accent.color());
+        let background = if layout == WindowLayout::Split {
+            palette.panel
+        } else {
+            palette.background
+        };
+        let accent = accent.color();
+        let start = if layout == WindowLayout::Compact {
+            0.7
+        } else {
+            0.32
+        };
         let text = luminance(palette.secondary) + 0.05;
         let readable = |step: &u8| {
             let behind = luminance(mix(background, accent, f32::from(*step) / 100.0)) + 0.05;
@@ -92,18 +103,25 @@ impl Tint {
         };
         let limit = (1..=100).take_while(readable).last().unwrap_or(0);
         Self {
+            layout,
             background,
             accent,
             width,
-            clear: header.max(0.32 * width),
+            clear: header.max(start * width),
             limit: f32::from(limit) / 100.0,
         }
     }
 
-    /// 1 in the top right corner, 0 where texts can be.
+    /// 1 where the pattern is alone, 0 where texts can be.
     fn free(&self, at: Pos2) -> f32 {
-        smoothstep(self.clear, self.width.max(self.clear + 1.0), at.x)
-            * (1.0 - smoothstep(60.0, 125.0, at.y))
+        let beside = || smoothstep(self.clear, self.width.max(self.clear + 1.0), at.x);
+        let above = |from, to| 1.0 - smoothstep(from, to, at.y);
+        match self.layout {
+            WindowLayout::Classic => beside() * above(60.0, 125.0),
+            WindowLayout::Centered => above(120.0, 175.0),
+            WindowLayout::Split => above(200.0, 265.0),
+            WindowLayout::Compact => beside() * above(16.0, 60.0),
+        }
     }
 
     fn power(&self, at: Pos2) -> f32 {
@@ -193,20 +211,35 @@ impl Backdrop {
         !self.waves.is_empty() || self.presence != settled
     }
 
-    /// Pattern of the whole window. `header` is where the header texts end.
-    pub fn shapes(&self, ui: &egui::Ui, header: f32, accent: Accent) -> Shape {
-        let area = ui.ctx().screen_rect();
-        let tint = Tint::new(ui.visuals().dark_mode, accent, area.width(), header);
+    /// Pattern covering `area`, from the origin of the window. `header` is where
+    /// the texts beside it end, in the layouts that have some.
+    pub fn shapes(
+        &self,
+        ui: &egui::Ui,
+        layout: WindowLayout,
+        area: Rect,
+        header: f32,
+        accent: Accent,
+    ) -> Shape {
+        let tint = Tint::new(layout, ui.visuals().dark_mode, accent, area.width(), header);
         let time = self.clock;
+        // The icon, or the close button of the notification.
+        let focus = match layout {
+            WindowLayout::Classic => None,
+            WindowLayout::Centered => Some(pos2(area.width() / 2.0, 96.0)),
+            WindowLayout::Split => Some(pos2(area.width() / 2.0, 114.0)),
+            WindowLayout::Compact => Some(pos2(area.width() - 22.0, 22.0)),
+        };
+        let focus = |x: f32, y: f32| focus.unwrap_or(pos2(x, y));
         Shape::Vec(match self.background {
             Background::Plain => Vec::new(),
             Background::Cubes => cubes(area, &tint, time),
             Background::Data => data(area, &tint, time),
             Background::Matrix => matrix(ui.painter(), area, &tint, time),
             Background::Ripple => self.ripple(area, &tint),
-            Background::Contours => contours(area, &tint, time),
-            Background::Circuit => circuit(area, &tint, time),
-            Background::Orbits => orbits(area, &tint, time),
+            Background::Contours => contours(area, &tint, time, focus(area.width() * 0.86, 46.0)),
+            Background::Circuit => circuit(area, &tint, time, focus(area.width() - 67.0, 47.0)),
+            Background::Orbits => orbits(area, &tint, time, focus(area.width() - 72.0, 46.0)),
         })
     }
 
@@ -363,10 +396,9 @@ fn matrix(painter: &egui::Painter, area: Rect, tint: &Tint, time: f32) -> Vec<Sh
     shapes
 }
 
-fn contours(area: Rect, tint: &Tint, time: f32) -> Vec<Shape> {
+fn contours(area: Rect, tint: &Tint, time: f32, summit: Pos2) -> Vec<Shape> {
     const CELL: f32 = 6.0;
     const STEP: f32 = 0.16;
-    let summit = pos2(area.width() * 0.86, 46.0);
     let height = |x: f32, y: f32| {
         1.5 * (-pos2(x, y).distance_sq(summit) / 9000.0).exp()
             + 0.5 * (x * 0.019 + time * 0.25 + 1.2 * (y * 0.016).sin()).sin()
@@ -415,9 +447,9 @@ fn contours(area: Rect, tint: &Tint, time: f32) -> Vec<Shape> {
     shapes
 }
 
-fn circuit(area: Rect, tint: &Tint, time: f32) -> Vec<Shape> {
+fn circuit(area: Rect, tint: &Tint, time: f32, center: Pos2) -> Vec<Shape> {
     const SIDE: f32 = 50.0;
-    let chip = Rect::from_min_size(pos2(area.width() - 92.0, 22.0), Vec2::splat(SIDE));
+    let chip = Rect::from_center_size(center, Vec2::splat(SIDE));
     let mut routes: Vec<Vec<Pos2>> = Vec::new();
     for pin in 0..5 {
         let i = pin as f32;
@@ -503,8 +535,7 @@ fn circuit(area: Rect, tint: &Tint, time: f32) -> Vec<Shape> {
     shapes
 }
 
-fn orbits(area: Rect, tint: &Tint, time: f32) -> Vec<Shape> {
-    let core = pos2(area.width() - 72.0, 46.0);
+fn orbits(area: Rect, tint: &Tint, time: f32, core: Pos2) -> Vec<Shape> {
     let visible = area.expand(9.0);
     let mut shapes = Vec::new();
     for index in 0..12 {

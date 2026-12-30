@@ -15,6 +15,8 @@ const MEDIUM: &str = "Inter Medium";
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
     pub background: Color32,
+    /// Side panel of the split layout.
+    pub panel: Color32,
     pub text: Color32,
     pub secondary: Color32,
     /// Labels of the steps that are not current.
@@ -29,6 +31,7 @@ pub struct Palette {
 
 const LIGHT: Palette = Palette {
     background: Color32::WHITE,
+    panel: Color32::from_rgb(242, 243, 247),
     text: Color32::from_rgb(29, 34, 48),
     secondary: Color32::from_rgb(92, 103, 125),
     muted: Color32::from_rgb(107, 116, 137),
@@ -40,6 +43,7 @@ const LIGHT: Palette = Palette {
 
 const DARK: Palette = Palette {
     background: Color32::from_rgb(27, 31, 40),
+    panel: Color32::from_rgb(20, 23, 30),
     text: Color32::from_rgb(230, 233, 240),
     secondary: Color32::from_rgb(166, 175, 195),
     muted: Color32::from_rgb(125, 135, 156),

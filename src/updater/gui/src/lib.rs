@@ -10,10 +10,11 @@ pub mod icon;
 pub mod installation;
 
 mod config;
+mod layouts;
 mod model;
 pub mod style;
 
-pub use config::{Accent, ButtonStyle, Options, ThemeMode};
+pub use config::{Accent, ButtonStyle, Options, ThemeMode, WindowLayout};
 pub use model::{
     DEMO_FILES, FailureKind, Phase, RESTART_DELAY, Scenario, Simulation, Stage, UpdateState,
 };
@@ -31,17 +32,21 @@ use eframe::egui::{
     Stroke, Vec2,
 };
 
-const WIDTH: f32 = 460.0;
 const MARGIN: i8 = 24;
+/// Time the notification takes to slide in.
+const ENTRANCE: Duration = Duration::from_millis(350);
 
 pub struct Preview {
     accent: Accent,
     language: Language,
+    layout: WindowLayout,
     buttons: ButtonStyle,
     icon: Option<egui::TextureHandle>,
     backdrop: Backdrop,
     state: UpdateState,
     last_tick: Instant,
+    /// Time since the first frame, until the entrance is over.
+    entrance: Duration,
     installation: Option<Installation>,
     simulation: Simulation,
     /// Technical message of the last failure, for the details section.
@@ -68,11 +73,13 @@ impl Preview {
         let preview = Self {
             accent: options.accent,
             language: options.language,
+            layout: options.layout,
             buttons: options.buttons,
             icon: icon.map(|icon| icon.texture(&cc.egui_ctx)),
             backdrop: Backdrop::new(options.background),
             state: UpdateState::default(),
             last_tick: Instant::now(),
+            entrance: Duration::ZERO,
             installation,
             simulation: Simulation::new(options.scenario),
             details: None,
@@ -221,8 +228,7 @@ impl Preview {
     }
 
     /// Letter on the accent color, unless the application provides an icon.
-    fn badge(&self, ui: &mut egui::Ui) {
-        let (rect, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
+    fn badge(&self, ui: &egui::Ui, rect: Rect) {
         if let Some(icon) = &self.icon {
             let size = icon.size_vec2();
             let fitted = size * (rect.width() / size.max_elem());
@@ -231,7 +237,7 @@ impl Preview {
             return;
         }
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(10), self.accent.color());
+            .rect_filled(rect, rect.width() / 4.0, self.accent.color());
         let initial = self
             .app_name()
             .chars()
@@ -241,7 +247,7 @@ impl Preview {
             rect.center(),
             Align2::CENTER_CENTER,
             initial,
-            FontId::proportional(20.0),
+            FontId::proportional(rect.width() / 2.0),
             self.accent.foreground(),
         );
     }
@@ -250,7 +256,8 @@ impl Preview {
     fn header(&self, ui: &mut egui::Ui) -> f32 {
         let secondary = Palette::of(ui.visuals().dark_mode).secondary;
         ui.horizontal(|ui| {
-            self.badge(ui);
+            let (badge, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
+            self.badge(ui, badge);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.add_space(1.0);
@@ -312,6 +319,21 @@ impl Preview {
         }
     }
 
+    /// The three real steps, with their labels.
+    fn step_labels(&self) -> [(Stage, &'static str); 3] {
+        let text = self.messages();
+        let last = if self.can_restart() {
+            &text.step_restarting
+        } else {
+            &text.step_done
+        };
+        [
+            (Stage::Closing, &text.step_closing),
+            (Stage::Installing, &text.step_installing),
+            (Stage::Finishing, last),
+        ]
+    }
+
     /// One bar split in the three real steps; labels under each segment.
     fn steps(&self, ui: &mut egui::Ui) {
         let dark = ui.visuals().dark_mode;
@@ -319,25 +341,12 @@ impl Preview {
         let accent = self.accent.color();
         let stage = self.state.stage();
         let failed = self.state.phase == Phase::Error;
-        let text = self.messages();
-        let last = if self.can_restart() {
-            &text.step_restarting
-        } else {
-            &text.step_done
-        };
         let time = ui.input(|input| input.time) as f32;
         let width = ui.available_width();
         let gap = 6.0;
         let segment = (width - 2.0 * gap) / 3.0;
         let (bar, _) = ui.allocate_exact_size(egui::vec2(width, 6.0), Sense::hover());
-        for (index, (step, label)) in [
-            (Stage::Closing, &text.step_closing),
-            (Stage::Installing, &text.step_installing),
-            (Stage::Finishing, last),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        for (index, (step, label)) in self.step_labels().into_iter().enumerate() {
             let left = bar.left() + index as f32 * (segment + gap);
             let rect = Rect::from_min_size(Pos2::new(left, bar.top()), egui::vec2(segment, 6.0));
             ui.painter().rect_filled(rect, CornerRadius::same(3), track);
@@ -360,13 +369,7 @@ impl Preview {
                 accent
             };
             if fill < 0.0 {
-                // Indeterminate: the exit time of the application is unknown.
-                let phase = (time * 0.8).fract();
-                let start = rect.left() + (phase * 1.4 - 0.4) * segment;
-                let span = Rect::from_x_y_ranges(
-                    start.max(rect.left())..=(start + 0.4 * segment).min(rect.right()),
-                    rect.y_range(),
-                );
+                let span = indeterminate(rect, time);
                 if span.width() > 0.0 {
                     ui.painter().rect_filled(span, CornerRadius::same(3), color);
                 }
@@ -409,9 +412,9 @@ impl Preview {
             });
     }
 
-    /// Returns the clicked action, if any. Enter triggers the primary one.
-    fn actions(&self, ui: &mut egui::Ui) -> Option<Action> {
-        let (secondary, primary) = match self.state.phase {
+    /// Secondary and primary actions of the current phase.
+    fn choices(&self) -> (Option<Action>, Option<Action>) {
+        match self.state.phase {
             Phase::Ready => (Some(Action::Later), Some(Action::Install)),
             Phase::Running => (None, None),
             Phase::Success if self.state.restart_in().is_some() => (None, None),
@@ -426,8 +429,26 @@ impl Preview {
                     },
                 ),
             ),
-        };
-        let primary_label = primary.map(|action| self.label(action));
+        }
+    }
+
+    fn primary_button(&self, action: Action) -> egui::Button<'static> {
+        egui::Button::new(
+            RichText::new(self.label(action))
+                .family(medium())
+                .color(self.accent.foreground()),
+        )
+        .fill(self.accent.color())
+        .corner_radius(self.buttons.corner_radius())
+    }
+
+    fn secondary_button(&self, action: Action) -> egui::Button<'static> {
+        egui::Button::new(self.label(action)).corner_radius(self.buttons.corner_radius())
+    }
+
+    /// Returns the clicked action, if any.
+    fn actions(&self, ui: &mut egui::Ui) -> Option<Action> {
+        let (secondary, primary) = self.choices();
         let mut clicked = None;
         if primary.is_none() && secondary.is_none() {
             return None;
@@ -435,38 +456,35 @@ impl Preview {
         ui.add_space(4.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
-            if let (Some(action), Some(label)) = (primary, primary_label) {
-                let button = egui::Button::new(
-                    RichText::new(label)
-                        .family(medium())
-                        .color(self.accent.foreground()),
-                )
-                .fill(self.accent.color())
-                .min_size(egui::vec2(0.0, 36.0))
-                .corner_radius(self.buttons.corner_radius());
+            if let Some(action) = primary {
+                let button = self.primary_button(action).min_size(egui::vec2(0.0, 36.0));
                 if ui.add(button).clicked() {
                     clicked = Some(action);
                 }
             }
             if let Some(action) = secondary {
-                let button = egui::Button::new(self.label(action))
-                    .min_size(egui::vec2(0.0, 36.0))
-                    .corner_radius(self.buttons.corner_radius());
+                let button = self
+                    .secondary_button(action)
+                    .min_size(egui::vec2(0.0, 36.0));
                 if ui.add(button).clicked() {
                     clicked = Some(action);
                 }
             }
         });
-        if clicked.is_none() && ui.input(|input| input.key_pressed(Key::Enter)) {
-            clicked = primary;
-        }
-        if clicked.is_none()
-            && self.state.phase == Phase::Ready
-            && ui.input(|input| input.key_pressed(Key::Escape))
-        {
-            clicked = Some(Action::Later);
-        }
         clicked
+    }
+
+    /// Enter triggers the primary action; Escape declines the update.
+    fn shortcut(&self, ctx: &egui::Context) -> Option<Action> {
+        if ctx.input(|input| input.key_pressed(Key::Enter)) {
+            self.choices().1
+        } else if self.state.phase == Phase::Ready
+            && ctx.input(|input| input.key_pressed(Key::Escape))
+        {
+            Some(Action::Later)
+        } else {
+            None
+        }
     }
 
     fn label(&self, action: Action) -> &'static str {
@@ -495,7 +513,7 @@ impl Preview {
         }
     }
 
-    fn content(&mut self, ui: &mut egui::Ui) -> Option<Action> {
+    fn classic(&self, ui: &mut egui::Ui) -> Option<Action> {
         // Filled in last: the pattern fades out where the header texts end.
         let backdrop = ui.painter().add(egui::Shape::Noop);
         let header = self.header(ui);
@@ -509,7 +527,13 @@ impl Preview {
         }
         self.details(ui);
         let action = self.actions(ui);
-        let pattern = self.backdrop.shapes(ui, header, self.accent);
+        let pattern = self.backdrop.shapes(
+            ui,
+            WindowLayout::Classic,
+            ui.ctx().screen_rect(),
+            header,
+            self.accent,
+        );
         ui.painter().set(backdrop, pattern);
         action
     }
@@ -565,28 +589,78 @@ impl eframe::App for Preview {
             ctx.request_repaint_after(Duration::from_millis(if busy { 33 } else { 16 }));
         }
         style::apply(ctx, self.accent, self.backdrop.background());
+        if self.layout == WindowLayout::Compact && self.entrance < ENTRANCE {
+            // Creating the window may take a while: do not skip the movement.
+            self.entrance += delta.min(Duration::from_millis(33));
+            let left = 1.0 - (self.entrance.as_secs_f32() / ENTRANCE.as_secs_f32()).min(1.0);
+            let shift = egui::vec2(left.powi(3) * self.layout.size().x, 0.0);
+            ctx.set_transform_layer(
+                egui::LayerId::background(),
+                egui::emath::TSTransform::from_translation(shift),
+            );
+            ctx.request_repaint();
+        }
         let background = Palette::of(ctx.style().visuals.dark_mode).background;
-        let shown = egui::CentralPanel::default()
-            .frame(
-                egui::Frame::new()
-                    .fill(background)
-                    .inner_margin(egui::Margin::same(MARGIN)),
-            )
-            .show(ctx, |ui| {
-                let shown = ui.vertical(|ui| self.content(ui));
-                (shown.inner, shown.response.rect.height())
+        let frame = egui::Frame::new();
+        let frame = match self.layout {
+            WindowLayout::Classic => frame
+                .fill(background)
+                .inner_margin(egui::Margin::same(MARGIN)),
+            // The notification paints its own rounded card.
+            WindowLayout::Compact => frame,
+            _ => frame.fill(background),
+        };
+        let (clicked, height) = egui::CentralPanel::default()
+            .frame(frame)
+            .show(ctx, |ui| match self.layout {
+                WindowLayout::Classic => {
+                    let shown = ui.vertical(|ui| self.classic(ui));
+                    let height = shown.response.rect.height() + 2.0 * f32::from(MARGIN);
+                    (shown.inner, height)
+                }
+                WindowLayout::Centered => self.centered(ui),
+                WindowLayout::Split => self.split(ui),
+                WindowLayout::Compact => self.compact(ui),
             })
             .inner;
-        let (action, height) = shown;
-        if let Some(action) = action {
+        if let Some(action) = clicked.or_else(|| self.shortcut(ctx)) {
             self.act(ctx, action);
         }
         // Non-resizable window, fitted to its content (details grow it).
-        let wanted = (height + 2.0 * f32::from(MARGIN)).ceil();
+        let wanted = height.ceil();
         let size = ctx.screen_rect().size();
         if (size.y - wanted).abs() > 1.0 {
-            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(WIDTH, wanted)));
+            let width = self.layout.size().x;
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(width, wanted)));
         }
+    }
+
+    /// Only visible around the rounded corners of the notification.
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        [0.0; 4]
+    }
+}
+
+/// Moving part of a bar, while the exit time of the application is unknown.
+fn indeterminate(bar: Rect, time: f32) -> Rect {
+    let phase = (time * 0.8).fract();
+    let start = bar.left() + (phase * 1.4 - 0.4) * bar.width();
+    Rect::from_x_y_ranges(
+        start.max(bar.left())..=(start + 0.4 * bar.width()).min(bar.right()),
+        bar.y_range(),
+    )
+}
+
+/// Arc with round ends, clockwise from `start`.
+fn arc(painter: &egui::Painter, center: Pos2, radius: f32, start: f32, sweep: f32, stroke: Stroke) {
+    let at = |angle: f32| center + radius * Vec2::angled(angle);
+    let pieces = (sweep * radius / 2.0).ceil().max(1.0) as usize;
+    let points = (0..=pieces)
+        .map(|piece| at(start + sweep * piece as f32 / pieces as f32))
+        .collect();
+    painter.add(egui::Shape::line(points, stroke));
+    for end in [start, start + sweep] {
+        painter.circle_filled(at(end), stroke.width / 2.0, stroke.color);
     }
 }
 
@@ -604,14 +678,8 @@ fn status_icon(ui: &egui::Ui, rect: Rect, icon: Icon, accent: Color32, dark: boo
                 radius - 2.0,
                 Stroke::new(2.0_f32, accent.gamma_multiply(0.25)),
             );
-            let start = time * 5.0;
-            let points: Vec<Pos2> = (0..=20)
-                .map(|i| {
-                    let angle = start + i as f32 / 20.0 * 1.6;
-                    center + (radius - 2.0) * egui::vec2(angle.cos(), angle.sin())
-                })
-                .collect();
-            painter.add(egui::Shape::line(points, Stroke::new(2.0_f32, accent)));
+            let stroke = Stroke::new(2.0_f32, accent);
+            arc(painter, center, radius - 2.0, time * 5.0, 1.6, stroke);
             return;
         }
         Icon::Download => (
@@ -623,21 +691,23 @@ fn status_icon(ui: &egui::Ui, rect: Rect, icon: Icon, accent: Color32, dark: boo
         Icon::Error => (error, if dark { Color32::BLACK } else { Color32::WHITE }),
     };
     painter.circle_filled(center, radius, fill);
-    let stroke = Stroke::new(2.0_f32, mark);
+    // Marks are drawn for a radius of 11.
+    let unit = radius / 11.0;
+    let stroke = Stroke::new(2.0 * unit, mark);
     match icon {
         Icon::Download => {
             painter.line_segment(
                 [
-                    center + egui::vec2(0.0, -6.0),
-                    center + egui::vec2(0.0, 5.0),
+                    center + unit * egui::vec2(0.0, -6.0),
+                    center + unit * egui::vec2(0.0, 5.0),
                 ],
                 stroke,
             );
             painter.add(egui::Shape::line(
                 vec![
-                    center + egui::vec2(-4.5, 1.0),
-                    center + egui::vec2(0.0, 5.5),
-                    center + egui::vec2(4.5, 1.0),
+                    center + unit * egui::vec2(-4.5, 1.0),
+                    center + unit * egui::vec2(0.0, 5.5),
+                    center + unit * egui::vec2(4.5, 1.0),
                 ],
                 stroke,
             ));
@@ -645,9 +715,9 @@ fn status_icon(ui: &egui::Ui, rect: Rect, icon: Icon, accent: Color32, dark: boo
         Icon::Done => {
             painter.add(egui::Shape::line(
                 vec![
-                    center + egui::vec2(-5.0, 0.5),
-                    center + egui::vec2(-1.5, 4.0),
-                    center + egui::vec2(5.5, -4.0),
+                    center + unit * egui::vec2(-5.0, 0.5),
+                    center + unit * egui::vec2(-1.5, 4.0),
+                    center + unit * egui::vec2(5.5, -4.0),
                 ],
                 stroke,
             ));
@@ -655,12 +725,12 @@ fn status_icon(ui: &egui::Ui, rect: Rect, icon: Icon, accent: Color32, dark: boo
         _ => {
             painter.line_segment(
                 [
-                    center + egui::vec2(0.0, -6.0),
-                    center + egui::vec2(0.0, 1.5),
+                    center + unit * egui::vec2(0.0, -6.0),
+                    center + unit * egui::vec2(0.0, 1.5),
                 ],
                 stroke,
             );
-            painter.circle_filled(center + egui::vec2(0.0, 5.5), 1.3, mark);
+            painter.circle_filled(center + unit * egui::vec2(0.0, 5.5), 1.3 * unit, mark);
         }
     }
 }

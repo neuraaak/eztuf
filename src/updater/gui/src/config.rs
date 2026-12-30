@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-use eframe::egui::{Color32, CornerRadius, ThemePreference};
+use eframe::egui::{Color32, CornerRadius, ThemePreference, Vec2, vec2};
 
 use crate::background::Background;
 use crate::i18n::Language;
@@ -29,6 +29,46 @@ impl ThemeMode {
             Self::Light => ThemePreference::Light,
             Self::Dark => ThemePreference::Dark,
             Self::System => ThemePreference::System,
+        }
+    }
+}
+
+/// Shape of the window and arrangement of its content.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WindowLayout {
+    #[default]
+    Classic,
+    /// Tall window, with the icon inside a progress ring.
+    Centered,
+    /// Icon and versions on a side panel, steps as a list.
+    Split,
+    /// Notification in the top right corner of the screen.
+    Compact,
+}
+
+impl WindowLayout {
+    pub const ALL: [Self; 4] = [Self::Classic, Self::Centered, Self::Split, Self::Compact];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Classic => "classic",
+            Self::Centered => "centered",
+            Self::Split => "split",
+            Self::Compact => "compact",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|layout| layout.name() == name)
+    }
+
+    /// Width, and the height before the window is fitted to its content.
+    pub fn size(self) -> Vec2 {
+        match self {
+            Self::Classic => vec2(460.0, 240.0),
+            Self::Centered => vec2(360.0, 456.0),
+            Self::Split => vec2(636.0, 340.0),
+            Self::Compact => vec2(380.0, 152.0),
         }
     }
 }
@@ -112,6 +152,7 @@ pub struct Options {
     pub theme: ThemeMode,
     pub accent: Accent,
     pub language: Language,
+    pub layout: WindowLayout,
     pub buttons: ButtonStyle,
     /// PNG or ICO file replacing the letter badge.
     pub icon: Option<PathBuf>,
@@ -159,6 +200,13 @@ impl Options {
                         ),
                         None => return Err("--language attend system, en ou fr.".into()),
                     };
+                }
+                "--layout" => {
+                    options.layout = args
+                        .next()
+                        .as_deref()
+                        .and_then(WindowLayout::from_name)
+                        .ok_or("--layout attend classic, centered, split ou compact.")?;
                 }
                 "--buttons" => {
                     options.buttons = match args.next().as_deref() {
