@@ -48,8 +48,9 @@ implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
 
 !!! info "Status: stable"
     Version 1.0 establishes the [documented Python API](api/index.md) as stable
-    for the 1.x series. Python 3.13+ is tested on Windows and Linux; macOS CI
-    remains deferred. The optional Rust installer is stable on Windows and Linux.
+    for the 1.x series. Python 3.13+ is tested on Windows, Linux and macOS.
+    The optional Rust installer is stable on Windows and Linux; it has no macOS
+    binary.
     When upgrading from earlier releases, review the
     [0.5 migration guide](guides/migrating-to-0.5.md). Version 1.0
     retains the 0.5 public API and corrects reporting of GUI cancellation.

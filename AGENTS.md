@@ -35,7 +35,7 @@ la commande complète et `[]` désactive la relance. Les alias dépréciés rest
 en 1.x. L’installateur Rust est également stable sur Windows et Linux ; le
 mainteneur a validé Windows en 0.4 et prévoit un nouveau test sur cette branche
 pendant la review. Les interfaces internes, dont le protocole IPC Rust, restent
-hors de l’engagement de compatibilité de l’API Python. La CI macOS est différée.
+hors de l’engagement de compatibilité de l’API Python. La CI macOS est informative.
 La feuille de route et les issues ouvertes sont dans [TODO.md](TODO.md).
 
 Par défaut, garder une PR ciblée. Un regroupement explicitement demandé peut
@@ -148,7 +148,7 @@ La GUI exige les bibliothèques graphiques natives ; voir `CONTRIBUTING.md`.
   `integration` couvre les processus/installateurs réels et builds de package ;
   `slow` identifie les builds/GUI opt-in. Les dépréciations échouent les tests.
 - Les tests unittest hérités de tufup restent tels quels, pytest les exécute.
-- CI : Ubuntu et Windows, Python 3.13 à 3.15 (macOS : #23, reporté).
+- CI : Ubuntu et Windows, Python 3.13 à 3.15 ; macOS sur les PR (`06`), non bloquant.
 - Les audits Python et des deux lockfiles Rust sont dans le job de sécurité,
   sans bloquer la matrice ni `CI result`. Aucun avis n'est ignoré.
 - Les hooks exécutent les contrôles rapides, dont pyright et le format Rust ;
