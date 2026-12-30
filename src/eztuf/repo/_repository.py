@@ -145,37 +145,38 @@ class Repository:
         # config must be stored in current working directory
         return pathlib.Path.cwd() / cls.config_filename
 
-    def save_config(self) -> None:
-        """Save current configuration."""
-        config_file_path = self.get_config_file_path()
+    def _config_to_save(self) -> dict[str, Any]:
+        """Return the configuration as it is written to the config file."""
         # make paths relative to current working directory (cwd),
         # if possible, otherwise keep absolute paths (see #50)
         # (note, to avoid confusion, using paths other than cwd is discouraged)
         # also enforce posix paths on windows (see #147)
-        temp_config_dict = self.config_dict  # note self.config_dict is a property
+        config = self.config_dict  # note self.config_dict is a property
+        # resolve() is necessary on windows, to handle "short"
+        # path components (a.k.a. "8.3 filename" or "8.3 alias"),
+        # which are truncated with a tilde,
+        # e.g. c:\Users\RUNNER~1\...
+        cwd = pathlib.Path.cwd().resolve()
         for key in ["repo_dir", "keys_dir"]:
-            try:
-                temp_config_dict[key] = (
-                    temp_config_dict[key]
-                    .relative_to(
-                        # resolve() is necessary on windows, to handle "short"
-                        # path components (a.k.a. "8.3 filename" or "8.3 alias"),
-                        # which are truncated with a tilde,
-                        # e.g. c:\Users\RUNNER~1\...
-                        pathlib.Path.cwd().resolve()
-                    )
-                    .as_posix()
-                )
-            except ValueError:
+            path = config[key]
+            if path.is_relative_to(cwd):
+                path = path.relative_to(cwd)
+            config[key] = path.as_posix()
+        return config
+
+    def save_config(self) -> None:
+        """Save current configuration."""
+        config = self._config_to_save()
+        for key in ["repo_dir", "keys_dir"]:
+            if pathlib.Path(config[key]).is_absolute():
                 logger.warning(
                     "Saving *absolute* path to config, because the path (%s) is not relative to cwd (%s)",
-                    temp_config_dict[key],
+                    config[key],
                     pathlib.Path.cwd(),
                 )
-                temp_config_dict[key] = temp_config_dict[key].as_posix()
         # write file
-        config_file_path.write_text(
-            data=json.dumps(temp_config_dict, default=str, sort_keys=True, indent=4),
+        self.get_config_file_path().write_text(
+            data=json.dumps(config, default=str, sort_keys=True, indent=4),
             encoding="utf-8",
         )
 
@@ -523,8 +524,8 @@ class Repository:
                         password_provider=password_provider,
                     )
                     logger.info("Added %s signatures.", signature_count)
-        # update config if key_map has changed
-        if self.config_dict != saved_config:
+        # update config if it has changed (e.g. key_map)
+        if self._config_to_save() != saved_config:
             self.save_config()
             logger.info("Config file updated.")
 

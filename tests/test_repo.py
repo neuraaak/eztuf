@@ -1100,6 +1100,30 @@ class RepositoryTests(TempDirTestCase):
                 config_from_disk = repo.load_config()
                 self.assertIn(config_change, config_from_disk["encrypted_keys"])
 
+    def test_publish_changes_saves_config_only_if_changed(self):
+        with TemporaryDirectory() as other_dir:
+            cases = [
+                ("inside cwd", self.temp_dir_path),
+                ("outside cwd", pathlib.Path(other_dir)),
+            ]
+            for message, base_dir in cases:
+                with self.subTest(msg=message):
+                    # prepare
+                    repo = Repository(
+                        app_name="test",
+                        keys_dir=base_dir / "keystore",
+                        repo_dir=base_dir / "repo",
+                    )
+                    repo.initialize()
+                    repo.save_config()
+                    # test
+                    with patch.object(repo, "save_config") as mock_save_config:
+                        repo.publish_changes(private_key_dirs=[repo.keys_dir])
+                        mock_save_config.assert_not_called()
+                        repo.encrypted_keys.append("dummy")
+                        repo.publish_changes(private_key_dirs=[repo.keys_dir])
+                        mock_save_config.assert_called_once()
+
     def test_publish_changes_rejects_invalid_config_before_writing(self):
         # prepare
         repo = Repository(
