@@ -87,6 +87,9 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenar
   preference is reported.
 - `--accent "#RRGGBB"`: default `#6C63FF`, coloring the application badge,
   progress and the primary button. Button text switches between black and white for contrast.
+- Text uses the bundled [Inter](https://rsms.me/inter/) font (Regular and
+  Medium, SIL Open Font License 1.1, see `fonts/OFL.txt`). egui's own fonts cover
+  the glyphs Inter lacks.
 - `--demo` plays the real installation window (same layout, texts and
   countdown) with simulated progress, without touching files or restarting
   anything. `--scenario success|no-restart|error` picks the outcome (default

@@ -14,12 +14,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eztuf"
-version = "1.0.1"
+version = "1.0.2"
 description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "src/updater/gui/fonts/OFL.txt"]
 authors = [{ name = "Neuraaak" }, { name = "Dennis (original tufup author)" }]
 maintainers = [{ name = "Neuraaak" }]
 keywords = ["tuf", "update", "updater", "auto-update", "security", "tufup"]
@@ -199,7 +199,7 @@ only-include = [
     "src/updater/Cargo.toml", "src/updater/Cargo.lock", "src/updater/src",
     "src/updater/README.md",
     "src/updater/gui/Cargo.toml", "src/updater/gui/Cargo.lock",
-    "src/updater/gui/src", "src/updater/gui/README.md",
+    "src/updater/gui/src", "src/updater/gui/fonts", "src/updater/gui/README.md",
 ]
 exclude = ["/bin/.gitignore"]
 
