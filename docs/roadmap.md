@@ -21,10 +21,10 @@ was manually validated by the maintainer with version 0.4; a fresh test on the
 - [x] Document the public API, with a generated API reference.
 - [x] Add runnable examples.
 - [x] Run the test matrix on Windows again.
+- [x] Run the test matrix on macOS again.
 
 ## 🧭 Next steps
 
-- [ ] Run the test matrix on macOS again ([#23](https://github.com/neuraaak/eztuf/issues/23)).
 - [ ] Add a terminal demo and an interactive configuration generator
   ([#34](https://github.com/neuraaak/eztuf/issues/34)).
 

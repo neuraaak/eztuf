@@ -54,7 +54,7 @@ jobs:
       - run: uv run --frozen --no-build poe format-check
 
   type-check:
-    name: Type check
+    name: Type check & contracts
     needs: [install-deps]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -109,11 +109,9 @@ jobs:
         run: uv run --frozen --no-build poe security
 
   # OS x Python matrix on Ubuntu and Windows (Windows runs the batch-script
-  # installer tests). macOS (macos-15) is still left out (#23); add it to `os`
-  # to restore it. Ubuntu job names carry no OS suffix so existing required
-  # checks keep matching.
+  # installer tests). macOS runs in 06, outside the gate.
   test:
-    name: Tests (Python ${{ matrix.python }}${{ matrix.os != 'ubuntu-24.04' && format(', {0}', matrix.os) || '' }})
+    name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})
     needs: [quality, type-check]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -145,6 +143,10 @@ jobs:
             htmlcov/
           retention-days: 7
 
+  # Single required check for the branch rules: it gathers every blocking job,
+  # so the matrix can change without touching the GitHub settings. Security and
+  # macOS (06) stay out of it. `always()` is needed: a skipped required check
+  # would count as passed.
   result:
     name: CI result
     if: always()
