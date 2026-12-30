@@ -1894,9 +1894,9 @@ workflow. It checks and builds the Windows and Linux Rust binaries, assembles
 the wheel and source archive, and verifies their embedded resources. Its <code>dist</code>
 artifact contains the distributions that passed these checks.</p>
 <p>Set <strong>CI result</strong> as a required status check in the repository's GitHub rules.
-It requires lint, typing, Python tests and distribution builds to succeed, and
-reports failure when a blocking job fails or is skipped. Security scanning
-remains separate from this required check.</p>
+It requires lint, typing, the security scan, Python tests and distribution
+builds to succeed, and reports failure when a blocking job fails or is skipped.
+A known CVE therefore blocks every pull request and release until it is fixed.</p>
 <p>On main, <code>02-tag-sync.yml</code> runs the same CI before creating a release tag.
 It dispatches <code>03-publish.yml</code> as a separate run on that tag, with the expected
 version and commit SHA. Every 03 run calls 05 to build native updater
@@ -1928,7 +1928,7 @@ default to <code>unit</code>; explicit <code>integration</code> tests cover real
 package/platform integration. Package builds and opt-in desktop checks also
 carry <code>slow</code>, so <code>poe test-fast</code> can exclude them. Deprecation warnings fail
 tests. CI audits Python dependencies and both Cargo lockfiles in the separate,
-nonblocking security job. Dependabot updates <code>uv.lock</code> and both Cargo locks.</p>
+blocking security job. Dependabot updates <code>uv.lock</code> and both Cargo locks.</p>
 <h2 id="quality-gate-checklist">✅ Quality gate checklist<a class="headerlink" href="#quality-gate-checklist" title="Anchor link to this section">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>uv run poe check</code> passes.</li>
