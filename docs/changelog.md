@@ -5,6 +5,14 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 1.0.1
+
+- Reject an invalid repository config file at the start of
+  `Repository.publish_changes()`, before any metadata is signed or written
+  (#67).
+- Rewrite the repository config file on publish only when its content changes
+  (#68).
+
 ## 1.0.0
 
 - Promote the documented Python API to stable and declare

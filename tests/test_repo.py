@@ -1100,6 +1100,57 @@ class RepositoryTests(TempDirTestCase):
                 config_from_disk = repo.load_config()
                 self.assertIn(config_change, config_from_disk["encrypted_keys"])
 
+    def test_publish_changes_saves_config_only_if_changed(self):
+        with TemporaryDirectory() as other_dir:
+            cases = [
+                ("inside cwd", self.temp_dir_path),
+                ("outside cwd", pathlib.Path(other_dir)),
+            ]
+            for message, base_dir in cases:
+                with self.subTest(msg=message):
+                    # prepare
+                    repo = Repository(
+                        app_name="test",
+                        keys_dir=base_dir / "keystore",
+                        repo_dir=base_dir / "repo",
+                    )
+                    repo.initialize()
+                    repo.save_config()
+                    # test
+                    with patch.object(repo, "save_config") as mock_save_config:
+                        repo.publish_changes(private_key_dirs=[repo.keys_dir])
+                        mock_save_config.assert_not_called()
+                        repo.encrypted_keys.append("dummy")
+                        repo.publish_changes(private_key_dirs=[repo.keys_dir])
+                        mock_save_config.assert_called_once()
+
+    def test_publish_changes_rejects_invalid_config_before_writing(self):
+        # prepare
+        repo = Repository(
+            app_name="test",
+            keys_dir=self.temp_dir_path / "keystore",
+            repo_dir=self.temp_dir_path / "repo",
+        )
+        repo.initialize()
+        config_path = repo.get_config_file_path()
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        # tufup setting that eztuf does not support
+        config["binary_diff"] = None
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        repo.roles.set_expiration_date(role_name="targets", days=999)
+
+        def read_files():
+            return {
+                path: path.read_bytes()
+                for path in [config_path, *repo.metadata_dir.iterdir()]
+            }
+
+        files_before = read_files()
+        # test
+        with self.assertRaisesRegex(ValueError, "binary_diff"):
+            repo.publish_changes(private_key_dirs=[repo.keys_dir])
+        self.assertEqual(files_before, read_files())
+
 
 class NonInteractiveTests(TempDirTestCase):
     def test_library_never_reads_stdin(self):
