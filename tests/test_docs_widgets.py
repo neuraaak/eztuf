@@ -261,9 +261,15 @@ def test_should_install_the_update_when_running_the_custom_example(
                 "language": "fr",
                 "buttons": "pill",
                 "background": "ripple",
+                "layout": "compact",
             },
             "install_gui_update",
-            {"language": "fr", "buttons": "pill", "background": "ripple"},
+            {
+                "language": "fr",
+                "buttons": "pill",
+                "background": "ripple",
+                "layout": "compact",
+            },
         ),
     ],
 )

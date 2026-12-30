@@ -20,6 +20,7 @@ client.download_and_apply_update(
     gui_theme="system",
     gui_accent="#6C63FF",
     gui_language="system",
+    gui_layout="classic",
     gui_buttons="rounded",
     gui_icon=None,
     gui_background="plain",
@@ -85,6 +86,7 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --theme dark --accent "#6C63FF"
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --scenario error
 cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --language fr --buttons pill --background ripple --icon icon.png
+cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --layout compact
 ```
 
 - `--theme light|dark|system`: default `system`, following the native backend's
@@ -95,6 +97,13 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --langua
 - `--language en|fr`: defaults to the system language, or English without a
   translation. Texts live in `src/locales/*.json`; to add a language, add its
   file and its entry in `src/i18n.rs`.
+- `--layout classic|centered|split|compact`: default `classic`. `centered` is a
+  tall window with the icon in a progress ring, `split` shows the icon on a side
+  panel and the steps as a list, and `compact` is a borderless notification, kept
+  above other windows in the top right corner of the primary monitor. It has
+  its own close button, hidden while files are replaced. Its rounded corners
+  need a compositor, which Windows and usual Linux desktops have; without one
+  they are black. Wayland compositors choose its position themselves.
 - `--buttons rounded|pill|square`: default `rounded`.
 - `--icon FILE`: PNG or ICO, recognized by content, replacing the initial in the
   badge and the window icon. An unusable file is reported in `gui.log` and ignored.
@@ -109,7 +118,7 @@ cargo run --manifest-path src/updater/gui/Cargo.toml --locked -- --demo --langua
   countdown) with simulated progress, without touching files or restarting
   anything. `--scenario success|no-restart|error` picks the outcome (default
   `success`).
-- The window is a single compact surface fitted to its content: application
+- The classic window is a single surface fitted to its content: application
   badge, name and versions, a status headline with one plain sentence, then a
   bar split into the three real steps (closing the application, installing with
   file-count progress, restarting). Errors add collapsible technical details.

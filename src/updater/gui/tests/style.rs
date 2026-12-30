@@ -29,6 +29,8 @@ fn every_text_color_meets_wcag_aa_in_both_themes() {
             ("secondary", palette.secondary, palette.background),
             ("muted", palette.muted, palette.background),
             ("button", palette.text, palette.button),
+            ("panel text", palette.text, palette.panel),
+            ("panel secondary", palette.secondary, palette.panel),
         ] {
             let ratio = contrast(text, background);
             assert!(ratio >= 4.5, "{name}, dark: {dark}, {ratio:.2}");

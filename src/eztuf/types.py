@@ -14,6 +14,7 @@ from typing import Literal, Protocol, TypedDict
 
 type Theme = Literal["light", "dark", "system"]
 type GuiLanguage = Literal["system", "en", "fr"]
+type GuiLayout = Literal["classic", "centered", "split", "compact"]
 type GuiButtons = Literal["rounded", "pill", "square"]
 type GuiBackground = Literal[
     "plain", "cubes", "data", "matrix", "ripple", "contours", "circuit", "orbits"
@@ -42,6 +43,7 @@ __all__ = [
     "GuiBackground",
     "GuiButtons",
     "GuiLanguage",
+    "GuiLayout",
     "Installer",
     "PasswordProvider",
     "RolesDict",

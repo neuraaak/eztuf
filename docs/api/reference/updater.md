@@ -39,6 +39,7 @@ client.download_and_apply_update(
     gui_theme="system",
     gui_accent="#6C63FF",
     gui_language="system",
+    gui_layout="classic",
     gui_buttons="rounded",
     gui_icon=None,
     gui_background="plain",
@@ -86,9 +87,10 @@ Every option below is optional and only changes the look of the window.
 | `gui_theme` | `"system"` (default), `"light"`, `"dark"` | Colour theme |
 | `gui_accent` | `"#RRGGBB"` | Badge, progress, primary button and background pattern |
 | `gui_language` | `"system"` (default), `"en"`, `"fr"` | Language of the texts. `"system"` falls back to English |
+| `gui_layout` | `"classic"` (default) or a layout below | Shape of the window and arrangement of its content |
 | `gui_buttons` | `"rounded"` (default), `"pill"`, `"square"` | Shape of the buttons |
 | `gui_icon` | Path to a PNG or ICO file | Replaces the initial of the application, and the window icon |
-| `gui_background` | `"plain"` (default) or a pattern below | Decoration behind the header |
+| `gui_background` | `"plain"` (default) or a pattern below | Decoration of the window |
 
 ```python
 client.download_and_apply_update(
@@ -99,6 +101,18 @@ client.download_and_apply_update(
     gui_background="contours",
 )
 ```
+
+| Layout | Window |
+| --- | --- |
+| `"classic"` | Header, status, then one bar for the three steps |
+| `"centered"` | Tall window, with the icon inside a progress ring |
+| `"split"` | Icon and versions on a side panel, steps as a list |
+| `"compact"` | Notification in the top right corner of the screen |
+
+`"compact"` has no title bar and stays above the other windows. Its close
+button does the same as closing the other windows, and is hidden while the update
+is running. It grows downwards to show an error. On Linux under Wayland, the
+desktop decides where the notification appears.
 
 | Background | Pattern |
 | --- | --- |

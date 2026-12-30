@@ -1,11 +1,9 @@
 use std::time::Duration;
 
-use eframe::egui::{
-    CentralPanel, Color32, Context, Pos2, RawInput, Rect, Shape, Theme, pos2, vec2,
-};
-use eztuf_updater_gui::Accent;
+use eframe::egui::{CentralPanel, Color32, Context, Pos2, RawInput, Rect, Shape, Theme, pos2};
 use eztuf_updater_gui::background::{Backdrop, Background, Tint};
 use eztuf_updater_gui::style::Palette;
+use eztuf_updater_gui::{Accent, WindowLayout};
 
 const FRAME: Duration = Duration::from_millis(16);
 
@@ -29,15 +27,20 @@ fn count(shape: &Shape) -> usize {
 }
 
 fn draw(backdrop: &Backdrop) -> Shape {
+    draw_in(backdrop, WindowLayout::Classic)
+}
+
+fn draw_in(backdrop: &Backdrop, layout: WindowLayout) -> Shape {
     let context = Context::default();
     let mut shape = Shape::Noop;
     let window = RawInput {
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(460.0, 260.0))),
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, layout.size())),
         ..Default::default()
     };
     let _ = context.run(window, |ctx| {
         CentralPanel::default().show(ctx, |ui| {
-            shape = backdrop.shapes(ui, 160.0, Accent::default());
+            let area = ctx.screen_rect();
+            shape = backdrop.shapes(ui, layout, area, 160.0, Accent::default());
         });
     });
     shape
@@ -56,9 +59,26 @@ fn every_pattern_draws_except_the_plain_one() {
 }
 
 #[test]
+fn every_layout_places_the_patterns_differently() {
+    for background in [
+        Background::Contours,
+        Background::Circuit,
+        Background::Orbits,
+    ] {
+        let backdrop = Backdrop::new(background);
+        let drawn = WindowLayout::ALL.map(|layout| draw_in(&backdrop, layout));
+        for (index, shape) in drawn.iter().enumerate() {
+            assert!(count(shape) > 0);
+            assert!(!drawn[..index].contains(shape), "{background:?}");
+        }
+    }
+}
+
+#[test]
 fn texts_stay_readable_over_any_accent_even_at_full_strength() {
     for theme in [Theme::Light, Theme::Dark] {
         let dark = theme == Theme::Dark;
+        let palette = Palette::of(dark);
         for accent in [
             [108, 99, 255],
             [0, 0, 0],
@@ -67,13 +87,42 @@ fn texts_stay_readable_over_any_accent_even_at_full_strength() {
             [0, 0, 255],
             [255, 0, 0],
         ] {
-            let tint = Tint::new(dark, Accent(accent), 460.0, 160.0);
-            let text = luminance(Palette::of(dark).secondary) + 0.05;
-            // Header texts, then the whole width below the separator.
-            for at in [pos2(150.0, 40.0), pos2(30.0, 60.0), pos2(440.0, 130.0)] {
-                let behind = luminance(tint.exact(at, 1.0)) + 0.05;
-                let contrast = text.max(behind) / text.min(behind);
-                assert!(contrast >= 4.5, "{accent:?}, dark: {dark}, {contrast:.2}");
+            let text = luminance(palette.secondary) + 0.05;
+            for (layout, width, texts) in [
+                // Header texts, then the whole width below the separator.
+                (
+                    WindowLayout::Classic,
+                    460.0,
+                    [pos2(150.0, 40.0), pos2(30.0, 60.0), pos2(440.0, 130.0)],
+                ),
+                // Versions, explanation and details, all below the ring.
+                (
+                    WindowLayout::Centered,
+                    360.0,
+                    [pos2(180.0, 176.0), pos2(30.0, 230.0), pos2(330.0, 300.0)],
+                ),
+                // Application name, then versions.
+                (
+                    WindowLayout::Split,
+                    210.0,
+                    [pos2(105.0, 278.0), pos2(20.0, 285.0), pos2(190.0, 310.0)],
+                ),
+                // Name and versions, then the whole width of the explanation.
+                (
+                    WindowLayout::Compact,
+                    380.0,
+                    [pos2(160.0, 20.0), pos2(66.0, 62.0), pos2(366.0, 62.0)],
+                ),
+            ] {
+                let tint = Tint::new(layout, dark, Accent(accent), width, 160.0);
+                for at in texts {
+                    let behind = luminance(tint.exact(at, 1.0)) + 0.05;
+                    let contrast = text.max(behind) / text.min(behind);
+                    assert!(
+                        contrast >= 4.5,
+                        "{layout:?}, {accent:?}, dark: {dark}, {contrast:.2}"
+                    );
+                }
             }
         }
     }
@@ -82,8 +131,20 @@ fn texts_stay_readable_over_any_accent_even_at_full_strength() {
 #[test]
 fn a_long_application_name_pushes_the_pattern_away() {
     let at = pos2(400.0, 40.0);
-    let short = Tint::new(false, Accent::default(), 460.0, 160.0);
-    let long = Tint::new(false, Accent::default(), 460.0, 430.0);
+    let short = Tint::new(
+        WindowLayout::Classic,
+        false,
+        Accent::default(),
+        460.0,
+        160.0,
+    );
+    let long = Tint::new(
+        WindowLayout::Classic,
+        false,
+        Accent::default(),
+        460.0,
+        430.0,
+    );
     assert!(luminance(short.exact(at, 1.0)) < luminance(long.exact(at, 1.0)));
 }
 
