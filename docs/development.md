@@ -45,9 +45,9 @@ the wheel and source archive, and verifies their embedded resources. Its `dist`
 artifact contains the distributions that passed these checks.
 
 Set **CI result** as a required status check in the repository's GitHub rules.
-It requires lint, typing, Python tests and distribution builds to succeed, and
-reports failure when a blocking job fails or is skipped. Security scanning
-remains separate from this required check.
+It requires lint, typing, the security scan, Python tests and distribution
+builds to succeed, and reports failure when a blocking job fails or is skipped.
+A known CVE therefore blocks every pull request and release until it is fixed.
 
 On main, `02-tag-sync.yml` runs the same CI before creating a release tag.
 It dispatches `03-publish.yml` as a separate run on that tag, with the expected
@@ -89,7 +89,7 @@ default to `unit`; explicit `integration` tests cover real processes and
 package/platform integration. Package builds and opt-in desktop checks also
 carry `slow`, so `poe test-fast` can exclude them. Deprecation warnings fail
 tests. CI audits Python dependencies and both Cargo lockfiles in the separate,
-nonblocking security job. Dependabot updates `uv.lock` and both Cargo locks.
+blocking security job. Dependabot updates `uv.lock` and both Cargo locks.
 
 ## ✅ Quality gate checklist
 
