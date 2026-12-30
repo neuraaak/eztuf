@@ -5,6 +5,14 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 1.0.2
+
+- Bundle the Inter font in the native updater window, with medium-weight titles
+  and primary buttons.
+- Raise the contrast of the inactive step labels to WCAG AA in both themes, and
+  use one palette for text, separator and secondary buttons.
+- Show the technical details in a monospaced font.
+
 ## 1.0.1
 
 - Reject an invalid repository config file at the start of
