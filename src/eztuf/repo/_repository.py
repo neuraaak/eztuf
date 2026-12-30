@@ -438,7 +438,12 @@ class Repository:
         - save to disk
 
         If a role has not been modified, it is skipped.
+
+        Raises ValueError, before any metadata is changed, if the config file
+        on disk is invalid.
         """
+        # reject an invalid config file before anything is signed or written
+        saved_config = self.load_config()
         # todo: implement custom Metadata subclass with extra methods:
         #  modified, set_expiration_date, sign, persist, etc. So we can do
         #  e.g role.set_expiration_date(days=1) instead of passing the
@@ -519,7 +524,7 @@ class Repository:
                     )
                     logger.info("Added %s signatures.", signature_count)
         # update config if key_map has changed
-        if self.config_dict != self.load_config():
+        if self.config_dict != saved_config:
             self.save_config()
             logger.info("Config file updated.")
 
