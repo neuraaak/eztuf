@@ -5,6 +5,11 @@ All notable changes to eztuf are documented here.
 This changelog is generated from [Conventional Commits](https://www.conventionalcommits.org/)
 by [git-cliff](https://git-cliff.org/) when the documentation is deployed.
 
+## 1.2.1
+
+- Add the eztuf logo to the README, so that it shows on PyPI, and to the
+  documentation site, with a matching favicon.
+
 ## 1.2.0
 
 - Choose the layout of the native updater window with `gui_layout`: `centered`
