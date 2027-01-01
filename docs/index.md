@@ -6,6 +6,8 @@ hide:
 
 <div class="ez-hero" markdown>
 
+![](assets/logo.svg){ .ez-hero__logo width="128" }
+
 # Eztuf
 
 Ship updates your users can trust: signed releases, small patches, every byte checked.

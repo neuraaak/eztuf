@@ -72,8 +72,8 @@ theme:
     repo: fontawesome/brands/github
     edit: material/pencil
     view: material/eye
-  # logo: assets/logo.png       # Uncomment when docs/assets/logo.png exists
-  # favicon: assets/favicon.ico  # Uncomment when docs/assets/favicon.ico exists
+  logo: assets/logo.svg
+  favicon: assets/favicon.ico
 
 # ///////////////////////////////////////////////////////////////
 # NAVIGATION
