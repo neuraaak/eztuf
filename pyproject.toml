@@ -14,7 +14,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eztuf"
-version = "1.2.1"
+version = "1.2.2"
 description = "Automated application updates built on python-tuf. Fork of tufup, updated for recent python-tuf releases."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -152,8 +152,9 @@ test = "pytest"
 test-ci = "pytest --cov-fail-under=85"
 test-unit = "pytest -m unit"
 test-fast = "pytest -n auto -m 'not slow'"
-docs = "zensical serve"
-docs-build = "zensical build --clean --strict"
+docs-assets = '''python -c "import shutil; shutil.copytree('assets/branding', 'docs/assets/branding', dirs_exist_ok=True)"'''
+docs = { cmd = "zensical serve", deps = ["docs-assets"] }
+docs-build = { cmd = "zensical build --clean --strict", deps = ["docs-assets"] }
 docs-coverage = "pytest --cov=src/eztuf --cov-report=html:docs/coverage/report --cov-report=xml -q"
 docs-widgets = "python .scripts/dev/generate_docs_widgets.py"
 graph = "python .scripts/dev/generate_architecture_graph.py"

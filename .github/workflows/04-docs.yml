@@ -22,6 +22,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "assets/branding/**"
       - "mkdocs.yml"
       - "overrides/**"
       - "pyproject.toml"
@@ -110,6 +111,9 @@ jobs:
       # build allowed; the mike steps below run with --no-sync so they never
       # resolve or build anything. Every other job keeps --no-build.
       - run: uv sync --frozen --group docs --group test --group deploy
+
+      - name: Stage branding for Mike
+        run: uv run --no-sync poe docs-assets
 
       - name: Generate coverage report
         run: uv run --frozen --no-build poe docs-coverage
