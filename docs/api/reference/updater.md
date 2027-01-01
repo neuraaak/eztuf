@@ -21,7 +21,7 @@ For application packaging, pass the **application's target**, even if it differs
 from the build machine. Copy the returned file into the application bundle;
 selection does not execute it or change the client's existing installation
 backend by itself. To install through the GUI, use the client integration below.
-`--demo` plays the same window with simulated progress, without touching files.
+`--demo` plays the same window with 48,000 simulated files, without touching the filesystem.
 
 The function returns a path inside an ordinary unpacked wheel installation.
 It raises `ValueError` for unsupported targets or hosts and `FileNotFoundError`

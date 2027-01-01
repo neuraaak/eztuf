@@ -110,8 +110,8 @@ fn texts_stay_readable_over_any_accent_even_at_full_strength() {
                 // Name and versions, then the whole width of the explanation.
                 (
                     WindowLayout::Compact,
-                    380.0,
-                    [pos2(160.0, 20.0), pos2(66.0, 62.0), pos2(366.0, 62.0)],
+                    WindowLayout::Compact.size().x,
+                    [pos2(160.0, 20.0), pos2(66.0, 62.0), pos2(418.0, 62.0)],
                 ),
             ] {
                 let tint = Tint::new(layout, dark, Accent(accent), width, 160.0);

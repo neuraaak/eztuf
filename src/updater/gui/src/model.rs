@@ -140,7 +140,7 @@ pub struct Simulation {
     elapsed: Option<Duration>,
 }
 
-pub const DEMO_FILES: usize = 48;
+pub const DEMO_FILES: usize = 48_000;
 const CLOSING: Duration = Duration::from_millis(1500);
 const COPYING: Duration = Duration::from_secs(5);
 

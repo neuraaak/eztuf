@@ -72,7 +72,7 @@ fn simulation_is_idle_until_started_and_walks_the_real_steps() {
     simulation.advance(&mut state, Duration::from_millis(4000));
     assert_eq!(state.phase, Phase::Running);
     assert_eq!(state.stage(), Stage::Installing);
-    assert_eq!(state.files, Some((24, DEMO_FILES)));
+    assert_eq!(state.files, Some((DEMO_FILES / 2, DEMO_FILES)));
     simulation.advance(&mut state, Duration::from_secs(60));
     assert_eq!(state.phase, Phase::Success);
     assert_eq!(state.progress(), 1.0);

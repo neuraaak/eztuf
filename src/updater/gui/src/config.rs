@@ -68,7 +68,7 @@ impl WindowLayout {
             Self::Classic => vec2(460.0, 240.0),
             Self::Centered => vec2(360.0, 456.0),
             Self::Split => vec2(636.0, 340.0),
-            Self::Compact => vec2(380.0, 152.0),
+            Self::Compact => vec2(432.0, 164.0),
         }
     }
 }
