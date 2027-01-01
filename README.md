@@ -10,6 +10,8 @@
 [![linter](https://img.shields.io/badge/linter-ruff-D7FF64?style=flat&logo=ruff&logoColor=white&cacheSeconds=900)](https://github.com/astral-sh/ruff)
 [![type checker](https://img.shields.io/badge/type%20checker-ty-261230?style=flat&logo=astral&logoColor=white&cacheSeconds=900)](https://github.com/astral-sh/ty)
 
+<img src="https://raw.githubusercontent.com/neuraaak/eztuf/main/docs/assets/logo.svg" alt="eztuf logo" width="128">
+
 **eztuf** is a library for automated application updates built on
 [python-tuf](https://github.com/theupdateframework/python-tuf), the reference
 implementation of [The Update Framework (TUF)](https://theupdateframework.io/).
