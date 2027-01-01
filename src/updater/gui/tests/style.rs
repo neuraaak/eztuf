@@ -75,3 +75,29 @@ fn bundled_fonts_load_and_medium_differs_from_regular() {
         });
     });
 }
+
+#[test]
+fn compact_progress_fits_on_one_line_in_every_language() {
+    use eztuf_updater_gui::i18n::{Language, fill};
+    use eztuf_updater_gui::{DEMO_FILES, WindowLayout};
+
+    let context = Context::default();
+    context.set_fonts(fonts());
+    // The compact card starts its text at x=66 and leaves 14 points on the right.
+    let available = WindowLayout::Compact.size().x - 66.0 - 14.0;
+    let _ = context.run(RawInput::default(), |ctx| {
+        for language in Language::ALL {
+            let text = &language.messages().progress_many;
+            for done in [1, 999, 9_999, DEMO_FILES - 1, DEMO_FILES] {
+                let line = fill(&fill(text, "done", done), "total", DEMO_FILES);
+                let width = ctx.fonts(|fonts| {
+                    fonts
+                        .layout_no_wrap(line.clone(), FontId::proportional(12.5), Color32::BLACK)
+                        .size()
+                        .x
+                });
+                assert!(width <= available, "{line} needs {width} points");
+            }
+        }
+    });
+}

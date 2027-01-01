@@ -172,7 +172,9 @@ impl Preview {
             });
         })
         .bottom();
-        let height = (bottom + 16.0).max(2.0 * MARGIN + BADGE);
+        // Reserve two lines while running so a longer count cannot resize the card.
+        let minimum = if running { 108.0 } else { 2.0 * MARGIN + BADGE };
+        let height = (bottom + 16.0).max(minimum);
         if !running {
             // The window has no title bar, hence no other close button.
             let corner = pos2(width - CLOSE - 6.0, 6.0);
@@ -543,7 +545,7 @@ mod tests {
 
     #[test]
     fn strips_stay_inside_the_rounded_card() {
-        let card = Rect::from_min_size(pos2(0.0, 0.0), vec2(380.0, 90.0));
+        let card = Rect::from_min_size(pos2(0.0, 0.0), vec2(432.0, 108.0));
         let core = card.shrink(COMPACT_RADIUS);
         for strip in card_strips(card) {
             for corner in [
